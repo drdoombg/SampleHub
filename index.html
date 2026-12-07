@@ -649,7 +649,8 @@
   .nh-recheck { position:absolute; top:10px; right:10px; width:40px; height:40px; border-radius:50%;
     border:1.5px solid var(--line); background:var(--panel-2); color:var(--ink-dim); font-family:inherit;
     font-size:16px; font-weight:800; cursor:pointer; }
-  #entryNightHygieneTitle, #entryNightHygieneHint { padding-right:46px; }
+  #entryNightHygieneTitle { padding-right:46px; min-height:32px; display:flex; align-items:center; margin-bottom:10px; }
+  #entryNightHygieneHint { padding-right:46px; }
   .nh-recheck.on { background:var(--done); border-color:var(--done); color:#0b1a12; box-shadow:0 0 12px rgba(56,191,138,.6); }
   .rapid-scan-extra:empty { display:none; }
   .rapid-scan-extra .rapid-tile { aspect-ratio:auto; height:50px; font-size:13px; line-height:1.1; padding:2px 4px; }
@@ -1333,10 +1334,8 @@
          groups without leaving the picker. -->
     <div class="card-like hidden" id="entryNightHygieneCard" style="position:relative;">
       <button type="button" class="nh-recheck" id="entryNhRecheck" title="Recheck — swabs added while lit get Recheck in COMMS">R</button>
-      <label id="entryNightHygieneTitle">Night Hygiene · pick a group</label>
-      <div class="entry-hint" id="entryNightHygieneHint" style="margin-bottom:8px;">
-        Tap a letter to see its swabs. Each tap on a swab adds it to the sequence.
-      </div>
+      <label id="entryNightHygieneTitle">Night Hygiene</label>
+      <div class="entry-hint hidden" id="entryNightHygieneHint" style="margin-bottom:8px;"></div>
       <button type="button" class="nh-sched-btn" id="nhSchedBtn"></button>
       <div class="nh-sched-panel hidden" id="nhSchedPanel"></div>
       <div class="entry-picker-grid" id="entryNightHygieneLetters"></div>
@@ -5894,7 +5893,7 @@ function entryNightHygieneOpen(){
   }
   // V50: Water — every MIMS water row, one full-width button under the letters.
   if(entryNhWaterRows().length){
-    grid.insertAdjacentHTML('beforeend', `<button type="button" class="entry-picker-btn nh-water-btn" data-nh-letter="${NH_WATER}">💧 Water<span class="sub">${entryNhWaterRows().length} points</span></button>`);
+    grid.insertAdjacentHTML('beforeend', `<button type="button" class="entry-picker-btn nh-water-btn" data-nh-letter="${NH_WATER}">💧 Water</button>`);
   }
   document.getElementById('entryNightHygieneEntries').classList.add('hidden');
   document.getElementById('entryNightHygieneLetters').classList.remove('hidden');
@@ -5903,7 +5902,8 @@ function entryNightHygieneOpen(){
   entryNhCurrentLetter = null;
   entryNhWaterAll = false;
   try{ schedLogUpdate(); nhSchedRender(); }catch(_e){}
-  document.getElementById('entryNightHygieneTitle').textContent = 'Night Hygiene · pick a group';
+  document.getElementById('entryNightHygieneTitle').textContent = 'Night Hygiene';
+  document.getElementById('entryNightHygieneHint').classList.add('hidden');
   document.getElementById('entryNightHygieneCard').classList.remove('hidden');
   document.getElementById('entryNightHygieneCard').scrollIntoView({behavior:'smooth', block:'end'});
 }
@@ -5960,13 +5960,15 @@ function entryNightHygieneShowWater(){
   tb.classList.remove('hidden');
   tb.textContent = grid ? 'List view' : 'Grid view';
   document.getElementById('entryNightHygieneTitle').textContent = entryNhWaterAll ? ('Water · all ' + allRows.length + ' points') : ('Water · this week ' + sentDue + '/' + due.size + ' sent');
-  document.getElementById('entryNightHygieneHint').textContent = 'Tap a point to add it. Type in the filter to find a code or place.';
+  const nhHint = document.getElementById('entryNightHygieneHint');
+  nhHint.textContent = 'Tap a point to add it. Type in the filter to find a code or place.';
+  nhHint.classList.remove('hidden');
   document.getElementById('entryNightHygieneCard').scrollIntoView({behavior:'smooth', block:'end'});
 }
 function entryNightHygieneShowLetter(letter){
   entryNhCurrentLetter = letter;
   if(letter === NH_WATER){ entryNightHygieneShowWater(); return; }
-  document.getElementById('entryNightHygieneHint').textContent = 'Tap a letter to see its swabs. Each tap on a swab adds it to the sequence.';
+  document.getElementById('entryNightHygieneHint').classList.add('hidden');
   const rows = entryNightHygieneRowsForLetter(letter);
   const el = document.getElementById('entryNightHygieneEntries');
   el.classList.remove('nh-water-grid');
@@ -6070,8 +6072,8 @@ document.getElementById('entryNightHygieneBack').addEventListener('click', ()=>{
   document.getElementById('entryNightHygieneBack').classList.add('hidden');
   document.getElementById('entryNightHygieneToggleView').classList.add('hidden');
   entryNhCurrentLetter = null;
-  document.getElementById('entryNightHygieneTitle').textContent = 'Night Hygiene · pick a group';
-  document.getElementById('entryNightHygieneHint').textContent = 'Tap a letter to see its swabs. Each tap on a swab adds it to the sequence.';
+  document.getElementById('entryNightHygieneTitle').textContent = 'Night Hygiene';
+  document.getElementById('entryNightHygieneHint').classList.add('hidden');
 });
 document.getElementById('entryNightHygieneToggleView').addEventListener('click', ()=>{
   entryNhViewMode = entryNhViewMode === 'grid' ? 'list' : 'grid';
