@@ -720,6 +720,16 @@
      green tint so the person can see which entries they've already picked
      without scanning the labels. */
   .entry-picker-btn.entry-nh-grid-added { border-color:var(--done); background:rgba(56,191,138,.10); }
+  /* V60: schedules — this week's matrix pick glows; sent water struck */
+  .entry-picker-btn.sched-glow { border-color:#38bf8a; box-shadow:0 0 0 1px rgba(56,191,138,.55), 0 0 12px rgba(56,191,138,.45); }
+  .entry-nh-struck, .entry-nh-struck .entry-nh-desc { text-decoration:line-through; opacity:.45; }
+  .nh-sched-btn { width:100%; margin:0 0 8px; padding:7px 10px; border-radius:8px; border:1px solid var(--line); background:transparent; color:inherit; font-size:12.5px; text-align:left; display:flex; align-items:center; gap:8px; }
+  .nh-sched-bar { flex:1; height:6px; border-radius:3px; background:rgba(127,127,127,.25); overflow:hidden; }
+  .nh-sched-bar > i { display:block; height:100%; background:#38bf8a; }
+  .nh-sched-panel { max-height:300px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:6px 8px; margin:-2px 0 8px; font-size:11.5px; line-height:1.55; }
+  .nh-sched-panel h5 { margin:6px 0 2px; font-size:12px; }
+  .nh-sched-panel .ns { color:#ff6b6b; } .nh-sched-panel .ok { color:#38bf8a; } .nh-sched-panel .ex { color:#f0a030; }
+  .nh-sched-panel .id { display:inline-block; min-width:34px; font-weight:600; }
   .entry-picker-btn .sub.nh-grid-count { color:var(--done); font-weight:600; }
   /* Night Hygiene sub-entry rows — one MIMS row per line, tappable to add. */
   .entry-nh-row { padding:9px 12px; border-bottom:1px solid var(--line); cursor:pointer;
@@ -935,7 +945,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v59</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v60</span></h1>
       <div class="period-note" id="periodNote"></div>
     </div>
     <div class="hdr-right">
@@ -1327,6 +1337,8 @@
       <div class="entry-hint" id="entryNightHygieneHint" style="margin-bottom:8px;">
         Tap a letter to see its swabs. Each tap on a swab adds it to the sequence.
       </div>
+      <button type="button" class="nh-sched-btn" id="nhSchedBtn"></button>
+      <div class="nh-sched-panel hidden" id="nhSchedPanel"></div>
       <div class="entry-picker-grid" id="entryNightHygieneLetters"></div>
       <div id="entryNightHygieneEntries" class="hidden" style="max-height:340px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:2px 0; margin-top:4px;"></div>
       <div class="sheet-actions" style="margin-top:14px;">
@@ -5222,12 +5234,18 @@ function entrySwabMatrixPpeItems(room){
 
 let entrySwabMatrixState = null; // { week, room, items }
 
+// V60: matrix rotation (from the matrix sheet colours). w/c 07/12/2026 =
+// Week 1 overalls + EV2; overalls repeat every 4 weeks, rooms every 9.
+function schedMatrixIdx(){ return Math.round((schedMonday(new Date())-new Date(2026,11,7))/SCHED_WEEK_MS); }
+function schedMatrixWeek(){ return 'w'+((((schedMatrixIdx())%4)+4)%4+1); }
+function schedMatrixRoom(){ return ENTRY_SWAB_MATRIX_PPE_ROOMS[(((schedMatrixIdx()+8)%9)+9)%9]; }
 function entrySwabMatrixOpen(){
   entrySwabMatrixState = { week:null, room:null };
   // Render the four weeks
   const weekGrid = document.getElementById('entrySwabMatrixOverallGrid');
+  const curW = schedMatrixWeek();
   weekGrid.innerHTML = ENTRY_SWAB_MATRIX_OVERALL_WEEKS.map(w =>
-    `<button type="button" class="entry-picker-btn" data-week="${w.key}">
+    `<button type="button" class="entry-picker-btn${w.key===curW?' sched-glow':''}" data-week="${w.key}">
        ${esc(w.label)}<span class="sub">${esc(w.pair.join(' + '))}</span>
      </button>`).join('');
   // Show stage 1, hide 2/3
@@ -5243,8 +5261,9 @@ function entrySwabMatrixClose(){
 }
 function entrySwabMatrixGoStage2(){
   const grid = document.getElementById('entrySwabMatrixRoomGrid');
+  const curR = schedMatrixRoom();
   grid.innerHTML = ENTRY_SWAB_MATRIX_PPE_ROOMS.map(r =>
-    `<button type="button" class="entry-picker-btn" data-room="${esc(r)}">${esc(r)}</button>`).join('');
+    `<button type="button" class="entry-picker-btn${r===curR?' sched-glow':''}" data-room="${esc(r)}">${esc(r)}</button>`).join('');
   document.getElementById('entrySwabMatrixStage1').classList.add('hidden');
   document.getElementById('entrySwabMatrixStage2').classList.remove('hidden');
   document.getElementById('entrySwabMatrixStage3').classList.add('hidden');
@@ -5791,6 +5810,75 @@ document.getElementById('entryNhRecheck').addEventListener('click', ()=>{
   document.getElementById('entryNhRecheck').classList.toggle('on', entryNhRecheck);
   if(navigator.vibrate) navigator.vibrate(20);
 });
+
+/* ---------- V60: schedules ----------
+   NH_SCHED: V23 night-hygiene + door/sink schedule, by week no (1–52, same
+   every year). WATER_SCHED: [code, every N weeks, last-sent week index].
+   The weekly log keeps what was sent this week (entries are cleared each
+   midnight, the log isn't) and resets on Monday with the weekly reset. */
+const NH_SCHED = {1:"A2 A4 A11 A13 A17 B2 B6 B12 B17 C2 C4 D2 D4 D11 D13 D16 D18 D22 D26 E2 E4 E6 E8 E10 E12 E15 F2 F4 F6 F9 F11 F14 G2 G4 G6 G8 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H66 H71 H73 H75 H77 H79 H81 H83 K1 K24 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 AA AB",2:"A7 A13 B7 B9 B15 C1 C3 C5 C7 C9 C11 D1 D3 D5 D8 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F8 F10 F12 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H64 H65 H67 H72 H74 H76 H78 H80 H82 H84 K23 K25 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 BA BB",3:"A2 A3 A4 A5 A8 A14 A19 B2 B6 C2 C4 C6 C10 D2 D4 D7 D11 D13 D16 D18 D26 E2 E4 E6 E8 E10 E12 E14 E15 E19 F2 F4 F6 F9 F11 F14 G2 G4 G6 G8 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H68 H71 H73 H75 H77 H79 H81 H83 K2 K22 K24 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 JA JB",4:"A9 A11 A17 B3 B5 B11 B13 B17 C1 C3 C5 C9 D1 D3 D5 D8 D10 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H65 H72 H74 H76 H78 H80 H82 H84 K3 K21 K27 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 CA CB",5:"A10 B4 B12 C2 C4 D2 D4 D11 D13 D16 D18 D22 D26 E2 E4 E6 E8 E10 E12 E15 F2 F4 F6 F9 F11 F14 G2 G4 G6 G8 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H66 H71 H73 H75 H77 H79 H81 H83 K1 K4 K20 K28 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 DA DB",6:"A7 A13 B7 B9 B15 C1 C3 C5 C7 C9 C11 D1 D3 D5 D8 D9 D12 D14 D15 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F8 F10 F12 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H23 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H64 H65 H67 H69 H70 H72 H74 H76 H78 H80 H82 H84 K5 K19 K29 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 EA EB",7:"A1 A8 A12 A14 A19 A20 B1 B2 B6 B10 C2 C4 C6 C10 D2 D4 D7 D11 D13 D16 D18 D26 E2 E4 E6 E8 E10 E12 E14 E15 E19 F2 F4 F6 F9 F11 F14 G2 G4 G6 G8 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H68 H71 H73 H75 H77 H79 H81 H83 K6 K18 K30 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 FA FB",8:"A2 A3 A4 A5 A9 A11 A17 B3 B5 B11 B13 B17 C1 C3 C5 C9 D1 D3 D5 D8 D10 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H65 H72 H74 H76 H78 H80 H82 H84 K17 K31 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 GA GB",9:"A10 B4 B12 C2 C4 D2 D4 D11 D13 D16 D18 D22 D26 E2 E4 E6 E8 E10 E12 E15 F2 F4 F6 F9 F11 F14 G2 G4 G6 G8 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H66 H71 H73 H75 H77 H79 H81 H83 K8 K16 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 HA HB",10:"A7 A13 B7 B9 B15 C1 C3 C5 C7 C9 C11 D1 D3 D5 D8 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F8 F10 F12 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H64 H65 H67 H72 H74 H76 H78 H80 H82 H84 K9 K15 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 AA AB",11:"A8 A14 A19 B2 B6 C2 C4 C6 C10 D2 D4 D7 D11 D13 D16 D18 D26 E2 E4 E6 E8 E10 E12 E14 E15 E19 F2 F4 F6 F9 F11 F14 G2 G4 G6 G8 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H68 H71 H73 H75 H77 H79 H81 H83 K7 K10 K14 K32 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 BA BB",12:"A2 A3 A4 A5 A9 A11 A17 B3 B5 B11 B13 B17 C1 C3 C5 C9 D1 D3 D5 D8 D10 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H65 H72 H74 H76 H78 H80 H82 H84 H85 K11 K13 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 JA JB",13:"A10 B4 B12 C2 C4 C6 C10 D2 D4 D7 D11 D13 D16 D18 D26 E2 E4 E6 E8 E10 E12 E14 E15 E19 F2 F4 F6 F9 F11 F14 G2 G4 G6 G8 G10 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H68 H71 H73 H75 H77 H79 H81 H83 K12 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 CA CB",14:"A11 A13 A17 B2 B6 B12 B17 C1 C5 C9 D1 D5 D10 D14 D19 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F9 F11 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H65 H72 H74 H76 H78 H80 H82 H84 K1 K24 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 DA DB",15:"A7 A13 B7 B9 B15 C2 C4 D2 D4 D11 D13 D16 D18 D20 D22 D26 E2 E4 E6 E8 E10 E12 E15 F2 F4 F6 F14 G2 G4 G6 G8 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H66 H71 H73 H75 H77 H79 H81 H83 K23 K25 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 EA EB",16:"A8 A14 A19 B2 B6 C1 C3 C5 C7 C9 C11 D1 D3 D5 D8 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F8 F9 F10 F11 F12 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H64 H65 H67 H72 H74 H76 H78 H80 H82 H84 K2 K22 K24 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 FA FB",17:"A2 A3 A4 A5 A9 A11 A17 B3 B5 B11 B13 B17 C2 C4 C6 C10 D2 D4 D7 D11 D13 D16 D18 D26 E2 E4 E6 E8 E10 E12 E14 E15 E17 E19 F2 F4 F6 F14 G2 G4 G6 G8 G10 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H68 H71 H73 H75 H77 H79 H81 H83 H85 K3 K21 K27 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 GA GB",18:"A10 B4 B12 C1 C3 C5 C9 D1 D3 D5 D8 D10 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F9 F11 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H65 H72 H74 H76 H78 H80 H82 H84 K1 K4 K20 K28 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 HA HB",19:"A7 A13 B7 B9 B15 C2 C4 D2 D4 D11 D13 D16 D18 D20 D22 D26 E2 E4 E6 E8 E10 E12 E15 F2 F4 F6 F14 G2 G4 G6 G8 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H66 H71 H73 H75 H77 H79 H81 H83 K5 K19 K29 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 AA AB",20:"A1 A8 A12 A14 A19 A20 B1 B2 B6 B10 C1 C3 C5 C7 C9 C11 D1 D3 D5 D8 D9 D12 D14 D15 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F8 F9 F10 F11 F12 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H23 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H64 H65 H67 H69 H70 H72 H74 H76 H78 H80 H82 H84 K6 K18 K30 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 BA BB",21:"A2 A3 A4 A5 A9 A11 A17 B3 B5 B11 B13 B17 C2 C4 C6 C10 D2 D4 D7 D11 D13 D16 D18 D20 D26 E2 E4 E6 E8 E10 E12 E14 E15 E17 E19 F2 F4 F6 F14 G2 G4 G6 G8 G10 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H68 H71 H73 H75 H77 H79 H81 H83 H85 K7 K17 K31 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 JA JB",22:"A10 B4 B12 C1 C3 C5 C9 D1 D3 D5 D8 D10 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F9 F11 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H65 H72 H74 H76 H78 H80 H82 H84 K8 K16 K32 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 CA CB",23:"A7 A13 B7 B9 B15 C2 C4 C8 D2 D4 D11 D13 D16 D18 D20 D22 D26 E2 E4 E6 E8 E10 E12 E15 F2 F4 F6 F14 G2 G4 G6 G8 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H66 H71 H73 H75 H77 H79 H81 H83 K9 K15 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 DA DB",24:"A8 A14 A19 B2 B6 C1 C3 C5 C7 C9 C11 D1 D3 D5 D8 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F8 F9 F10 F11 F12 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H64 H65 H67 H72 H74 H76 H78 H80 H82 H84 K10 K14 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 EA EB",25:"A2 A3 A4 A5 A9 A11 A17 B3 B5 B11 B13 B17 C2 C4 C6 C10 D2 D4 D7 D11 D13 D16 D18 D20 D26 E2 E4 E6 E8 E10 E12 E14 E15 E17 E19 F2 F4 F6 F14 G2 G4 G6 G8 G10 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H68 H71 H73 H75 H77 H79 H81 H83 H85 K11 K13 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 FA FB",26:"A10 B4 B12 C1 C3 C5 C9 D1 D3 D5 D8 D10 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F9 F11 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H65 H72 H74 H76 H78 H80 H82 H84 K12 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 GA GB HA HB",27:"A11 A13 A17 B2 B6 B12 B17 C2 C4 D2 D4 D11 D13 D16 D18 D20 D22 D26 E2 E4 E6 E8 E10 E12 E15 F2 F4 F6 F9 F11 F14 G2 G4 G6 G8 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H66 H71 H73 H75 H77 H79 H81 H83 K1 K24 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 AA AB",28:"A7 A13 B7 B9 B15 C1 C3 C5 C7 C9 C11 D1 D3 D5 D8 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F8 F10 F12 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H64 H65 H67 H72 H74 H76 H78 H80 H82 H84 K23 K25 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 BA BB",29:"A8 A14 A19 B2 B6 C2 C4 C6 C10 D2 D4 D7 D11 D13 D16 D18 D20 D26 E2 E4 E6 E8 E10 E12 E14 E15 E17 E19 F2 F4 F6 F9 F11 F14 G2 G4 G6 G8 G10 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H68 H71 H73 H75 H77 H79 H81 H83 H85 K2 K22 K24 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 JA JB",30:"A2 A3 A4 A5 A9 A11 A17 B3 B5 B11 B13 B17 C1 C3 C5 C9 D1 D3 D5 D8 D10 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H65 H72 H74 H76 H78 H80 H82 H84 K3 K21 K27 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 CA CB",31:"A10 B4 B12 C2 C4 D2 D4 D11 D13 D16 D18 D20 D22 D26 E2 E4 E6 E8 E10 E12 E15 F2 F4 F6 F9 F11 F14 G2 G4 G6 G8 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H66 H71 H73 H75 H77 H79 H81 H83 K1 K4 K20 K28 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 DA DB",32:"A7 A13 B7 B9 B15 C1 C3 C5 C7 C9 C11 D1 D3 D5 D8 D9 D12 D14 D15 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F8 F10 F12 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H23 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H64 H65 H67 H69 H70 H72 H74 H76 H78 H80 H82 H84 K5 K19 K29 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 EA EB",33:"A1 A8 A12 A14 A19 A20 B1 B2 B6 B10 C2 C4 C6 C8 C10 D2 D4 D7 D11 D13 D16 D18 D20 D26 E2 E4 E6 E8 E10 E12 E14 E15 E17 E19 F2 F4 F6 F9 F11 F14 G2 G4 G6 G8 G10 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H68 H71 H73 H75 H77 H79 H81 H83 H85 K6 K18 K30 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 FA FB",34:"A2 A3 A4 A5 A9 A11 A17 B3 B5 B11 B13 B17 C1 C3 C5 C9 D1 D3 D5 D8 D10 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H65 H72 H74 H76 H78 H80 H82 H84 K7 K17 K31 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 GA GB",35:"A10 B4 B12 C2 C4 D2 D4 D11 D13 D16 D18 D20 D22 D26 E2 E4 E6 E8 E10 E12 E15 F2 F4 F6 F9 F11 F14 G2 G4 G6 G8 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H66 H71 H73 H75 H77 H79 H81 H83 K8 K16 K32 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 HA HB",36:"A7 A13 B7 B9 B15 C1 C3 C5 C7 C9 C11 D1 D3 D5 D8 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F8 F10 F12 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H64 H65 H67 H72 H74 H76 H78 H80 H82 H84 K9 K15 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 AA AB",37:"A8 A14 A19 B2 B6 C2 C4 C6 C10 D2 D4 D7 D11 D13 D16 D18 D20 D26 E2 E4 E6 E8 E10 E12 E14 E15 E17 E19 F2 F4 F6 F9 F11 F14 G2 G4 G6 G8 G10 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H68 H71 H73 H75 H77 H79 H81 H83 H85 K10 K14 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 BA BB",38:"A2 A3 A4 A5 A9 A11 A17 B3 B5 B11 B13 B17 C1 C3 C5 C9 D1 D3 D5 D8 D10 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H65 H72 H74 H76 H78 H80 H82 H84 K11 K13 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 JA JB",39:"A10 B4 B12 C2 C4 C6 C10 D2 D4 D7 D11 D13 D16 D18 D20 D26 E2 E4 E6 E8 E10 E12 E14 E15 E17 E19 F2 F4 F6 F9 F11 F14 G2 G4 G6 G8 G10 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H68 H71 H73 H75 H77 H79 H81 H83 H85 K12 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 CA CB",40:"A7 A13 B2 B6 B12 B17 C1 C5 C9 D1 D3 D5 D8 D10 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F9 F11 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H65 H72 H74 H76 H78 H80 H82 H84 K1 K24 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 DA DB",41:"A8 A14 B7 B9 B15 C2 C4 D2 D4 D11 D13 D16 D18 D20 D22 D26 E2 E4 E6 E8 E10 E12 E15 F2 F4 F6 F14 G2 G4 G6 G8 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H66 H71 H73 H75 H77 H79 H81 H83 K23 K25 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 EA EB",42:"A7 A13 A19 B2 B6 C1 C3 C5 C7 C9 C11 D1 D3 D5 D8 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F8 F9 F10 F11 F12 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H64 H65 H67 H72 H74 H76 H78 H80 H82 H84 K2 K22 K24 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 FA FB",43:"A2 A3 A4 A5 A9 A11 A17 B3 B5 B11 B13 B17 C2 C4 C6 C10 D2 D4 D7 D11 D13 D16 D18 D20 D26 E2 E4 E6 E8 E10 E12 E14 E15 E17 E19 F2 F4 F6 F14 G2 G4 G6 G8 G10 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H68 H71 H73 H75 H77 H79 H81 H83 H85 K3 K21 K27 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 GA GB",44:"A10 B4 B12 C1 C3 C5 C9 D1 D3 D5 D8 D10 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F9 F11 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H65 H72 H74 H76 H78 H80 H82 H84 K1 K4 K20 K28 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 HA HB",45:"A7 A13 B7 B9 B15 C2 C4 D2 D4 D11 D13 D16 D18 D20 D22 D26 E2 E4 E6 E8 E10 E12 E15 F2 F4 F6 F14 G2 G4 G6 G8 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H66 H71 H73 H75 H77 H79 H81 H83 K5 K19 K29 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 AA AB",46:"A1 A8 A12 A14 A19 A20 B1 B2 B6 B10 C1 C3 C5 C7 C8 C9 C11 D1 D3 D5 D8 D9 D12 D14 D15 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F8 F9 F10 F11 F12 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H23 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H64 H65 H67 H69 H70 H72 H74 H76 H78 H80 H82 H84 K6 K18 K30 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 BA BB",47:"A2 A3 A4 A5 A9 A11 A17 B3 B5 B11 B13 B17 C2 C4 C6 C10 D2 D4 D7 D11 D13 D16 D18 D20 D26 E2 E4 E6 E8 E10 E12 E14 E15 E17 E19 F2 F4 F6 F14 G2 G4 G6 G8 G10 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H68 H71 H73 H75 H77 H79 H81 H83 H85 K7 K17 K31 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 JA JB",48:"A10 B4 B12 C1 C3 C5 C9 D1 D3 D5 D8 D10 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F9 F11 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H65 H72 H74 H76 H78 H80 H82 H84 K8 K16 K32 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 CA CB",49:"A7 A13 B7 B9 B15 C2 C4 D2 D4 D11 D13 D16 D18 D20 D22 D26 E2 E4 E6 E8 E10 E12 E15 F2 F4 F6 F14 G2 G4 G6 G8 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H66 H71 H73 H75 H77 H79 H81 H83 K9 K15 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 DA DB",50:"A8 A14 A19 B2 B6 C1 C3 C5 C7 C9 C11 D1 D3 D5 D8 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F8 F9 F10 F11 F12 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H64 H65 H67 H72 H74 H76 H78 H80 H82 H84 K10 K14 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 EA EB",51:"A2 A3 A4 A5 A9 A11 A17 B3 B5 B11 B13 B17 C2 C4 C6 C10 D2 D4 D7 D11 D13 D16 D18 D20 D26 E2 E4 E6 E8 E10 E12 E14 E15 E17 E19 F2 F4 F6 F14 G2 G4 G6 G8 G10 H2 H4 H6 H8 H10 H12 H14 H16 H18 H20 H22 H25 H27 H29 H31 H33 H35 H37 H39 H41 H43 H45 H47 H49 H51 H53 H55 H57 H59 H61 H63 H68 H71 H73 H75 H77 H79 H81 H83 H85 K11 K13 J3 J5 J7 L2 L4 L6 L8 L10 L12 I3 I5 I7 I9 I11 I13 FA FB",52:"A10 B4 B12 C1 C3 C5 C9 D1 D3 D5 D8 D10 D12 D14 D17 D19 D21 D25 E1 E3 E5 E7 E9 E11 E13 E16 E18 F1 F3 F5 F7 F9 F11 F13 F15 G1 G3 G5 G7 G9 H1 H3 H5 H7 H9 H11 H13 H15 H17 H19 H21 H24 H26 H28 H30 H32 H34 H36 H38 H40 H42 H44 H46 H48 H50 H52 H54 H56 H58 H60 H62 H65 H72 H74 H76 H78 H80 H82 H84 K12 J2 J4 J6 J8 L1 L3 L5 L7 L9 L11 I1 I4 I6 I8 I10 I12 GA GB HA HB"};
+const WATER_SCHED = [["AM01",4,45],["BM14",4,46],["REF1",4,47],["CA01",4,47],["CA02",4,47],["CM04",4,44],["MT01",4,45],["REF2",4,45],["REF3",4,45],["REF4",4,47],["REF5",4,47],["REF6",4,45],["REF9",4,44],["REF11",4,44],["REF15",4,46],["REF16",4,44],["REF17",4,45],["REF18",4,45],["REF19",4,45],["BH03",4,46],["AF49",4,46],["BH11",4,46],["AF26",26,0],["BC02",26,0],["BC03",26,33],["BC04",26,35],["BC05",26,38],["BF04",26,41],["BF07",26,18],["BM04",26,45],["BM05",26,24],["BM07",26,25],["CF31",26,30],["SBL1",26,33],["SBL2",26,36],["LA11",52,13],["LA12",52,13],["AF38",52,2],["AF39",52,5],["AF42",52,6],["AF47",52,10],["AF48",52,1],["AH18",52,13],["AH19",52,3],["AH20",52,19],["AH21",52,22],["BF02",52,24],["BH01",52,28],["BH02",52,31],["BH04",52,34],["BH05",52,37],["BH06",52,40],["BH07",52,43],["BH08",52,46],["CF37",52,5],["CF43",52,8],["REF12",52,16],["REF13",52,20],["REF14",52,25],["CH16",52,6],["CM07",52,10],["AA01",52,14],["AA02",52,6],["AA03",52,10],["AA04",52,14],["REF7",52,11],["REF8",52,13],["REF20",52,23],["REF21",52,23],["BF04",52,44]];
+const LS_SCHED_LOG = 'unified.schedLog.v1';
+const SCHED_WEEK_MS = 604800000;
+function schedMonday(d){ const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x; }
+function schedWeekNo(d=new Date()){
+  const M=schedMonday(d); let y=M.getFullYear()+1; let s=schedMonday(new Date(y,0,1));
+  if(M<s){ y--; s=schedMonday(new Date(y,0,1)); }
+  return Math.min(52, Math.round((M-s)/SCHED_WEEK_MS)+1);
+}
+function schedWeekIdx(d=new Date()){ return Math.round((schedMonday(d)-new Date(2025,11,29))/SCHED_WEEK_MS); }   // 0 = w/c 29/12/2025
+function schedNhThisWeek(){ return (NH_SCHED[schedWeekNo()]||'').split(' ').filter(Boolean); }
+function schedWaterDue(){
+  const idx=schedWeekIdx(), wn=schedWeekNo(), out=new Set();
+  WATER_SCHED.forEach(([c,f,last])=>{
+    if(f===4){ if((((idx-last)%4)+4)%4===0) out.add(c); }
+    else { const d=wn-(last+1); if(f===52 ? d===0 : (((d%26)+26)%26===0)) out.add(c); }
+  });
+  return out;
+}
+function schedLocalDay(t){ const d=new Date(t||0); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function schedLogLoad(){
+  let L=null; try{ L=JSON.parse(localStorage.getItem(LS_SCHED_LOG)||'null'); }catch(_e){}
+  if(!L || L.wk!==weekKey()) L={ wk:weekKey(), days:{} };
+  return L;
+}
+// Rebuild the log for every day that still has entries (and always today),
+// so deletes/undo the same day come off; days already cleared stay as logged.
+function schedLogUpdate(){
+  const L=schedLogLoad(), wkStart=schedMonday(new Date()).getTime(), byDay={};
+  byDay[schedLocalDay(Date.now())]=[];
+  entryRecords.forEach(r=>{
+    const t=new Date(r.time||0).getTime(); if(!(t>=wkStart)) return;
+    const m=entryMimsRowFor(r.mimsBarcode||r.barcode); if(!m || !m.line) return;
+    const prod=(m.product||'').trim().toLowerCase(), code=String(m.line).trim();
+    const k = prod==='water' ? 'W:'+code : (prod==='swab' && /^[A-Za-z]/.test(code) ? 'S:'+code : null);
+    if(!k) return;
+    (byDay[schedLocalDay(r.time)] = byDay[schedLocalDay(r.time)]||[]).push(k);
+  });
+  Object.keys(byDay).forEach(d=>{ L.days[d]=byDay[d]; });
+  try{ localStorage.setItem(LS_SCHED_LOG, JSON.stringify(L)); }catch(_e){}
+  return L;
+}
+function schedSentSet(){ const L=schedLogLoad(), s=new Set(); Object.values(L.days).forEach(a=>a.forEach(k=>s.add(k))); return s; }
+function schedNhName(code){ const m=entryNightHygieneRows().find(x=>String(x.line).trim()===code); return m ? (m.descrptn||m.material||'') : ''; }
+let nhSchedOpen=false;
+function nhSchedRender(){
+  const btn=document.getElementById('nhSchedBtn'), pan=document.getElementById('nhSchedPanel'); if(!btn) return;
+  const sched=schedNhThisWeek(), sent=schedSentSet();
+  const ok=sched.filter(c=>sent.has('S:'+c)), ns=sched.filter(c=>!sent.has('S:'+c));
+  const inSched=new Set(sched);
+  const extra=[...sent].filter(k=>k.startsWith('S:') && !inSched.has(k.slice(2))).map(k=>k.slice(2)).sort();
+  const pct=sched.length ? Math.round(ok.length*100/sched.length) : 0;
+  btn.innerHTML=`📋 Week ${schedWeekNo()} · <b>${ok.length}/${sched.length}</b> sent (${pct}%)${extra.length?` · +${extra.length} extra`:''}<span class="nh-sched-bar"><i style="width:${pct}%"></i></span>${nhSchedOpen?'▴':'▾'}`;
+  pan.classList.toggle('hidden', !nhSchedOpen);
+  if(!nhSchedOpen) return;
+  const li=(c,cls)=>`<div class="${cls}"><span class="id">${esc(c)}</span> ${esc(schedNhName(c))}</div>`;
+  pan.innerHTML=`<h5 class="ns">Not sent · ${ns.length}</h5>${ns.map(c=>li(c,'ns')).join('')||'<div class="entry-hint">All sent ✓</div>'}`+
+    `<h5 class="ok">Sent · ${ok.length}</h5>${ok.map(c=>li(c,'ok')).join('')}`+
+    (extra.length?`<h5 class="ex">Extra (not on this week's schedule) · ${extra.length}</h5>${extra.map(c=>li(c,'ex')).join('')}`:'');
+}
+document.getElementById('nhSchedBtn').addEventListener('click', ()=>{ nhSchedOpen=!nhSchedOpen; nhSchedRender(); });
+let entryNhWaterAll=false;
 function entryNightHygieneOpen(){
   entryNhAddedThisSession = new Map();
   entryNhUndoStack = [];
@@ -5813,6 +5901,8 @@ function entryNightHygieneOpen(){
   document.getElementById('entryNightHygieneBack').classList.add('hidden');
   document.getElementById('entryNightHygieneToggleView').classList.add('hidden');
   entryNhCurrentLetter = null;
+  entryNhWaterAll = false;
+  try{ schedLogUpdate(); nhSchedRender(); }catch(_e){}
   document.getElementById('entryNightHygieneTitle').textContent = 'Night Hygiene · pick a group';
   document.getElementById('entryNightHygieneCard').classList.remove('hidden');
   document.getElementById('entryNightHygieneCard').scrollIntoView({behavior:'smooth', block:'end'});
@@ -5822,23 +5912,29 @@ let entryNhCurrentLetter = null;
 
 let entryNhWaterQuery = '';
 function entryNightHygieneShowWater(){
-  const rows = entryNhWaterRows();
+  const allRows = entryNhWaterRows();
+  const due = schedWaterDue(), sentW = schedSentSet();
+  const rows = entryNhWaterAll ? allRows : allRows.filter(m => due.has((m.line||'').trim()));
+  const sentDue = [...due].filter(c => sentW.has('W:'+c)).length;
   const el = document.getElementById('entryNightHygieneEntries');
   const grid = entryNhViewMode === 'grid';
   el.classList.add('nh-water-grid');
   el.classList.toggle('entry-nh-gridwrap', grid);
   const filt = `<input type="text" id="entryNhWaterFilter" class="entry-search" placeholder="Filter: code, place or point (e.g. BH, sink, KFC)" autocomplete="off" value="${esc(entryNhWaterQuery)}" style="grid-column:1/-1; margin:${grid?'0':'4px 6px 6px'}; width:${grid?'auto':'calc(100% - 12px)'};">`;
-  el.innerHTML = filt + rows.map(m => {
+  const tog = `<button type="button" class="btn ghost" id="entryNhWaterAllBtn" style="grid-column:1/-1; margin:${grid?'0':'0 6px 6px'}; width:${grid?'auto':'calc(100% - 12px)'};">${entryNhWaterAll ? '📅 This week only ('+due.size+')' : '☰ Show all ('+allRows.length+')'}</button>`;
+  el.innerHTML = filt + tog + (rows.length ? '' : `<div class="entry-hint" style="grid-column:1/-1; padding:6px;">No water points due this week.</div>`) + rows.map(m => {
     const added = entryNhAddedThisSession.get(m.barcode) || 0;
     const code = (m.line||'').trim();
+    const struck = sentW.has('W:'+code) ? ' entry-nh-struck' : '';
+    const dueMark = (entryNhWaterAll && due.has(code)) ? ' sched-glow' : '';
     const place = [m.descrptn, m.other_id].filter(Boolean).join(' · ');
     const hay = (code + ' ' + place + ' ' + (m.material||'')).toLowerCase();
     if(grid){
       // V50: code only on the tiles; use List view to check the place.
-      return `<button type="button" class="entry-picker-btn${added?' entry-nh-grid-added':''}" data-nh-barcode="${esc(m.barcode)}" data-nh-hay="${esc(hay)}">` +
+      return `<button type="button" class="entry-picker-btn${added?' entry-nh-grid-added':''}${struck}${dueMark}" data-nh-barcode="${esc(m.barcode)}" data-nh-hay="${esc(hay)}">` +
         `${esc(code || (m.descrptn||'Water'))}<span class="sub nh-grid-count" data-nh-count="${esc(m.barcode)}">${added?`+${added} added`:''}</span></button>`;
     }
-    return `<div class="entry-nh-row" data-nh-barcode="${esc(m.barcode)}" data-nh-hay="${esc(hay)}">
+    return `<div class="entry-nh-row${struck}" data-nh-barcode="${esc(m.barcode)}" data-nh-hay="${esc(hay)}">
        <span class="entry-nh-line">${esc(code || '—')}</span>
        <span class="entry-nh-desc">${esc(m.descrptn || m.material || '')}${m.other_id ? ` <span style="color:var(--ink-dim)">· ${esc(m.other_id)}</span>` : ''}</span>
        <span class="entry-nh-added" data-nh-count="${esc(m.barcode)}">${added?`+${added}`:''}</span>
@@ -5855,6 +5951,7 @@ function entryNightHygieneShowWater(){
   };
   f.addEventListener('input', applyFilter);
   f.addEventListener('click', e=> e.stopPropagation());
+  document.getElementById('entryNhWaterAllBtn').addEventListener('click', e=>{ e.stopPropagation(); entryNhWaterAll = !entryNhWaterAll; entryNightHygieneShowWater(); });
   if(entryNhWaterQuery) applyFilter();
   document.getElementById('entryNightHygieneLetters').classList.add('hidden');
   document.getElementById('entryNightHygieneEntries').classList.remove('hidden');
@@ -5862,7 +5959,7 @@ function entryNightHygieneShowWater(){
   const tb = document.getElementById('entryNightHygieneToggleView');
   tb.classList.remove('hidden');
   tb.textContent = grid ? 'List view' : 'Grid view';
-  document.getElementById('entryNightHygieneTitle').textContent = 'Water · ' + rows.length + ' points';
+  document.getElementById('entryNightHygieneTitle').textContent = entryNhWaterAll ? ('Water · all ' + allRows.length + ' points') : ('Water · this week ' + sentDue + '/' + due.size + ' sent');
   document.getElementById('entryNightHygieneHint').textContent = 'Tap a point to add it. Type in the filter to find a code or place.';
   document.getElementById('entryNightHygieneCard').scrollIntoView({behavior:'smooth', block:'end'});
 }
@@ -5944,6 +6041,8 @@ function entryNightHygieneAddRow(barcode){
   renderEntryAll();
   // Update the row's added-count pill inline (no full re-render, so scroll
   // position and letter view are preserved for rapid tapping).
+  try{ nhSchedRender(); }catch(_e){}
+  if(isWater && entryNhCurrentLetter === NH_WATER){ try{ entryNightHygieneShowWater(); }catch(_e){} return; }
   const count = entryNhAddedThisSession.get(barcode);
   const pill = document.querySelector(`[data-nh-count="${CSS.escape(barcode)}"]`);
   if(pill){
@@ -10815,6 +10914,7 @@ document.getElementById('entryFileLookupImport').addEventListener('change', asyn
 });
 
 function renderEntryAll(){
+  try{ schedLogUpdate(); }catch(_e){}
   document.getElementById('entryNextNum').textContent=entryNextNumber();
   document.getElementById('entryCount').textContent=entryRecords.length;
   if(entrySubTab==='records') renderEntryRecordsView();
