@@ -935,7 +935,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v58</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v59</span></h1>
       <div class="period-note" id="periodNote"></div>
     </div>
     <div class="hdr-right">
@@ -3977,6 +3977,22 @@ const LS_ENTRY_RECORDS='unified.entryRecords.v1', LS_ENTRY_TICKS='unified.entryT
       LS_ENTRY_DELETED='unified.entryDeleted.v1';
 
 let entryRecords = JSON.parse(localStorage.getItem(LS_ENTRY_RECORDS) || '[]');
+// V59: every local change to a record stamps it with .ed (edit time), so a
+// manual edit (dates, time, cells…) always beats an older copy from another
+// device during sync — instead of the sync quietly putting the old value back.
+const entryRecSig = r => { const c = Object.assign({}, r); delete c.ed; return JSON.stringify(c); };
+let entryRecSigCache = new Map(entryRecords.map(r => [r.num, entryRecSig(r)]));
+function entryStampEdits(){
+  const now = new Date().toISOString();
+  const next = new Map();
+  entryRecords.forEach(r => {
+    const sig = entryRecSig(r);
+    const old = entryRecSigCache.get(r.num);
+    if(old !== undefined && old !== sig) r.ed = now;      // changed here since the last save
+    next.set(r.num, sig);
+  });
+  entryRecSigCache = next;
+}
 let entryTicks = JSON.parse(localStorage.getItem(LS_ENTRY_TICKS) || '{}');   // { barcode: {freq,period} }
 // Tombstones: { num: deletedAtISO }. Records sync by merge (so two devices
 // can't clobber each other's additions), which means a plain removal would
@@ -4679,6 +4695,7 @@ function entryJumpConsume(){
 }
 function entrySaveLocal(){
   try{ entryJumpConsume(); }catch(_e){}
+  try{ entryStampEdits(); }catch(_e){}
   localStorage.setItem(LS_ENTRY_RECORDS, JSON.stringify(entryRecords));
   localStorage.setItem(LS_ENTRY_TICKS, JSON.stringify(entryTicks));
   localStorage.setItem(LS_ENTRY_DELETED, JSON.stringify(entryDeleted));
@@ -11532,6 +11549,9 @@ function entrySyncMerge(snapshot){
         // V49: a jump-to replacement (rev stamp) always beats an older copy.
         const lRev = existing.rev || '', rRev = rr.rev || '';
         if(lRev !== rRev){ if(rRev > lRev) byNum.set(rr.num, rr); return; }
+        // V59: the copy edited most recently wins (manual edits beat older copies).
+        const lEd = existing.ed || '', rEd = rr.ed || '';
+        if(lEd !== rEd){ if(rEd > lEd) byNum.set(rr.num, rr); return; }
         const overrideCount = r => r.manualCellOverrides ? Object.keys(r.manualCellOverrides).length : 0;
         const localScore = (existing.timeOverride?2:0)+(existing.kdate?1:0)+(existing.pdate?1:0)+overrideCount(existing);
         const remoteScore = (rr.timeOverride?2:0)+(rr.kdate?1:0)+(rr.pdate?1:0)+overrideCount(rr);
@@ -11584,6 +11604,8 @@ function entrySyncMerge(snapshot){
     localStorage.setItem(LS_ENTRY_RECORDS, JSON.stringify(entryRecords));
     localStorage.setItem(LS_ENTRY_TICKS, JSON.stringify(entryTicks));
     localStorage.setItem(LS_ENTRY_DELETED, JSON.stringify(entryDeleted));
+    // V59: what came from the server is the new baseline — not a local edit.
+    try{ entryRecSigCache = new Map(entryRecords.map(r => [r.num, entryRecSig(r)])); }catch(_e){}
     if(currentTab==='entry') renderEntryAll();
   } finally { entrySyncApplyingRemote=false; }
   return ahead;
