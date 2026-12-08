@@ -6731,12 +6731,13 @@ function rapidG4(){
     ({ mims:m, kdate:d, pdate:d, timeOverride:t, overrides:{ LINE: line, OTHER_ID: oid } })), '2S-G 4');
 }
 
-/* ---------- Amber Swabs (4, previous day) ---------- */
+/* ---------- Amber Swabs (5, previous day) ---------- */
 const RAPID_AMBER_SWABS = [
-  { c:'Prestart Table',       t:'1435' },
-  { c:'Prestart PPE Glove',   t:'1440', clock:true },
-  { c:'End of Shift PPE Lid', t:'2140' },
-  { c:'End of Shift Table',   t:'2150' }
+  { c:'Prestart Table',         t:'1435' },
+  { c:'Prestart PPE Glove',     t:'1440', clock:true },
+  { c:'Before Break PPE Glove', t:'1800', clock:true },
+  { c:'End of Shift PPE Lid',   t:'2140' },
+  { c:'End of Shift Table',     t:'2150' }
 ];
 function rapidAmberSwabs(){
   const m = rapidFindMims(m => rapidNorm(m.descrptn) === 'amber swab');
