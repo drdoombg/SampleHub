@@ -11348,32 +11348,6 @@ function entryBuildSisRow(r){
   // its own customer name (Tesco / KFC / M&S / Coop / Iceland / Ocado / Aldi)
   // into the export's RETAILER cell.
   if(r.retailerOverride) row.RETAILER = r.retailerOverride;
-  // V46 K+2 EOL rule. Tue–Sat: K+2+ → Y. Mon: K+3+ → Y (V50). Sun unchanged. For real product
-  // entries (PRODUCT="Product", listed retailer, shift Daily/Weekly/Monthly)
-  // whose EOL is N: if scan date − kill date is 2 or more days, EOL → Y.
-  // Monthly / EOL-shift / swabs / shelf-life untouched. MIMS not changed.
-  // A manual EOL cell edit (applied below) still wins.
-  try{
-    const mo = r.manualCellOverrides || {};
-    const pick = k => (mo[k] !== undefined && mo[k] !== null && mo[k] !== '') ? String(mo[k]) : String(row[k]||'');
-    const K2_RETAILERS = ['aldi','asda','booth','booths','co-op','coop','costco','iceland','kfc','m&s','ocado','tesco'];
-    const prodV = pick('PRODUCT').trim().toLowerCase();
-    const retV  = pick('RETAILER').trim().toLowerCase();
-    const shV   = pick('SHIFT').trim().toLowerCase();
-    const eolV  = String(row.EOL||'').trim().toUpperCase();
-    const dmy = s => { const m = String(s).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? Date.UTC(+m[3], +m[2]-1, +m[1]) : null; };
-    const kd = dmy(pick('KILLDATE'));
-    const sd = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    const dow = now.getDay(); // 0 Sun … 6 Sat
-    if(prodV === 'product' && K2_RETAILERS.includes(retV)
-       && (shV === 'daily' || shV === 'weekly' || shV === 'monthly') && eolV === 'N'
-       && kd !== null
-       && ((dow >= 2 && dow <= 6 && Math.round((sd - kd)/86400000) >= 2)
-           // V50: Monday — Saturday kill (K+2) stays N; Friday or earlier (K+3+) → Y.
-           || (dow === 1 && Math.round((sd - kd)/86400000) >= 3))){
-      row.EOL = 'Y';
-    }
-  }catch(_e){}
   // Manual per-cell overrides — set via tapping a cell in the export view.
   // Applied last so they win over every automatic path (including
   // retailerOverride above), which is what "manually filled" means to the
