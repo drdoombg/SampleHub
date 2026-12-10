@@ -946,7 +946,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v60</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v61</span></h1>
       <div class="period-note" id="periodNote"></div>
     </div>
     <div class="hdr-right">
@@ -9475,7 +9475,9 @@ function entryNutritionalBundleOpen(){
     turnaround: null,   // '3' / '5' / '10'
     sets: 1,            // 1 / 2 / 3
     product: '',
-    size: ''
+    size: '',
+    kdate: '',          // YYYY-MM-DD (blank = today)
+    pdate: ''           // YYYY-MM-DD (blank = today)
   };
   entryNutriRender();
   document.getElementById('entryNutriOverlay').classList.remove('hidden');
@@ -9488,7 +9490,9 @@ function entryShelfLifeBundleOpen(){
     size: '',
     unit: '',
     department: '',
-    useByDays: ''   // number of days for Use By (all records)
+    useByDays: '',   // number of days for Use By (all records)
+    kdate: '',       // YYYY-MM-DD (blank = today)
+    pdate: ''        // YYYY-MM-DD (blank = today)
   };
   entryShelfRender();
   document.getElementById('entryShelfOverlay').classList.remove('hidden');
@@ -9500,7 +9504,8 @@ function entryShelfLifeBundleOpen(){
             to a specific MIMS SUITE per type)
    Stage 3: 1 / 2 / 3 sets (single-select; one set = 3 records per type)
    Stage 4: Product name (goes into DESCRIPTN, replacing [ENTER DESCRIPTION])
-   Stage 5: Size (goes into SIZE column) — Add commits.
+   Stage 5: Size (goes into SIZE column)
+   Stage 6: Kill date & Pack date (leave blank for today) — Add commits.
 
    SUITE map (from the reference MIMS):
      Raw    3d = 2SP001C, 5d = 2SP002C, 10d = 2SP003C
@@ -9523,10 +9528,11 @@ function entryNutriRender(){
   const nextBtn = document.getElementById('entryNutriNext');
   const backBtn = document.getElementById('entryNutriBack');
   backBtn.style.visibility = entryNutriState.stage === 1 ? 'hidden' : 'visible';
-  nextBtn.textContent = entryNutriState.stage === 5 ? 'Add to sequence' : 'Next';
+  const totalStages = 6;
+  nextBtn.textContent = entryNutriState.stage === totalStages ? 'Add to sequence' : 'Next';
   const s = entryNutriState;
   if(s.stage === 1){
-    label.textContent = 'Nutritional Bundle — Stage 1 of 5';
+    label.textContent = `Nutritional Bundle — Stage 1 of ${totalStages}`;
     body.innerHTML = `
       <label style="display:block; margin-bottom:8px;">Type (select one or both)</label>
       <div class="entry-picker-grid" style="grid-template-columns:1fr 1fr;">
@@ -9539,7 +9545,7 @@ function entryNutriRender(){
       entryNutriRender();
     }));
   } else if(s.stage === 2){
-    label.textContent = 'Nutritional Bundle — Stage 2 of 5';
+    label.textContent = `Nutritional Bundle — Stage 2 of ${totalStages}`;
     body.innerHTML = `
       <label style="display:block; margin-bottom:8px;">Turnaround (pick one)</label>
       <div class="entry-picker-grid" style="grid-template-columns:1fr 1fr 1fr;">
@@ -9550,7 +9556,7 @@ function entryNutriRender(){
       entryNutriRender();
     }));
   } else if(s.stage === 3){
-    label.textContent = 'Nutritional Bundle — Stage 3 of 5';
+    label.textContent = `Nutritional Bundle — Stage 3 of ${totalStages}`;
     const perSet = s.types.size * 3;
     body.innerHTML = `
       <label style="display:block; margin-bottom:8px;">Sets (each set = 3 records per selected type)</label>
@@ -9562,7 +9568,7 @@ function entryNutriRender(){
       entryNutriRender();
     }));
   } else if(s.stage === 4){
-    label.textContent = 'Nutritional Bundle — Stage 4 of 5';
+    label.textContent = `Nutritional Bundle — Stage 4 of ${totalStages}`;
     body.innerHTML = `
       <label style="display:block; margin-bottom:8px;">Product name (goes into DESCRIPTN, replaces [ENTER DESCRIPTION])</label>
       <input type="text" id="entryNutriProductInput" value="${esc(s.product)}" placeholder="e.g. Breast Fillet" style="width:100%;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">`;
@@ -9570,17 +9576,47 @@ function entryNutriRender(){
     inp.addEventListener('input', e => { s.product = e.target.value; });
     setTimeout(()=>inp.focus(), 60);
   } else if(s.stage === 5){
-    label.textContent = 'Nutritional Bundle — Stage 5 of 5';
+    label.textContent = `Nutritional Bundle — Stage 5 of ${totalStages}`;
     body.innerHTML = `
       <label style="display:block; margin-bottom:8px;">Size (goes into SIZE column)</label>
-      <input type="text" id="entryNutriSizeInput" value="${esc(s.size)}" placeholder="e.g. 2kg or 2000g" style="width:100%;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
-      <div class="entry-hint" style="margin-top:8px;">
-        Ready to add ${s.sets * s.types.size * 3} records —
-        ${[...s.types].map(t=>`${s.sets*3} × ${t} (${ENTRY_NUTRI_SUITES[t][s.turnaround]})`).join(', ')}
-      </div>`;
+      <input type="text" id="entryNutriSizeInput" value="${esc(s.size)}" placeholder="e.g. 2kg or 2000g" style="width:100%;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">`;
     const inp = document.getElementById('entryNutriSizeInput');
     inp.addEventListener('input', e => { s.size = e.target.value; });
     setTimeout(()=>inp.focus(), 60);
+  } else if(s.stage === 6){
+    label.textContent = `Nutritional Bundle — Stage 6 of ${totalStages}`;
+    const hintText = ()=>{
+      const kdTxt = s.kdate ? rapidFmt(s.kdate) : `${rapidFmt(rapidToday())} (today)`;
+      const pdTxt = s.pdate ? rapidFmt(s.pdate) : `${rapidFmt(rapidToday())} (today)`;
+      return `Ready to add ${s.sets * s.types.size * 3} records — ` +
+        `${[...s.types].map(t=>`${s.sets*3} × ${t} (${ENTRY_NUTRI_SUITES[t][s.turnaround]})`).join(', ')}` +
+        `<br>Kill: <b>${esc(kdTxt)}</b> · Pack: <b>${esc(pdTxt)}</b>`;
+    };
+    body.innerHTML = `
+      <label style="display:block; margin-bottom:6px; font-size:11px; text-transform:uppercase; letter-spacing:.06em;">Kill date (leave blank for today)</label>
+      <input type="date" id="entryNutriKillDate" value="${esc(s.kdate)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
+      <label style="display:block; margin:12px 0 6px; font-size:11px; text-transform:uppercase; letter-spacing:.06em;">Pack date (leave blank for today)</label>
+      <input type="date" id="entryNutriPackDate" value="${esc(s.pdate)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
+      <div class="entry-hint" id="entryNutriReadyHint" style="margin-top:10px; line-height:1.5;">${hintText()}</div>`;
+    const kd = document.getElementById('entryNutriKillDate');
+    const pd = document.getElementById('entryNutriPackDate');
+    const hint = document.getElementById('entryNutriReadyHint');
+    kd.addEventListener('input', ()=>{ s.kdate = kd.value; hint.innerHTML = hintText(); });
+    kd.addEventListener('change', ()=>{
+      s.kdate = kd.value;
+      if(!pd.value && kd.value){ pd.value = kd.value; s.pdate = kd.value; }
+      hint.innerHTML = hintText();
+      setTimeout(()=>{
+        try{ pd.focus(); if(typeof pd.showPicker === 'function') pd.showPicker(); }catch(_e){}
+      }, 80);
+    });
+    pd.addEventListener('input', ()=>{ s.pdate = pd.value; hint.innerHTML = hintText(); });
+    pd.addEventListener('change', ()=>{ s.pdate = pd.value; hint.innerHTML = hintText(); });
+    if(!s.kdate){
+      setTimeout(()=>{
+        try{ kd.focus(); if(typeof kd.showPicker === 'function') kd.showPicker(); }catch(_e){}
+      }, 80);
+    }
   }
 }
 function entryNutriValidateAndAdvance(){
@@ -9593,7 +9629,11 @@ function entryNutriValidateAndAdvance(){
     if(!s.sets){ alert('Pick 1, 2, or 3 sets.'); return; }
   } else if(s.stage === 4){
     if(!s.product.trim()){ alert('Enter a product name.'); return; }
-  } else if(s.stage === 5){
+  } else if(s.stage === 6){
+    const kdEl = document.getElementById('entryNutriKillDate');
+    const pdEl = document.getElementById('entryNutriPackDate');
+    if(kdEl) s.kdate = kdEl.value;
+    if(pdEl) s.pdate = pdEl.value;
     entryNutriCommit();
     return;
   }
@@ -9629,6 +9669,8 @@ function entryNutriCommit(){
             SIZE: s.size.trim() || '.'
           }
         };
+        if(s.kdate) rec.kdate = s.kdate + 'T00:00:00';
+        if(s.pdate) rec.pdate = s.pdate + 'T00:00:00';
         entryRecords.push(rec);
         newNums.push(n);
         n++;
@@ -9656,7 +9698,9 @@ document.getElementById('entryNutriCancel').addEventListener('click', ()=>{
    Stage 3: Size (goes into SIZE column)
    Stage 4: Unit (replaces [Save + ENTER] in UNIT column)
    Stage 5: Department (goes into OTHER_ID)
-   Stage 6: Confirm + commit — 3 sets × N records per retailer, Set 1/2/3
+   Stage 6: Use By (days after Kill date)
+   Stage 7: Kill date & Pack date (leave blank for today)
+   Stage 8: Confirm + commit — 3 sets × N records per retailer, Set 1/2/3
             into LINE column, records NOT numbered (SAMPCOUNT stays blank
             so the sequence numbering doesn't skip).
 
@@ -9690,7 +9734,7 @@ function entryShelfRender(){
   const backBtn = document.getElementById('entryShelfBack');
   backBtn.style.visibility = entryShelfState.stage === 1 ? 'hidden' : 'visible';
   const s = entryShelfState;
-  const totalStages = 7;
+  const totalStages = 8;
   nextBtn.textContent = s.stage === totalStages ? 'Add to sequence' : 'Next';
   if(s.stage === 1){
     label.textContent = `Shelf Life Bundle — Stage 1 of ${totalStages}`;
@@ -9749,13 +9793,40 @@ function entryShelfRender(){
     setTimeout(()=>inp.focus(), 60);
   } else if(s.stage === 7){
     label.textContent = `Shelf Life Bundle — Stage 7 of ${totalStages}`;
+    body.innerHTML = `
+      <label style="display:block; margin-bottom:6px; font-size:11px; text-transform:uppercase; letter-spacing:.06em;">Kill date (leave blank for today)</label>
+      <input type="date" id="entryShelfKillDate" value="${esc(s.kdate)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
+      <label style="display:block; margin:12px 0 6px; font-size:11px; text-transform:uppercase; letter-spacing:.06em;">Pack date (leave blank for today)</label>
+      <input type="date" id="entryShelfPackDate" value="${esc(s.pdate)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">`;
+    const kd = document.getElementById('entryShelfKillDate');
+    const pd = document.getElementById('entryShelfPackDate');
+    kd.addEventListener('input', ()=>{ s.kdate = kd.value; });
+    kd.addEventListener('change', ()=>{
+      s.kdate = kd.value;
+      if(!pd.value && kd.value){ pd.value = kd.value; s.pdate = kd.value; }
+      setTimeout(()=>{
+        try{ pd.focus(); if(typeof pd.showPicker === 'function') pd.showPicker(); }catch(_e){}
+      }, 80);
+    });
+    pd.addEventListener('input', ()=>{ s.pdate = pd.value; });
+    pd.addEventListener('change', ()=>{ s.pdate = pd.value; });
+    if(!s.kdate){
+      setTimeout(()=>{
+        try{ kd.focus(); if(typeof kd.showPicker === 'function') kd.showPicker(); }catch(_e){}
+      }, 80);
+    }
+  } else if(s.stage === 8){
+    label.textContent = `Shelf Life Bundle — Stage 8 of ${totalStages}`;
     const rows = entryShelfFindRowsForRetailer(s.retailer);
+    const kdTxt = s.kdate ? rapidFmt(s.kdate) : `${rapidFmt(rapidToday())} (today)`;
+    const pdTxt = s.pdate ? rapidFmt(s.pdate) : `${rapidFmt(rapidToday())} (today)`;
     body.innerHTML = `
       <div class="entry-hint" style="line-height:1.5;">
         Ready to add <b>${rows.length * 3}</b> records —<br>
         Retailer: <b>${esc(s.retailer)}</b><br>
         Product: <b>${esc(s.product)}</b><br>
         Size: <b>${esc(s.size)}</b> · Unit: <b>${esc(s.unit)}</b> · Dept: <b>${esc(s.department)}</b><br>
+        Kill: <b>${esc(kdTxt)}</b> · Pack: <b>${esc(pdTxt)}</b><br>
         Use By: <b>+${esc(s.useByDays || 0)} days</b><br>
         <br>
         <b>Set 1</b>: ${rows.length} records · <b>Set 2</b>: ${rows.length} records · <b>Set 3</b>: ${rows.length} records<br>
@@ -9772,6 +9843,11 @@ function entryShelfValidateAndAdvance(){
   } else if(s.stage === 2){
     if(!s.product.trim()){ alert('Enter a product name.'); return; }
   } else if(s.stage === 7){
+    const kdEl = document.getElementById('entryShelfKillDate');
+    const pdEl = document.getElementById('entryShelfPackDate');
+    if(kdEl) s.kdate = kdEl.value;
+    if(pdEl) s.pdate = pdEl.value;
+  } else if(s.stage === 8){
     entryShelfCommit();
     return;
   }
@@ -9845,6 +9921,8 @@ function entryShelfCommit(){
           LINE: 'Set ' + setIdx
         }
       };
+      if(s.kdate) rec.kdate = s.kdate + 'T00:00:00';
+      if(s.pdate) rec.pdate = s.pdate + 'T00:00:00';
       entryRecords.push(rec);
       newRecs.push(rec);
     });
