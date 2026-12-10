@@ -7351,7 +7351,9 @@ const RAPID_SC = {
   bb11:    { label:'M&S BB 1.1',       color:'#5aa9f2',          match: m => m.barcode === 'MSBUTTER11' },
   bb18:    { label:'M&S BB 1.8',       color:'#5aa9f2',          match: m => m.barcode === 'MSBUTTER18' },
   piri11:  { label:'Piri Piri 1.1',    color:'#c08a5b',          match: m => m.barcode === 'MSPIRI11' },
-  piri18:  { label:'Piri Piri 1.8',    color:'#c08a5b',          match: m => m.barcode === 'MSPIRI18' }
+  piri18:  { label:'Piri Piri 1.8',    color:'#c08a5b',          match: m => m.barcode === 'MSPIRI18' },
+  bbq11:   { label:'BBQ 1.1',          color:'#e56b55',          match: m => m.barcode === 'MSBBQ11' },
+  bbq18:   { label:'BBQ 1.8',          color:'#e56b55',          match: m => m.barcode === 'MSBBQ18' }
 };
 const RAPID_SHIFT_ORDER = ['Weekly', 'EOL', 'Monthly', 'Daily'];
 function rapidShortcutRows(item){
@@ -7427,7 +7429,7 @@ function rapidShortcuts(){
   rapidOvShow(md ? `Shortcuts · ${md.title}` : 'Shortcuts', md ? `One tap adds one entry · Kill ${rapidFmt(md.k())} · Pack ${rapidFmt(md.p())}` : 'One tap adds one entry · before 08:00 kill = prev day',
     grid(3, rapidScBtn('nine') + rapidScBtn('dark') +
       '<button type="button" class="entry-picker-btn rapid-sc-btn" data-scg="wings">' + rapidScPlus(['wings']) + '<span style="color:#f2c94c">Hot Wings</span><span class="sub">count → dates</span></button>') +
-    grid(2, rapidScBtn('bb11') + rapidScBtn('bb18') + rapidScBtn('piri11') + rapidScBtn('piri18')) +
+    grid(2, rapidScBtn('bb11') + rapidScBtn('bb18') + rapidScBtn('piri11') + rapidScBtn('piri18') + rapidScBtn('bbq11') + rapidScBtn('bbq18')) +
     grid(2, rapidScBtn('aldi600') + rapidScBtn('coop400')) +
     grid(2, '<button type="button" class="entry-picker-btn rapid-sc-btn" data-scx="pmd"><span style="color:#b48cff">PMD Wholebirds</span><span class="sub">wizard</span></button>' +
             '<button type="button" class="entry-picker-btn rapid-sc-btn" data-scx="raw"><span style="color:#b48cff">Raw Portions</span><span class="sub">wizard</span></button>') +
