@@ -946,7 +946,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v61</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v62</span></h1>
       <div class="period-note" id="periodNote"></div>
     </div>
     <div class="hdr-right">
@@ -7257,8 +7257,7 @@ function rapidIsJoint(r){
   return /joint/i.test(t) && /(rotisserie|butter\s*basted)/i.test(t);
 }
 function rapidIsUseByJoint(r){
-  const t = String((r && r.desc) || '');
-  return /joint/i.test(t) && /(rotisserie|butter\s*basted)/i.test(t);
+  return rapidIsJoint(r);
 }
 function rapidUbDaysFor(r){
   try{
@@ -7267,9 +7266,9 @@ function rapidUbDaysFor(r){
   }catch(_e){ return null; }
 }
 // V53: one question per PRODUCT (not per entry).
-//   Rotisserie / Butter Basted joints → pick the USE BY date (red); kill date
-//   = use-by − the product's use-by days (Butter Basted 8 D, Rotisserie 9 D).
-//   Salt & Pepper Crown → pick the KILL date (green).
+//   Rotisserie / Butter Basted joints & Ocado Salt & Pepper Crown → pick the
+//   USE BY date (red); kill date = use-by − the product's use-by days
+//   (Butter Basted 8 D, Rotisserie 9 D, Salt & Pepper Crown 10 D).
 function rapidAskJointKills(nums, done){
   const recs = nums.map(n => entryRecords.find(x=>x.num===n)).filter(rapidIsJoint);
   if(!recs.length){ done(); return; }
