@@ -946,7 +946,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v62</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v63</span></h1>
       <div class="period-note" id="periodNote"></div>
     </div>
     <div class="hdr-right">
@@ -5085,10 +5085,13 @@ document.getElementById('entryResultsAll').addEventListener('click', e=>{
   if(picked.action === 'externalIntake'){ entryExternalIntakeOpen(); return; }
   if(picked.action === 'nutritionalBundle'){ entryNutritionalBundleOpen(); return; }
   if(picked.action === 'shelfLifeBundle'){ entryShelfLifeBundleOpen(); return; }
-  // Amber items (except Amber Skin) are "tap and add" — a single tap adds
-  // one record directly to the sequence with no confirm card. Amber Skin
-  // still goes through the quick-count flow so the person can request 4
-  // records and get the batch loop after.
+  // V63: Amber Skin uses the same count → first BE (auto-increment) → kill-date
+  // groups wizard as Rapid Amber Daily / Weekly. Every other Amber square item
+  // is a one-tap add dated to the previous day (kill & pack).
+  if(entryIsAmberSkinPick(picked)){
+    rapidAmberSkin();
+    return;
+  }
   if(entryIsAmberTapAddPick(picked)){
     entryTapAddOne(picked);
     return;
@@ -6827,6 +6830,40 @@ function rapidAmber(weekly){
   };
   askItems();
 }
+// V63: standalone Amber Skin wizard (from Entry → Amber square or search) —
+// identical mechanics to Rapid Amber Daily / Weekly: count → first BE
+// (auto-increments across all entries) → kill-date groups (pack = previous day).
+function rapidAmberSkin(){
+  const skinRow = rapidFindMims(m => rapidNorm(m.descrptn) === 'amber skin');
+  if(!skinRow){ alert('AMBER Skin row not found in MIMS.'); return; }
+  const st = { n:0, be:null, beWidth:0 };
+  const finish = (groups)=>{
+    rapidOvClose();
+    const specs = [];
+    for(let i = 1; i <= st.n; i++){
+      const g = rapidGroupFor(groups || [], i);
+      const sp = { mims:skinRow, kdate: g ? g.kill : rapidPrevDay(), pdate: g ? g.pack : rapidPrevDay() };
+      if(st.be != null) sp.overrides = { BATCH: 'BE' + String(st.be + i - 1).padStart(st.beWidth, '0') };
+      specs.push(sp);
+    }
+    rapidAddRecs(specs, 'Amber Skin');
+    const srch = document.getElementById('entrySearchAll');
+    if(srch) srch.value = '';
+  };
+  const askDates = ()=> rapidDateGroups({ title: 'Amber Skin · kill dates', total: st.n, itemLabel:'Skin ', killOnly:true, onDone: finish, back: askBe });
+  const askBe = ()=> rapidAskNumber({
+    title: 'Amber Skin · BE number', hint: `First BE number — the ${st.n} Amber Skin entries count up from it (e.g. 4018 → BE4018, BE4019…)`,
+    placeholder: 'e.g. 4018', back: askCount,
+    onOk: (n, raw)=>{ const digits = String(raw).replace(/[^0-9]/g,''); st.be = n; st.beWidth = digits.length; askDates(); },
+    skipLabel: 'No BE', onSkip: ()=>{ st.be = null; askDates(); }
+  });
+  const askCount = ()=> rapidAskNumber({
+    title: 'Amber Skin', hint: 'How many Amber Skin samples?',
+    placeholder: 'e.g. 4', value: st.n || '',
+    onOk: (n)=>{ st.n = n; askBe(); }
+  });
+  askCount();
+}
 
 /* ---------- Necks & Caeca (6 necks + N caeca, previous day) ---------- */
 function rapidNeckCaeca(){
@@ -7929,6 +7966,7 @@ function entryTapAddOne(p){
   const mimsRow = entryMimsRowForLookup(p);
   const now = new Date();
   const n = entryNextNumber();
+  const prevIso = rapidPrevDay() + 'T00:00:00';
   entryRecords.push({
     num: n, desc: p.name,
     barcode: p.barcode || '',
@@ -7936,6 +7974,8 @@ function entryTapAddOne(p){
     mimsSuite: p.mimsSuite || '',
     mimsShift: p.mimsShift || '',
     cat: sug.cat,
+    kdate: prevIso,
+    pdate: prevIso,
     time: now.toISOString(),
     source: mimsRow ? 'mims' : 'lookup',
     tmpl: p.tmpl || null,
