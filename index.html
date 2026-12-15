@@ -946,7 +946,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v64</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v65</span></h1>
       <div class="period-note" id="periodNote"></div>
     </div>
     <div class="hdr-right">
@@ -4785,6 +4785,7 @@ const ENTRY_SWAB_SHORTCUTS = [
   { key:'lairage_dolav', label:'Lairage Dolav After Wash', action:'lairageDolav' },   // V57
   { key:'milk_swab_bundle', label:'Milk Swab Bundle', action:'milkSwabBundle' },
   { key:'night_hygiene', label:'Night Hygiene', action:'nightHygiene' },
+  { key:'retake_swabs', label:'Retake Swabs', action:'retakeSwabs' },   // V65
   { key:'amber_swab', label:'AMBER Swab', resolve: () => entryLookup.find(p => (p.name||'').toLowerCase() === 'amber swab') },
   { key:'control_swab', label:'Control Swab',
     // Must be the Investigation Swab (2SS002) with SHIFT=Trial — that's the
@@ -4980,6 +4981,7 @@ function entryResultSubtitle(p){
   if(p.action === 'lairageDolav') return '5 swabs · time for each';
   if(p.action === 'milkSwabBundle') return 'Monthly · Milk swab bundle · opens wizard';
   if(p.action === 'nightHygiene') return 'Environmental swabs by LINE · opens picker';
+  if(p.action === 'retakeSwabs') return '10 weekly retake swabs · Recheck · opens wizard';
   if(p.action === 'rawPortions') return 'Daily raw portions · opens wizard';
   if(p.action === 'rapidShortcuts') return '9 Piece · Aldi 600 · M&S BB · Others';
   if(p.action === 'pmdWholebirds') return 'PMD Wholebirds · prompts colour';
@@ -5074,6 +5076,7 @@ document.getElementById('entryResultsAll').addEventListener('click', e=>{
   if(picked.action === 'lairageDolav'){ entryLairageDolavOpen(); return; }
   if(picked.action === 'milkSwabBundle'){ entryMilkSwabBundleOpen(); return; }
   if(picked.action === 'nightHygiene'){ entryNightHygieneOpen(); return; }
+  if(picked.action === 'retakeSwabs'){ entryRetakeSwabsOpen(); return; }
   // Amber Swab: confirm card → time per entry → comments per entry
   if(entryIsAmberSwabPick(picked)){
     entryOpenConfirm(picked, { needsAmberSwabFlow: true });
@@ -6779,6 +6782,46 @@ function rapidAmberSwabs(){
     rapidFocusSoon(clockIn);
   };
   draw();
+}
+
+/* ---------- V65: Retake Swabs (10 weekly lettered swabs, COMMS = Recheck) ---------- */
+const RAPID_RETAKE_SWABS = ['J6', 'H3', 'D16', 'H44', 'H18', 'H60', 'H65', 'B7', 'B3', 'H32'];
+function entryRetakeSwabsOpen(){
+  const nhRows = entryNightHygieneRows();
+  const items = [];
+  const missing = [];
+  RAPID_RETAKE_SWABS.forEach(code => {
+    const m = nhRows.find(r => String(r.line||'').trim().toUpperCase() === code);
+    if(m) items.push(m); else missing.push(code);
+  });
+  if(!items.length){ alert('Retake swab rows not found in MIMS.'); return; }
+  if(missing.length){ try{ console.warn('Retake swabs missing in MIMS:', missing); }catch(_e){} }
+  const on = items.map(()=>true);
+  const countOn = ()=> on.filter(Boolean).length;
+  rapidOvShow('Retake Swabs', 'All ticked · tap to untick · COMMS = Recheck',
+    '<div style="max-height:54vh; overflow-y:auto;">' +
+    items.map((m,i)=>`<div class="rapid-toggle on" data-rrs="${i}"><span class="tick">✓</span><span><b>${esc(m.line)}</b> · ${esc(m.descrptn||m.material||'')} <span class="entry-hint">(${esc(m.other_id||'')})</span></span></div>`).join('') +
+    '</div>' +
+    '<div class="sheet-actions" style="margin-top:10px;">' +
+      `<button class="btn primary" id="rapidRrsApply">Add ${items.length} swabs</button>` +
+    '</div>');
+  const applyBtn = document.getElementById('rapidRrsApply');
+  document.querySelectorAll('#rapidOvBody [data-rrs]').forEach(el => el.addEventListener('click', ()=>{
+    const i = +el.dataset.rrs; on[i] = !on[i];
+    el.classList.toggle('on', on[i]); el.querySelector('.tick').textContent = on[i] ? '✓' : '';
+    const c = countOn();
+    applyBtn.textContent = c === 1 ? 'Add 1 swab' : `Add ${c} swabs`;
+  }));
+  applyBtn.addEventListener('click', ()=>{
+    const specs = [];
+    items.forEach((m,i)=>{
+      if(!on[i]) return;
+      specs.push({ mims:m, cat:'Category 2', overrides:{ COMMS:'Recheck' } });
+    });
+    if(!specs.length){ alert('Nothing selected.'); return; }
+    rapidOvClose();
+    rapidAddRecs(specs, 'Retake Swabs');
+  });
 }
 
 /* ---------- Amber Daily / Weekly ---------- */
