@@ -980,7 +980,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v67</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v68</span></h1>
       <div class="period-note" id="periodNote"></div>
     </div>
     <div class="hdr-right">
@@ -6326,6 +6326,8 @@ function entryRawPortionsAdd(barcode, item){
   const eff = (typeof rapidEffectiveMode === 'function') ? rapidEffectiveMode() : null;
   rec.kdate = (eff ? eff.k() : rapidToday()) + 'T00:00:00';
   rec.pdate = (eff ? eff.p() : rapidToday()) + 'T00:00:00';
+  const presetTime = (typeof rapidActivePresetTime === 'function') ? rapidActivePresetTime() : null;
+  if(presetTime) rec.timeOverride = presetTime;
   // Record External Bulk routine tick ownership so undo / delete unticks it cleanly.
   if(routineId && !extAlreadySent){
     const k = tickKey(routineId, 'weekly');
@@ -7180,6 +7182,10 @@ function rapidEffectiveMode(){
   if(rapidScan.mode === 'fresh' && rapidScan.altMode) return RAPID_SCAN_MODES.pktp;
   return RAPID_SCAN_MODES[rapidScan.mode];
 }
+// V68: PK/PP circular C toggle → preset Cutting time 1350 (13:50) and skip post-OK time loop.
+function rapidActivePresetTime(){
+  return (rapidScan && rapidScan.mode === 'pkpp' && rapidScan.altMode) ? '1350' : null;
+}
 function rapidPauseSync(){
   // Keep entrySyncUnsubscribe ALIVE during Rapid scanning so scans stream to
   // Firestore immediately in single-flight writes without losing server freshness.
@@ -7203,13 +7209,19 @@ function rapidScanUpdateHead(){
   if(!rapidScan) return;
   const base = RAPID_SCAN_MODES[rapidScan.mode];
   const eff = rapidEffectiveMode();
+  const isC = rapidScan.mode === 'pkpp' && !!rapidScan.altMode;
   document.getElementById('rapidScanMode').textContent = base.title;
   const datesEl = document.getElementById('rapidScanDates');
-  datesEl.innerHTML = `KD<sub>${eff.k().slice(8,10)}</sub> PD<sub>${eff.p().slice(8,10)}</sub>`;
+  datesEl.innerHTML = `KD<sub>${eff.k().slice(8,10)}</sub> PD<sub>${eff.p().slice(8,10)}</sub>` + (isC ? ' 13:50' : '');
   datesEl.classList.toggle('alt-on', !!rapidScan.altMode);
   const altBtn = document.getElementById('rapidScanAlt');
   if(altBtn){
-    if(rapidScan.mode === 'pktp'){
+    if(rapidScan.mode === 'pkpp'){
+      altBtn.textContent = 'C';
+      altBtn.title = 'Cutting 13:50 preset when lit (skips time prompt)';
+      altBtn.classList.remove('hidden');
+      altBtn.classList.toggle('on', !!rapidScan.altMode);
+    } else if(rapidScan.mode === 'pktp'){
       altBtn.textContent = 'F';
       altBtn.title = 'Fresh Kills dates when lit';
       altBtn.classList.remove('hidden');
@@ -7248,7 +7260,8 @@ function rapidScanRenderList(){
     if(ret) parts.push(`<b>${esc(ret)}</b>`);
     if(wt) parts.push(esc(wt));
     const shiftTail = r.mimsShift ? ` <span class="entry-hint">· ${esc(r.mimsShift)}</span>` : '';
-    return `<div class="${lastB.has(r.num) ? 'rapid-new' : ''}"><b>#${r.num}</b> ${parts.join(' · ')}${shiftTail}</div>`;
+    const timeTail = r.timeOverride ? ` <span style="color:var(--done);font-weight:700;">· ${esc(r.timeOverride)}</span>` : '';
+    return `<div class="${lastB.has(r.num) ? 'rapid-new' : ''}"><b>#${r.num}</b> ${parts.join(' · ')}${shiftTail}${timeTail}</div>`;
   }).join('');
 }
 async function rapidCamOpen(){
@@ -7462,11 +7475,12 @@ function rapidCommitPick(p, opts){
   if(opts.mimsSuite) entryPending.mimsSuite = opts.mimsSuite;
   entryCommit();
   const nums = entryRecords.filter(r => !before.has(r.num)).map(r => r.num);
+  const presetTime = (!opts.timeOverride && typeof rapidActivePresetTime === 'function') ? rapidActivePresetTime() : null;
   nums.forEach(n => {
     const r = entryRecords.find(x=>x.num===n); if(!r) return;
     if(opts.kdate) r.kdate = opts.kdate + 'T00:00:00';
     if(opts.pdate) r.pdate = opts.pdate + 'T00:00:00';
-    if(opts.timeOverride) r.timeOverride = opts.timeOverride;
+    if(opts.timeOverride || presetTime) r.timeOverride = opts.timeOverride || presetTime;
     if(opts.useByOverride != null && r.mpRole !== 'eol' && r.mpRole !== 'sol') r.useByOverride = opts.useByOverride;
   });
   entrySaveLocal(); renderEntryAll();
@@ -7517,7 +7531,7 @@ function rapidScanCancelPending(){
   if(rapidScan && rapidScan.handling){ rapidScanFlash('Cancelled — nothing added', ''); rapidScanReopen(300); }
 }
 document.getElementById('rapidScanAlt').addEventListener('click', ()=>{
-  if(!rapidScan || (rapidScan.mode !== 'pktp' && rapidScan.mode !== 'fresh')) return;
+  if(!rapidScan || (rapidScan.mode !== 'pkpp' && rapidScan.mode !== 'pktp' && rapidScan.mode !== 'fresh')) return;
   rapidScan.altMode = !rapidScan.altMode;
   if(navigator.vibrate) navigator.vibrate(20);
   rapidScanUpdateHead();
@@ -7542,8 +7556,9 @@ async function rapidScanFinish(){
   const all = [].concat(...st.batches);
   if(all.length) rapidRememberBatch(all, RAPID_SCAN_MODES[st.mode].title); else rapidRenderUndo();
   const afterJoints = ()=>{
-    // V53: PMD / Raw (Fresh Kills) keep their scan time — not asked.
-    const timed = all.filter(n => { const r = entryRecords.find(x=>x.num===n); return !(r && r.rapidFresh); });
+    // V53/V68: PMD (Fresh Kills) and PK/PP C-tagged entries (preset 13:50) already
+    // have their time set — only ask times for entries without a preset timeOverride.
+    const timed = all.filter(n => { const r = entryRecords.find(x=>x.num===n); return !(r && (r.rapidFresh || r.timeOverride)); });
     if(RAPID_SCAN_MODES[st.mode].timeEach && timed.length){
       entryStartTimeLoop(timed, { withLine:false });   // existing "Edit TIME (Each)" keypad
     }
