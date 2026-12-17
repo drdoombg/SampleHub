@@ -20,7 +20,7 @@
   // the app (plain script, not a module) can call it.
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
   import {
-    getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp
+    initializeFirestore, getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp
   } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -32,7 +32,12 @@
     appId: "1:391263502728:web:7432d5a51a5f68798efa3d"
   };
   const fbApp = initializeApp(firebaseConfig);
-  const db = getFirestore(fbApp);
+  let db;
+  try {
+    db = initializeFirestore(fbApp, { experimentalAutoDetectLongPolling: true });
+  } catch (_e) {
+    db = getFirestore(fbApp);
+  }
 
   // Deep-strip undefined values (Firestore rejects them) by JSON round-trip.
   // Applied to every payload before setDoc so no code path anywhere in the
@@ -58,9 +63,12 @@
     async setCodeMapping(code, circleId){
       await setDoc(doc(db,'codes',code), { circleId });
     },
-    listenCircle(circleId, callback){
+    listenCircle(circleId, callback, onError){
       return onSnapshot(doc(db,'circles',circleId), (snap)=>{
-        if(snap.exists()) callback(snap.data());
+        if(snap.exists()) callback(snap.data(), snap.metadata);
+      }, (err)=>{
+        console.warn('listenCircle error:', err && (err.code || err.message) || err);
+        if(onError) onError(err);
       });
     },
     // Line Timeline's live daily snapshot — separate from the circle's permanent
@@ -76,9 +84,12 @@
       const snap = await getDoc(doc(db,'circles',circleId,'line','current'));
       return snap.exists() ? snap.data().data : null;
     },
-    listenLineSnapshot(circleId, callback){
+    listenLineSnapshot(circleId, callback, onError){
       return onSnapshot(doc(db,'circles',circleId,'line','current'), (snap)=>{
-        callback(snap.exists() ? snap.data().data : null);
+        callback(snap.exists() ? snap.data().data : null, snap.metadata);
+      }, (err)=>{
+        console.warn('listenLineSnapshot error:', err && (err.code || err.message) || err);
+        if(onError) onError(err);
       });
     },
     // Weekly Report's synced snapshot — same pattern as the daily Line Timeline
@@ -93,9 +104,12 @@
       const snap = await getDoc(doc(db,'circles',circleId,'line','weekly'));
       return snap.exists() ? snap.data().data : null;
     },
-    listenWeeklySnapshot(circleId, callback){
+    listenWeeklySnapshot(circleId, callback, onError){
       return onSnapshot(doc(db,'circles',circleId,'line','weekly'), (snap)=>{
-        callback(snap.exists() ? snap.data().data : null);
+        callback(snap.exists() ? snap.data().data : null, snap.metadata);
+      }, (err)=>{
+        console.warn('listenWeeklySnapshot error:', err && (err.code || err.message) || err);
+        if(onError) onError(err);
       });
     },
     // Entry tab's numbered sequence + MIMS data — same subdocument pattern as
@@ -107,9 +121,12 @@
       const snap = await getDoc(doc(db,'circles',circleId,'line','entry'));
       return snap.exists() ? snap.data().data : null;
     },
-    listenEntrySnapshot(circleId, callback){
+    listenEntrySnapshot(circleId, callback, onError){
       return onSnapshot(doc(db,'circles',circleId,'line','entry'), (snap)=>{
-        callback(snap.exists() ? snap.data().data : null);
+        callback(snap.exists() ? snap.data().data : null, snap.metadata);
+      }, (err)=>{
+        console.warn('listenEntrySnapshot error:', err && (err.code || err.message) || err);
+        if(onError) onError(err);
       });
     },
     // Entry lookup table (product database used by the scanner to match barcodes)
@@ -121,9 +138,12 @@
       const snap = await getDoc(doc(db,'circles',circleId,'line','lookup'));
       return snap.exists() ? snap.data().data : null;
     },
-    listenEntryLookup(circleId, callback){
+    listenEntryLookup(circleId, callback, onError){
       return onSnapshot(doc(db,'circles',circleId,'line','lookup'), (snap)=>{
-        callback(snap.exists() ? snap.data().data : null);
+        callback(snap.exists() ? snap.data().data : null, snap.metadata);
+      }, (err)=>{
+        console.warn('listenEntryLookup error:', err && (err.code || err.message) || err);
+        if(onError) onError(err);
       });
     },
     // Entry MIMS data (the imported MIMS SAVE FILE used for export cross-reference)
@@ -135,9 +155,12 @@
       const snap = await getDoc(doc(db,'circles',circleId,'line','mims'));
       return snap.exists() ? snap.data().data : null;
     },
-    listenEntryMims(circleId, callback){
+    listenEntryMims(circleId, callback, onError){
       return onSnapshot(doc(db,'circles',circleId,'line','mims'), (snap)=>{
-        callback(snap.exists() ? snap.data().data : null);
+        callback(snap.exists() ? snap.data().data : null, snap.metadata);
+      }, (err)=>{
+        console.warn('listenEntryMims error:', err && (err.code || err.message) || err);
+        if(onError) onError(err);
       });
     },
     // Diagnostic probe — writes to circles/{id}/line/diagtest, a document in
@@ -957,7 +980,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v66</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v67</span></h1>
       <div class="period-note" id="periodNote"></div>
     </div>
     <div class="hdr-right">
@@ -3191,10 +3214,16 @@ function syncApplyRemoteState(remoteState){
   }
 }
 
+let syncCircleRetryTimer = null;
 function syncStartListening(circleId){
-  if(syncUnsubscribe) syncUnsubscribe();
-  syncUnsubscribe = window.__fb.listenCircle(circleId, (data)=>{
+  clearTimeout(syncCircleRetryTimer);
+  if(syncUnsubscribe){ try{ syncUnsubscribe(); }catch(_e){} syncUnsubscribe = null; }
+  syncUnsubscribe = window.__fb.listenCircle(circleId, (data, meta)=>{
+    if(meta && meta.hasPendingWrites) return;
     if(data && data.state) syncApplyRemoteState(data.state);
+  }, ()=>{
+    clearTimeout(syncCircleRetryTimer);
+    syncCircleRetryTimer = setTimeout(()=>{ if(syncCircleId === circleId && window.__fb) syncStartListening(circleId); }, 4000);
   });
 }
 
@@ -3223,7 +3252,9 @@ async function syncInit(){
   weeklySyncStartListening(syncCircleId);
   try{
     const existingEntry = await window.__fb.getEntrySnapshot(syncCircleId);
+    entrySyncServerReady = true;
     if(existingEntry) entrySyncApplyRemote(existingEntry);
+    else if(entryRecords.length) entrySyncScheduleWrite();
   }catch(e){}
   entrySyncStartListening(syncCircleId);
   // Entry lookup table + MIMS: same pattern as the above snapshots. Kept in
@@ -3283,13 +3314,18 @@ async function syncRenderMenu(){
     ? '✓ This device is on a shared sync circle.'
     : '• This device is on its own sync circle. Enter a pairing code from another device to link them, OR share your code below.');
   const fmt = (t) => t ? new Date(t).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'}) : '—';
-  parts.push(`<div class="sync-hint" style="margin-top:6px;">Last received: <b>${fmt(syncLastRemoteAt)}</b> · Last sent: <b>${fmt(syncLastLocalWriteAt)}</b></div>`);
-  parts.push(`<div class="sync-hint" style="margin-top:6px;">Circle ID: <span style="font-family:monospace">${esc((syncCircleId||'').slice(0,8))}…</span></div>`);
-  parts.push('<button type="button" id="syncRepairBtn" class="btn ghost" style="width:100%; margin-top:10px; font-size:12.5px; padding:8px;">Repair sync (re-subscribe all listeners)</button>');
+  const epState = (typeof entrySyncInFlight !== 'undefined' && entrySyncInFlight) ? 'Syncing…'
+    : (typeof entrySyncDirty !== 'undefined' && entrySyncDirty) ? 'Pending'
+    : (typeof entrySyncLastErr !== 'undefined' && entrySyncLastErr) ? ('Error: ' + entrySyncLastErr)
+    : 'Synced';
+  const epKb = (typeof entrySyncLastBytes !== 'undefined' && entrySyncLastBytes) ? ` · ${Math.max(1, Math.round(entrySyncLastBytes/1024))} KB` : '';
+  const epCount = (typeof entryRecords !== 'undefined') ? entryRecords.length : 0;
+  parts.push(`<div class="sync-hint" style="margin-top:6px;">Entries: <b>${epCount}</b> · <b>${esc(epState)}</b>${esc(epKb)}</div>`);
+  parts.push(`<div class="sync-hint" style="margin-top:4px;">Last received: <b>${fmt(syncLastRemoteAt)}</b> · Last sent: <b>${fmt(syncLastLocalWriteAt)}</b></div>`);
+  parts.push(`<div class="sync-hint" style="margin-top:4px;">Circle ID: <span style="font-family:monospace">${esc((syncCircleId||'').slice(0,8))}…</span></div>`);
+  parts.push('<button type="button" id="syncRepairBtn" class="btn ghost" style="width:100%; margin-top:10px; font-size:12.5px; padding:8px;">Sync now / Repair listeners</button>');
   parts.push('<button type="button" id="syncTestBtn" class="btn ghost" style="width:100%; margin-top:6px; font-size:12.5px; padding:8px;">Run sync diagnostic</button>');
   parts.push('<div id="syncTestResults" style="margin-top:8px; font-size:11px; line-height:1.6; font-family:monospace; white-space:normal;"></div>');
-  parts.push('<button type="button" id="syncTestBtn" class="btn ghost" style="width:100%; margin-top:8px; font-size:12.5px; padding:8px;">Test sync now (write + read every path)</button>');
-  parts.push('<div id="syncTestResults" class="sync-hint" style="margin-top:8px; font-family:monospace; font-size:11px; line-height:1.6;"></div>');
   statusEl.innerHTML = parts.join('');
   statusEl.className = syncPaired ? 'sync-status ok' : 'sync-status';
   codeBox.classList.remove('hidden');
@@ -3400,17 +3436,22 @@ async function syncRepair(){
   try{ if(entryLookupSyncUnsubscribe){ entryLookupSyncUnsubscribe(); entryLookupSyncUnsubscribe=null; } }catch(_e){}
   try{ if(entryMimsSyncUnsubscribe){ entryMimsSyncUnsubscribe(); entryMimsSyncUnsubscribe=null; } }catch(_e){}
   // Pull whatever's currently at each subdoc path, then re-subscribe fresh.
+  let entryAhead = false;
   try{
-    const [ln, wk, en, lk, mi] = await Promise.all([
+    const [ci, ln, wk, en, lk, mi] = await Promise.all([
+      window.__fb.getCircle(syncCircleId).catch(()=>null),
       window.__fb.getLineSnapshot(syncCircleId).catch(()=>null),
       window.__fb.getWeeklySnapshot(syncCircleId).catch(()=>null),
       window.__fb.getEntrySnapshot(syncCircleId).catch(()=>null),
       window.__fb.getEntryLookup(syncCircleId).catch(()=>null),
       window.__fb.getEntryMims(syncCircleId).catch(()=>null)
     ]);
+    if(ci && ci.state) syncApplyRemoteState(ci.state);
     if(ln) lineSyncApplyRemote(ln);
     if(wk) weeklySyncApplyRemote(wk);
-    if(en) entrySyncApplyRemote(en);
+    entrySyncServerReady = true;
+    if(en) entryAhead = !!entrySyncMerge(en);
+    else if(entryRecords.length) entryAhead = true;
     if(lk) entryLookupSyncApplyRemote(lk);
     if(mi) entryMimsSyncApplyRemote(mi);
   }catch(_e){}
@@ -3420,10 +3461,10 @@ async function syncRepair(){
   entrySyncStartListening(syncCircleId);
   entryLookupSyncStartListening(syncCircleId);
   entryMimsSyncStartListening(syncCircleId);
-  // Also push our current local state so the other device gets it right now.
+  // Push our current local state when we have anything the server lacks.
   lineSyncUpload();
   weeklySyncUpload();
-  entrySyncScheduleWrite();
+  if(entryAhead || entrySyncDirty){ entrySyncDirty = true; entrySyncFlushNow(); }
   entryLookupSyncScheduleWrite();
   entryMimsSyncScheduleWrite();
   syncRenderMenu();
@@ -3455,6 +3496,8 @@ async function syncPairWithCode(rawCode){
     }
     const remote = await window.__fb.getCircle(targetCircleId);
     syncCircleId = targetCircleId;
+    syncWritePending = false;
+    entrySyncServerReady = false;
     localStorage.setItem(CIRCLE_KEY, syncCircleId);
     if(remote && remote.state) syncApplyRemoteState(remote.state);
     syncStartListening(syncCircleId);
@@ -3470,6 +3513,7 @@ async function syncPairWithCode(rawCode){
     weeklySyncStartListening(syncCircleId);
     try{
       const existingEntry = await window.__fb.getEntrySnapshot(syncCircleId);
+      entrySyncServerReady = true;
       if(existingEntry) entrySyncApplyRemote(existingEntry);
     }catch(e){}
     entrySyncStartListening(syncCircleId);
@@ -4016,10 +4060,39 @@ const LS_ENTRY_RECORDS='unified.entryRecords.v1', LS_ENTRY_TICKS='unified.entryT
       LS_ENTRY_DELETED='unified.entryDeleted.v1';
 
 let entryRecords = JSON.parse(localStorage.getItem(LS_ENTRY_RECORDS) || '[]');
-// V59: every local change to a record stamps it with .ed (edit time), so a
+// V67: deterministic key-sorted JSON so Firestore's alphabetical map keys
+// compare equal to local JS objects (eliminating the V54 infinite write-back loop).
+function entryStableJson(v){
+  if(v === null || typeof v !== 'object') return JSON.stringify(v);
+  if(Array.isArray(v)) return '[' + v.map(entryStableJson).join(',') + ']';
+  const keys = Object.keys(v).filter(k => v[k] !== undefined).sort();
+  return '{' + keys.map(k => JSON.stringify(k) + ':' + entryStableJson(v[k])).join(',') + '}';
+}
+// V67: strip redundant mimsRow from synced records when mimsBarcode+suite+shift
+// already resolves to the exact same row in entryMims (~4-5x smaller sync payload).
+function entrySlimRecord(r){
+  if(!r || typeof r !== 'object') return r;
+  if(r.mimsRow === null){
+    const c = Object.assign({}, r); delete c.mimsRow; return c;
+  }
+  if(r.mimsRow && r.mimsBarcode && typeof entryMims !== 'undefined' && Array.isArray(entryMims) && typeof entryMimsRowForLookup === 'function'){
+    const resolved = entryMimsRowForLookup({ mimsBarcode: r.mimsBarcode, mimsSuite: r.mimsSuite, mimsShift: r.mimsShift });
+    if(resolved && resolved.barcode === r.mimsRow.barcode && (resolved.suite||'') === (r.mimsRow.suite||'') && (resolved.shift||'') === (r.mimsRow.shift||'')){
+      const c = Object.assign({}, r); delete c.mimsRow; return c;
+    }
+  }
+  return r;
+}
+function entryCanonicalRec(r){ return entryStableJson(entrySlimRecord(r)); }
+// V59/V67: every local change to a record stamps it with .ed (edit time), so a
 // manual edit (dates, time, cells…) always beats an older copy from another
 // device during sync — instead of the sync quietly putting the old value back.
-const entryRecSig = r => { const c = Object.assign({}, r); delete c.ed; return JSON.stringify(c); };
+const entryRecSig = r => {
+  const c = Object.assign({}, r);
+  delete c.ed;
+  if(c.mimsBarcode) delete c.mimsRow;
+  return entryStableJson(c);
+};
 let entryRecSigCache = new Map(entryRecords.map(r => [r.num, entryRecSig(r)]));
 function entryStampEdits(){
   const now = new Date().toISOString();
@@ -7108,10 +7181,11 @@ function rapidEffectiveMode(){
   return RAPID_SCAN_MODES[rapidScan.mode];
 }
 function rapidPauseSync(){
+  // Keep entrySyncUnsubscribe ALIVE during Rapid scanning so scans stream to
+  // Firestore immediately in single-flight writes without losing server freshness.
   try{ if(syncUnsubscribe){ syncUnsubscribe(); syncUnsubscribe=null; } }catch(_e){}
   try{ if(lineSyncUnsubscribe){ lineSyncUnsubscribe(); lineSyncUnsubscribe=null; } }catch(_e){}
   try{ if(weeklySyncUnsubscribe){ weeklySyncUnsubscribe(); weeklySyncUnsubscribe=null; } }catch(_e){}
-  try{ if(entrySyncUnsubscribe){ entrySyncUnsubscribe(); entrySyncUnsubscribe=null; } }catch(_e){}
   try{ if(entryLookupSyncUnsubscribe){ entryLookupSyncUnsubscribe(); entryLookupSyncUnsubscribe=null; } }catch(_e){}
   try{ if(entryMimsSyncUnsubscribe){ entryMimsSyncUnsubscribe(); entryMimsSyncUnsubscribe=null; } }catch(_e){}
 }
@@ -7461,6 +7535,7 @@ async function rapidScanFinish(){
   await rapidCamClose();
   rapidScanRenderExtra();
   rapidIconSync(); rapidHdrSync();
+  try{ entrySyncFlushNow(); }catch(_e){}
   rapidResumeSync();
   document.getElementById('rapidScanCard').classList.add('hidden');
   document.getElementById('rapidGrid').classList.remove('hidden');
@@ -11600,7 +11675,7 @@ function entryBuildSisRow(r){
   // its joined MIMS row's descrptn so a Meat-Prep record whose per-row desc
   // was replaced by the scanned product name still gets suppressed.
   const descL = (r.desc||'').toLowerCase();
-  const mimsDescL = (r.mimsRow && r.mimsRow.descrptn ? r.mimsRow.descrptn : '').toLowerCase();
+  const mimsDescL = ((mimsRow && mimsRow.descrptn) || (r.mimsRow && r.mimsRow.descrptn) || '').toLowerCase();
   const suppressByDesc =
        descL.includes('external intake') || mimsDescL.includes('external intake')
     || descL.includes('external bulk')   || mimsDescL.includes('external bulk')
@@ -11903,8 +11978,29 @@ document.getElementById('entryFileMims').addEventListener('change', async e=>{
   e.target.value='';
 });
 
-/* ---------- sync: Entry snapshot, mirrors Line Timeline's pattern ---------- */
-let entrySyncWriteTimer=null, entrySyncApplyingRemote=false, entrySyncUnsubscribe=null;
+/* ---------- sync: Entry snapshot (V67 — serialized single-flight, canonical merge, pull-on-wake) ---------- */
+var entrySyncWriteTimer = null;
+var entrySyncApplyingRemote = false;
+var entrySyncUnsubscribe = null;
+var entrySyncRetryTimer = null;
+var entrySyncInFlight = false;
+var entrySyncNeedsPass = false;
+var entrySyncDirty = false;
+var entrySyncServerReady = false;
+var entrySyncLastBytes = 0;
+var entrySyncLastErr = '';
+var entrySyncHiddenAt = 0;
+var entrySyncLastPullAt = 0;
+var entrySyncPulling = false;
+
+function entrySyncBuildPayload(){
+  const slimRecs = entryRecords.map(entrySlimRecord);
+  const payload = JSON.parse(JSON.stringify({ records: slimRecs, ticks: entryTicks, deleted: entryDeleted }));
+  const serialized = JSON.stringify(payload);
+  entrySyncLastBytes = serialized.length;
+  return { payload, size: serialized.length };
+}
+
 function entrySyncScheduleWrite(){
   if(entrySyncApplyingRemote) return;
   // Always persist locally first — this is what makes a refresh survive
@@ -11915,149 +12011,238 @@ function entrySyncScheduleWrite(){
     localStorage.setItem(LS_ENTRY_TICKS, JSON.stringify(entryTicks));
     localStorage.setItem(LS_ENTRY_DELETED, JSON.stringify(entryDeleted));
   }catch(_e){}
+  entrySyncDirty = true;
   if(!syncCircleId || !window.__fb || !window.__fb.writeEntrySnapshot) return;
   clearTimeout(entrySyncWriteTimer);
-  entrySyncWriteTimer=setTimeout(()=>{
-    // Round-trip through JSON so any `undefined` fields are stripped — Firestore
-    // rejects documents containing undefined values with an unhelpful
-    // "Unsupported field value: undefined" error. This is the single most
-    // common way sync silently breaks after a code change that adds a new
-    // optional field to records.
-    // V54: read what is on the server first and merge it in, so a device
-    // with fewer entries (e.g. the desktop at #85) can never overwrite the
-    // server copy of a device that is ahead (the phone at #110).
-    const doWrite = ()=>{
-    const payload = JSON.parse(JSON.stringify({records:entryRecords, ticks:entryTicks, deleted:entryDeleted}));
-    const serialized = JSON.stringify(payload);
-    if(serialized.length > 800000){
-      console.warn('Entry snapshot is', serialized.length, 'bytes — kept locally, not synced (Firestore 1 MiB cap).');
+  // Short 180ms coalesce so rapid taps batch slightly while single scans push almost instantly.
+  entrySyncWriteTimer = setTimeout(()=>{
+    entrySyncWriteTimer = null;
+    entrySyncRunWrite();
+  }, 180);
+}
+
+function entrySyncFlushNow(){
+  if(!entrySyncDirty && !entrySyncWriteTimer) return;
+  clearTimeout(entrySyncWriteTimer);
+  entrySyncWriteTimer = null;
+  if(!syncCircleId || !window.__fb || !window.__fb.writeEntrySnapshot) return;
+  entrySyncRunWrite();
+}
+
+async function entrySyncRunWrite(){
+  if(!syncCircleId || !window.__fb || !window.__fb.writeEntrySnapshot) return;
+  if(entrySyncInFlight){ entrySyncNeedsPass = true; return; }
+  entrySyncInFlight = true;
+  entrySyncNeedsPass = false;
+  try{
+    // If we haven't confirmed server state yet (e.g. cold boot or reconnect),
+    // pull and merge first so a stale device can never overwrite a newer server copy.
+    if(!entrySyncServerReady && window.__fb.getEntrySnapshot){
+      let pulled = null;
+      try{
+        pulled = await Promise.race([
+          window.__fb.getEntrySnapshot(syncCircleId),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('pull-timeout')), 3000))
+        ]);
+        entrySyncServerReady = true;
+      }catch(_e){
+        // Offline or slow wake: only proceed to write if this device genuinely has local edits.
+        if(!entrySyncDirty){ return; }
+      }
+      if(pulled){
+        const ahead = entrySyncMerge(pulled);
+        if(!ahead && !entrySyncDirty) return;
+      }
+    }
+    const { payload, size } = entrySyncBuildPayload();
+    if(size > 800000){
+      entrySyncLastErr = 'Too large (' + Math.round(size/1024) + ' KB)';
+      console.warn('Entry snapshot is', size, 'bytes — kept locally, not synced (Firestore 1 MiB cap).');
+      try{ entryFlashToast('Sync paused: snapshot over 800 KB'); }catch(_e){}
       return;
     }
-    return window.__fb.writeEntrySnapshot(syncCircleId, payload).then(()=>{
-      syncLastLocalWriteAt = Date.now();
-    }).catch(err=>{
-      // Surface the failure so pair-not-syncing complaints have a paper trail
-      // in the console. Previously this was `.catch(()=>{})` which made every
-      // Firestore rejection invisible.
-      console.warn('Entry snapshot write failed:', err && (err.code || err.message) || err);
-    });
-    };
-    const getter = window.__fb.getEntrySnapshot;
-    if(!getter){ doWrite(); return; }
-    let done = false;
-    const go = ()=>{ if(done) return; done = true; doWrite(); };
-    setTimeout(go, 4000);                           // offline / slow → write anyway (Firestore queues it)
-    getter(syncCircleId).then(remote => {
-      if(done) return;
-      if(remote){ try{ entrySyncMerge(remote); }catch(_e){} }
-      go();
-    }).catch(go);
-  }, 700);
+    await window.__fb.writeEntrySnapshot(syncCircleId, payload);
+    syncLastLocalWriteAt = Date.now();
+    entrySyncLastErr = '';
+    if(!entrySyncNeedsPass) entrySyncDirty = false;
+  }catch(err){
+    entrySyncLastErr = (err && (err.code || err.message)) || String(err);
+    console.warn('Entry snapshot write failed:', entrySyncLastErr);
+    // Keep entrySyncDirty = true and retry cleanly once online.
+    if(navigator.onLine !== false){
+      clearTimeout(entrySyncWriteTimer);
+      entrySyncWriteTimer = setTimeout(()=>{ entrySyncWriteTimer = null; entrySyncRunWrite(); }, 3000);
+    }
+  }finally{
+    entrySyncInFlight = false;
+    if(entrySyncNeedsPass){
+      entrySyncNeedsPass = false;
+      entrySyncRunWrite();
+    }
+  }
 }
-// V54: push again whenever the phone comes back online or the app is reopened.
-window.addEventListener('online', ()=>{ try{ entrySyncScheduleWrite(); }catch(_e){} });
-document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ try{ entrySyncScheduleWrite(); }catch(_e){} } });
-function entrySyncApplyRemote(snapshot){
+
+// V67: Pull fresh data from Firestore when a tab wakes, gains focus, or comes online.
+// Never blindly overwrites the server with stale local data — only writes back if
+// this device genuinely has newer/missing entries or unsent local edits.
+async function entrySyncPullNow(opts){
+  opts = opts || {};
+  if(!syncCircleId || !window.__fb) return;
+  const now = Date.now();
+  if(!opts.force && (now - entrySyncLastPullAt) < 1500) return;
+  if(entrySyncPulling) return;
+  entrySyncPulling = true;
+  entrySyncLastPullAt = now;
+  try{
+    if(opts.relisten){
+      try{ entrySyncStartListening(syncCircleId); }catch(_e){}
+      try{ if(typeof rapidScan === 'undefined' || !rapidScan) syncStartListening(syncCircleId); }catch(_e){}
+    }
+    const [remoteEntry, remoteCircle] = await Promise.all([
+      window.__fb.getEntrySnapshot ? window.__fb.getEntrySnapshot(syncCircleId).catch(()=>undefined) : Promise.resolve(undefined),
+      (!syncWritePending && window.__fb.getCircle) ? window.__fb.getCircle(syncCircleId).catch(()=>null) : Promise.resolve(null)
+    ]);
+    if(remoteCircle && remoteCircle.state) syncApplyRemoteState(remoteCircle.state);
+    if(remoteEntry !== undefined){
+      entrySyncServerReady = true;
+      let ahead = false;
+      if(remoteEntry) ahead = entrySyncMerge(remoteEntry);
+      else if(entryRecords.length) ahead = true;
+      if(ahead || entrySyncDirty){
+        entrySyncDirty = true;
+        entrySyncFlushNow();
+      }
+    } else if(entrySyncDirty){
+      entrySyncFlushNow();
+    }
+  }finally{
+    entrySyncPulling = false;
+  }
+}
+
+window.addEventListener('online', ()=>{
+  entrySyncServerReady = false;
+  try{ entrySyncPullNow({ force: true, relisten: true }); }catch(_e){}
+});
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden){
+    entrySyncHiddenAt = Date.now();
+    // Screen lock / app switch on phone: flush any pending scan immediately before Android freezes timers.
+    if(entrySyncDirty){ try{ entrySyncFlushNow(); }catch(_e){} }
+  } else {
+    const sleptMs = entrySyncHiddenAt ? (Date.now() - entrySyncHiddenAt) : 0;
+    entrySyncHiddenAt = 0;
+    try{ entrySyncPullNow({ force: true, relisten: sleptMs > 60000 }); }catch(_e){}
+  }
+});
+window.addEventListener('focus', ()=>{ try{ entrySyncPullNow(); }catch(_e){} });
+window.addEventListener('pagehide', ()=>{ if(entrySyncDirty){ try{ entrySyncFlushNow(); }catch(_e){} } });
+
+function entrySyncApplyRemote(snapshot, meta){
+  // Ignore local optimistic echoes of our own writes; wait for confirmed server data.
+  if(meta && meta.hasPendingWrites) return;
   if(!snapshot) return;
+  entrySyncServerReady = true;
   syncLastRemoteAt = Date.now();
   if(!syncLastLocalWriteAt || (Date.now() - syncLastLocalWriteAt) > 3000) syncMarkPaired();
   const ahead = entrySyncMerge(snapshot);
-  // V54: this device has entries / deletions the server copy doesn't →
-  // send the merged list back, so the other devices catch up too.
-  if(ahead) setTimeout(()=>{ try{ entrySyncScheduleWrite(); }catch(_e){} }, 0);
+  // Only write back when canonical comparison proves this device genuinely holds
+  // records or deletions the server lacks — never loop on key-order differences.
+  if(ahead && !entrySyncInFlight){
+    entrySyncDirty = true;
+    entrySyncScheduleWrite();
+  }
 }
-// Merge a server snapshot into this device. Returns true if this device
-// still holds something the snapshot lacks (so it should write back).
+
+// Merge a server snapshot into this device. Returns true ONLY if this device
+// genuinely holds records or tombstones the server snapshot lacks.
 function entrySyncMerge(snapshot){
   let ahead = false;
-  entrySyncApplyingRemote=true;
+  entrySyncApplyingRemote = true;
   try{
-    // MERGE by record.num — don't replace. This prevents the classic sync
-    // race where two devices "fight": A commits nums 1..47, writes; B
-    // commits nums 48,49 offline; B's listener fires with A's snapshot;
-    // under the old wholesale-replace, B would lose 48+49. Under merge,
-    // both sets stay.
-    // Rule: a num that exists on both sides — keep whichever was edited
-    // more recently (compared by whatever combination of timeOverride /
-    // kdate / pdate is set, then by original time). In practice "commit
-    // wins over old" is the intuitive outcome.
-    if(Array.isArray(snapshot.records)){
-      const byNum = new Map();
-      entryRecords.forEach(r => byNum.set(r.num, r));
-      snapshot.records.forEach(rr => {
-        const existing = byNum.get(rr.num);
-        if(!existing){ byNum.set(rr.num, rr); return; }
-        // Conflict: same num, two records. Prefer the record that has more
-        // fields filled in (timeOverride / kdate / pdate); if it's a tie,
-        // prefer the one with the later time.
-        // V49: a jump-to replacement (rev stamp) always beats an older copy.
-        const lRev = existing.rev || '', rRev = rr.rev || '';
-        if(lRev !== rRev){ if(rRev > lRev) byNum.set(rr.num, rr); return; }
-        // V59: the copy edited most recently wins (manual edits beat older copies).
-        const lEd = existing.ed || '', rEd = rr.ed || '';
-        if(lEd !== rEd){ if(rEd > lEd) byNum.set(rr.num, rr); return; }
-        const overrideCount = r => r.manualCellOverrides ? Object.keys(r.manualCellOverrides).length : 0;
-        const localScore = (existing.timeOverride?2:0)+(existing.kdate?1:0)+(existing.pdate?1:0)+overrideCount(existing);
-        const remoteScore = (rr.timeOverride?2:0)+(rr.kdate?1:0)+(rr.pdate?1:0)+overrideCount(rr);
-        if(remoteScore > localScore){ byNum.set(rr.num, rr); return; }
-        if(remoteScore === localScore){
-          const lt = new Date(existing.time||0).getTime();
-          const rt = new Date(rr.time||0).getTime();
-          if(rt > lt) byNum.set(rr.num, rr);
-          // V54: exact tie → same pick on every device (no back-and-forth)
-          else if(rt === lt && JSON.stringify(rr) > JSON.stringify(existing)) byNum.set(rr.num, rr);
-        }
-      });
-      // Anything kept from this device that the snapshot doesn't have as-is?
-      const remoteJson = new Map(snapshot.records.map(rr => [rr.num, JSON.stringify(rr)]));
-      byNum.forEach((r, n) => { if(!ahead && remoteJson.get(n) !== JSON.stringify(r)) ahead = true; });
-      entryRecords = [...byNum.values()].sort((a,b)=>{
-        // Insertion order — use time field. Shelf-life records have negative
-        // synthetic nums, so sorting by num would put them at the top; sorting
-        // by time keeps them where they were added.
-        // V49: posTime keeps a jump-to replacement in the old record's slot.
-        const ta = new Date(a.posTime||a.time||0).getTime();
-        const tb = new Date(b.posTime||b.time||0).getTime();
-        return ta - tb;
-      });
+    // 1) Merge tombstones first so deleted records don't falsely trigger ahead.
+    const remoteDel = (snapshot.deleted && typeof snapshot.deleted === 'object') ? snapshot.deleted : {};
+    Object.keys(remoteDel).forEach(k=>{
+      const remoteAt = new Date(remoteDel[k]).getTime();
+      const localAt = entryDeleted[k] ? new Date(entryDeleted[k]).getTime() : 0;
+      if(remoteAt > localAt) entryDeleted[k] = remoteDel[k];
+    });
+    entryPruneTombstones();
+    Object.keys(entryDeleted).forEach(k=>{
+      const localAt = new Date(entryDeleted[k]).getTime();
+      const remoteAt = remoteDel[k] ? new Date(remoteDel[k]).getTime() : 0;
+      if(localAt > remoteAt) ahead = true;
+    });
+
+    // 2) Merge records by record.num — never wholesale-replace.
+    const remoteRecs = Array.isArray(snapshot.records) ? snapshot.records : [];
+    const byNum = new Map();
+    entryRecords.forEach(r => byNum.set(r.num, r));
+    remoteRecs.forEach(rr => {
+      const existing = byNum.get(rr.num);
+      if(!existing){ byNum.set(rr.num, rr); return; }
+      // V49: a jump-to replacement (rev stamp) always beats an older copy.
+      const lRev = existing.rev || '', rRev = rr.rev || '';
+      if(lRev !== rRev){ if(rRev > lRev) byNum.set(rr.num, rr); return; }
+      // V59: the copy edited most recently wins (manual edits beat older copies).
+      const lEd = existing.ed || '', rEd = rr.ed || '';
+      if(lEd !== rEd){ if(rEd > lEd) byNum.set(rr.num, rr); return; }
+      const overrideCount = r => r.manualCellOverrides ? Object.keys(r.manualCellOverrides).length : 0;
+      const localScore = (existing.timeOverride?2:0)+(existing.kdate?1:0)+(existing.pdate?1:0)+overrideCount(existing);
+      const remoteScore = (rr.timeOverride?2:0)+(rr.kdate?1:0)+(rr.pdate?1:0)+overrideCount(rr);
+      if(remoteScore > localScore){ byNum.set(rr.num, rr); return; }
+      if(remoteScore === localScore){
+        const lt = new Date(existing.time||0).getTime();
+        const rt = new Date(rr.time||0).getTime();
+        if(rt > lt) byNum.set(rr.num, rr);
+        // V67: canonical key-sorted tie-break so Firestore alphabetical keys match local keys.
+        else if(rt === lt && entryCanonicalRec(rr) > entryCanonicalRec(existing)) byNum.set(rr.num, rr);
+      }
+    });
+
+    // Filter tombstoned records BEFORE checking whether local is ahead of server.
+    const mergedRecs = [...byNum.values()].filter(r => !entryIsTombstoned(r, entryDeleted));
+    const remoteCanon = new Map(remoteRecs.filter(rr => !entryIsTombstoned(rr, entryDeleted)).map(rr => [rr.num, entryCanonicalRec(rr)]));
+    if(!ahead){
+      for(const r of mergedRecs){
+        if(remoteCanon.get(r.num) !== entryCanonicalRec(r)){ ahead = true; break; }
+      }
     }
-    // Tombstones: union both sides, keeping the LATER deletion time for any
-    // num present in both. Then drop every record the merged tombstone set
-    // supersedes. Doing this after the record merge means a deletion made on
-    // either device wins over the other device's surviving copy — which is
-    // what makes Delete all actually propagate instead of the records
-    // flowing straight back.
-    if(snapshot.deleted && typeof snapshot.deleted === 'object'){
-      Object.keys(entryDeleted).forEach(k=>{
-        if(!snapshot.deleted[k] || new Date(entryDeleted[k]).getTime() > new Date(snapshot.deleted[k]).getTime()) ahead = true;
-      });
-      Object.keys(snapshot.deleted).forEach(k=>{
-        const remoteAt = new Date(snapshot.deleted[k]).getTime();
-        const localAt = entryDeleted[k] ? new Date(entryDeleted[k]).getTime() : 0;
-        if(remoteAt > localAt) entryDeleted[k] = snapshot.deleted[k];
-      });
-      entryPruneTombstones();
-    }
-    entryRecords = entryRecords.filter(r => !entryIsTombstoned(r, entryDeleted));
+    entryRecords = mergedRecs.sort((a,b)=>{
+      const ta = new Date(a.posTime||a.time||0).getTime();
+      const tb = new Date(b.posTime||b.time||0).getTime();
+      return ta - tb;
+    });
+
     if(snapshot.ticks && typeof snapshot.ticks === 'object'){
-      // Ticks are a plain {barcode: {freq,period}} map. Union both maps —
-      // if both sides have a tick for the same barcode, remote wins (they're
-      // idempotent bookkeeping, not user-authored data).
       Object.assign(entryTicks, snapshot.ticks);
     }
     localStorage.setItem(LS_ENTRY_RECORDS, JSON.stringify(entryRecords));
     localStorage.setItem(LS_ENTRY_TICKS, JSON.stringify(entryTicks));
     localStorage.setItem(LS_ENTRY_DELETED, JSON.stringify(entryDeleted));
-    // V59: what came from the server is the new baseline — not a local edit.
+    // V59/V67: what came from the server is the new baseline — not a local edit.
     try{ entryRecSigCache = new Map(entryRecords.map(r => [r.num, entryRecSig(r)])); }catch(_e){}
-    if(currentTab==='entry') renderEntryAll();
-  } finally { entrySyncApplyingRemote=false; }
+    if(currentTab === 'entry'){
+      renderEntryAll();
+      if(typeof rapidScan !== 'undefined' && rapidScan){
+        try{ rapidScanUpdateHead(); }catch(_e){}
+      }
+    }
+  } finally { entrySyncApplyingRemote = false; }
   return ahead;
 }
+
 function entrySyncStartListening(circleId){
-  if(entrySyncUnsubscribe) entrySyncUnsubscribe();
+  clearTimeout(entrySyncRetryTimer);
+  if(entrySyncUnsubscribe){ try{ entrySyncUnsubscribe(); }catch(_e){} entrySyncUnsubscribe = null; }
   if(!window.__fb || !window.__fb.listenEntrySnapshot) return;
-  entrySyncUnsubscribe=window.__fb.listenEntrySnapshot(circleId, entrySyncApplyRemote);
+  entrySyncUnsubscribe = window.__fb.listenEntrySnapshot(circleId, entrySyncApplyRemote, ()=>{
+    entrySyncServerReady = false;
+    clearTimeout(entrySyncRetryTimer);
+    entrySyncRetryTimer = setTimeout(()=>{
+      if(syncCircleId === circleId && window.__fb) entrySyncPullNow({ force: true, relisten: true });
+    }, 4000);
+  });
 }
 // Entry's sync listening is started from syncInit()/syncPairWithCode() above,
 // same as Line Timeline and Weekly — no separate bootstrap needed here.
