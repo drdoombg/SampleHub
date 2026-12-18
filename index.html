@@ -986,7 +986,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v70</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v71</span></h1>
       <div class="period-note" id="periodNote"></div>
     </div>
     <div class="hdr-right">
@@ -7842,10 +7842,11 @@ function rapidShortcuts(){
   if(!rapidScan && document.getElementById('rapidOverlay').classList.contains('hidden')){ rapidScCounts = {}; rapidScLast = ''; rapidRemList = null; }
   const md = rapidEffectiveMode();
   const ed = md ? null : rapidEightAmDates();
-  // V53/V66: one list, grouped — KFC (9 Piece & Dark Meat split 7D/9D) · M&S BB + Piri + BBQ · Aldi + Co-op · wizards.
+  const nextN = entryOverrideNum || entryNextNumber();
+  // V53/V66/V71: one list, grouped — KFC (9 Piece & Dark Meat split 7D/9D) · M&S BB + Piri + BBQ · Aldi + Co-op · wizards.
   const grid = (cols, html) => `<div class="entry-picker-grid rapid-sc-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));">${html}</div>`;
   rapidOvShow(
-    md ? `Shortcuts · ${md.title}` : 'Shortcuts',
+    (md ? `Shortcuts · ${md.title}` : 'Shortcuts') + ` · Next #${nextN}`,
     md ? `One tap adds one entry · Kill ${rapidFmt(md.k())} · Pack ${rapidFmt(md.p())}`
        : `One tap adds one entry · Kill ${rapidFmt(ed.k)} · Pack ${rapidFmt(ed.p)} (8am rule)`,
     grid(3,
@@ -7874,6 +7875,7 @@ function rapidRemaining(){
   rapidRemList = state.products.filter(p => !p.delisted && /^(co-?op|tesco)$/i.test(p.customer||'') && !isDone(p.id, 'weekly'));
   const md = rapidEffectiveMode();
   const d = md ? { k: md.k(), p: md.p() } : { k: rapidToday(), p: rapidToday() };
+  const nextN = entryOverrideNum || entryNextNumber();
   const byCust = {};
   rapidRemList.forEach(p => { (byCust[p.customer] = byCust[p.customer] || []).push(p); });
   const body = Object.keys(byCust).length
@@ -7882,7 +7884,7 @@ function rapidRemaining(){
         byCust[c].map(p => `<button type="button" class="entry-picker-btn rapid-sc-btn" data-rem="${esc(p.id)}">${rapidScPlus(['rem:'+p.id])}<span class="chip-name ${p.room ? (roomInfo(p.room)?.cls || '') : ''}">${esc(p.name)}</span><span class="sub">${p.barcode ? 'weekly' : 'no barcode'}</span></button>`).join('') +
         '</div>').join('')
     : '<div class="entry-hint">All Co-op and Tesco weekly products are ticked.</div>';
-  rapidOvShow('Remaining · weekly', `Co-op & Tesco not ticked yet · Kill ${rapidFmt(d.k)} · Pack ${rapidFmt(d.p)}`,
+  rapidOvShow(`Remaining · weekly · Next #${nextN}`, `Co-op & Tesco not ticked yet · Kill ${rapidFmt(d.k)} · Pack ${rapidFmt(d.p)}`,
     body + `<div class="entry-hint rapid-sc-status" id="rapidScStatus">${esc(rapidScLast)}</div>`, rapidShortcuts);
   document.getElementById('rapidOvCancel').textContent = 'OK';
   document.querySelectorAll('#rapidOvBody [data-rem]').forEach(b => b.addEventListener('click', ()=>{
