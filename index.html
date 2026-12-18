@@ -1093,7 +1093,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v79</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v80</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -5412,7 +5412,8 @@ function entryRenderAllResults(list){
       ? ` <span style="font-size:10px;font-weight:700;color:#a855f7;background:rgba(168,85,247,.15);border-radius:3px;padding:1px 5px;vertical-align:middle;">${esc(p.mimsShift.toUpperCase())}</span>`
       : '';
     let titleStyle = '';
-    if(p.action === 'nutritionalBundle' || p.action === 'shelfLifeBundle' || p.action === 'rapidShortcuts') titleStyle = 'color:var(--done);';
+    if(p.action === 'nutritionalBundle') titleStyle = 'color:#66b2ff;';
+    else if(p.action === 'shelfLifeBundle' || p.action === 'rapidShortcuts') titleStyle = 'color:var(--done);';
     else if(p.action === 'externalIntake') titleStyle = 'color:#4aa3ff;';   // V52: blue like Rapid
     else if(p.action === 'rawPortions' || p.action === 'pmdWholebirds') titleStyle = 'color:#a855f7;';
     return `<div class="entry-result-row" data-idx="${i}">
@@ -15454,11 +15455,6 @@ if ('serviceWorker' in navigator) {
     if (swRefreshing) return;
     swRefreshing = true;
     window.location.reload();
-  });
-}
-</script>
-</body>
-</html>load();
   });
 }
 </script>
