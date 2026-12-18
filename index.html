@@ -986,7 +986,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v71</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v72</span></h1>
       <div class="period-note" id="periodNote"></div>
     </div>
     <div class="hdr-right">
@@ -7553,7 +7553,8 @@ function rapidScanHandleMatch(p){
     rapidAskChoice('Use By from Kill date', p.name, [{label:'7D', v:7},{label:'9D', v:9}], c=>{ opts.useByOverride = c.v; finish(opts); });
   };
   const isSpatch = rapidNorm((mrow && mrow.descrptn) || p.name).includes('spatchcock');
-  if(md.meatPrepAsk && isSpatch){
+  const askMeatPrep = md.meatPrepAsk || (st.mode === 'pkpp' && !!st.altMode);
+  if(askMeatPrep && isSpatch){
     rapidAskChoice('Spatchcock — Meat Prep?', p.name, [
       {label:'Meat Prep', sub:'5E + 1D + 5S', v:'mp'},
       {label:'Normal entry', sub:'1 sample', v:'n'}
