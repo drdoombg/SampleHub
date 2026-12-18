@@ -618,10 +618,16 @@
   .rapid-scan-extra { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:10px; }
   .hdr-right { display:flex; align-items:center; gap:8px; }
   #rapidHdrUndo { font-size:20px; padding-left:12px; padding-right:12px; }
-  .rapid-scan-title { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rapid-scan-title { flex:1; min-width:0; display:flex; align-items:center; white-space:nowrap; overflow:hidden; }
   .rapid-scan-dates { font-size:13px; color:var(--ink-dim); font-weight:700; margin-left:6px; }
   .rapid-scan-dates.alt-on { color:var(--done); }
+  .rapid-scan-dates .kd-custom { color:#f2c94c; }
   .rapid-scan-dates sub { font-size:10px; }
+  .rapid-scan-editkd { width:26px; height:26px; border-radius:7px; border:1px solid var(--line); background:var(--panel-2);
+    color:var(--ink-dim); font-family:inherit; font-size:13px; cursor:pointer; margin-left:5px; flex:0 0 auto;
+    display:inline-flex; align-items:center; justify-content:center; padding:0; }
+  .rapid-scan-editkd:active { background:var(--line); }
+  .rapid-scan-editkd.custom { border-color:#f2c94c; color:#f2c94c; background:rgba(242,201,76,.14); }
   .rapid-scan-alt { width:38px; height:38px; border-radius:50%; border:1.5px solid var(--line); background:var(--panel-2);
     color:var(--ink-dim); font-family:inherit; font-size:15px; font-weight:800; cursor:pointer; margin:0 0 0 6px; flex:0 0 auto;
     display:inline-flex; align-items:center; justify-content:center; }
@@ -980,7 +986,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v69</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v70</span></h1>
       <div class="period-note" id="periodNote"></div>
     </div>
     <div class="hdr-right">
@@ -1628,7 +1634,7 @@
     <!-- Rapid scanning panel (PK/PP, PK/Today, Fresh Kills) -->
     <div class="card-like hidden" id="rapidScanCard">
       <div class="rapid-scan-head">
-        <div class="rapid-scan-title"><span class="rapid-scan-mode" id="rapidScanMode">PK/PP</span> <span class="rapid-scan-dates" id="rapidScanDates"></span></div>
+        <div class="rapid-scan-title"><span class="rapid-scan-mode" id="rapidScanMode">PK/PP</span><span class="rapid-scan-dates" id="rapidScanDates"></span><button type="button" class="rapid-scan-editkd hidden" id="rapidScanEditKd" title="Edit Kill date (PK)">✎</button></div>
         <button type="button" class="rapid-scan-alt hidden" id="rapidScanAlt" title="Toggle alternate date mode">F</button>
         <button type="button" class="rapid-scan-undo" id="rapidScanUndo" title="Undo last">↶</button>
         <div class="rapid-scan-next">Next <b id="rapidScanNext">#1</b></div>
@@ -7167,10 +7173,31 @@ function rapidImport(fn, cardIds){
    After every scan the camera closes, the entry is added with the dates
    decided up front, a ✓ shows, and the camera re-opens — that close/reopen
    is the visual "ready for the next pack" reset. */
+// V70: editable PK (Kill date) shared by PK/PP & PK/TP — persists for today
+// and reverts automatically to rapidPrevDay() once the date rolls past midnight.
+const LS_RAPID_PK_OVERRIDE = 'unified.rapidPkOverride.v1';
+function rapidPkDate(){
+  try{
+    const raw = localStorage.getItem(LS_RAPID_PK_OVERRIDE);
+    if(raw){
+      const o = JSON.parse(raw);
+      if(o && o.day === rapidToday() && /^\d{4}-\d{2}-\d{2}$/.test(o.date)) return o.date;
+      localStorage.removeItem(LS_RAPID_PK_OVERRIDE);   // past midnight → auto-revert
+    }
+  }catch(_e){}
+  return rapidPrevDay();
+}
+function rapidPkIsCustom(){ return rapidPkDate() !== rapidPrevDay(); }
+function rapidPkSet(iso){
+  try{
+    if(!iso || iso === rapidPrevDay()) localStorage.removeItem(LS_RAPID_PK_OVERRIDE);
+    else localStorage.setItem(LS_RAPID_PK_OVERRIDE, JSON.stringify({ day: rapidToday(), date: iso }));
+  }catch(_e){}
+}
 const RAPID_SCAN_MODES = {
-  pkpp:  { title:'PK/PP',       k:()=>rapidPrevDay(), p:()=>rapidPrevDay(), timeEach:true },
-  pktp:  { title:'PK/TP',    k:()=>rapidPrevDay(), p:()=>rapidToday(),   timeEach:false },
-  fresh: { title:'Fresh Kills', k:()=>rapidToday(),   p:()=>rapidToday(),   timeEach:false, meatPrepAsk:true }
+  pkpp:  { title:'PK/PP',       k:()=>rapidPkDate(), p:()=>rapidPrevDay(), timeEach:true },
+  pktp:  { title:'PK/TP',       k:()=>rapidPkDate(), p:()=>rapidToday(),   timeEach:false },
+  fresh: { title:'Fresh Kills', k:()=>rapidToday(),  p:()=>rapidToday(),   timeEach:false, meatPrepAsk:true }
 };
 let rapidScan = null;     // { mode, altMode, batches:[[nums]], pendCode, pendCount, handling }
 let rapidScanner = null, rapidScanning = false;
@@ -7210,10 +7237,20 @@ function rapidScanUpdateHead(){
   const base = RAPID_SCAN_MODES[rapidScan.mode];
   const eff = rapidEffectiveMode();
   const isC = rapidScan.mode === 'pkpp' && !!rapidScan.altMode;
+  const isCustomPk = rapidPkIsCustom();
+  const kdCustomActive = isCustomPk && eff !== RAPID_SCAN_MODES.fresh;
   document.getElementById('rapidScanMode').textContent = base.title;
   const datesEl = document.getElementById('rapidScanDates');
-  datesEl.innerHTML = `KD<sub>${eff.k().slice(8,10)}</sub> PD<sub>${eff.p().slice(8,10)}</sub>` + (isC ? ' 13:50' : '');
+  const kdHtml = `KD<sub>${eff.k().slice(8,10)}</sub>`;
+  datesEl.innerHTML = (kdCustomActive ? `<span class="kd-custom">${kdHtml}</span>` : kdHtml) +
+    ` PD<sub>${eff.p().slice(8,10)}</sub>` + (isC ? ' <span style="font-size:11.5px;">13:50</span>' : '');
   datesEl.classList.toggle('alt-on', !!rapidScan.altMode);
+  const editKdBtn = document.getElementById('rapidScanEditKd');
+  if(editKdBtn){
+    const canEdit = rapidScan.mode === 'pkpp' || rapidScan.mode === 'pktp';
+    editKdBtn.classList.toggle('hidden', !canEdit);
+    editKdBtn.classList.toggle('custom', canEdit && isCustomPk);
+  }
   const altBtn = document.getElementById('rapidScanAlt');
   if(altBtn){
     if(rapidScan.mode === 'pkpp'){
@@ -7530,6 +7567,35 @@ function rapidScanCancelPending(){
   if(rapidScan && rapidScan.sub){ rapidScanResume(); return; }
   if(rapidScan && rapidScan.handling){ rapidScanFlash('Cancelled — nothing added', ''); rapidScanReopen(300); }
 }
+document.getElementById('rapidScanEditKd').addEventListener('click', async ()=>{
+  if(!rapidScan || rapidScan.handling) return;
+  if(rapidScan.mode !== 'pkpp' && rapidScan.mode !== 'pktp') return;
+  await rapidScanPause();
+  const cur = rapidPkDate();
+  const def = rapidPrevDay();
+  const isCustom = cur !== def;
+  rapidOvShow('Edit Kill date (PK)',
+    `Applies to PK/PP & PK/TP today · resets at midnight (default ${rapidFmt(def)})`,
+    '<div id="rapidPkCal"></div>' +
+    (isCustom ? `<button type="button" class="btn ghost" id="rapidPkReset" style="width:100%; margin-top:10px;">Reset to default (${esc(rapidFmt(def))})</button>` : ''));
+  let picked = false;
+  rapidCalendar(document.getElementById('rapidPkCal'), {
+    value: cur,
+    onPick: iso => {
+      if(picked) return; picked = true;
+      rapidPkSet(iso);
+      rapidOvClose();
+      rapidScanResume();
+    }
+  });
+  const rst = document.getElementById('rapidPkReset');
+  if(rst) rst.addEventListener('click', ()=>{
+    if(picked) return; picked = true;
+    rapidPkSet(null);
+    rapidOvClose();
+    rapidScanResume();
+  });
+});
 document.getElementById('rapidScanAlt').addEventListener('click', ()=>{
   if(!rapidScan || (rapidScan.mode !== 'pkpp' && rapidScan.mode !== 'pktp' && rapidScan.mode !== 'fresh')) return;
   rapidScan.altMode = !rapidScan.altMode;
