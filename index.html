@@ -980,7 +980,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v68</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v69</span></h1>
       <div class="period-note" id="periodNote"></div>
     </div>
     <div class="hdr-right">
@@ -10852,28 +10852,42 @@ document.getElementById('entryBtnWipe').addEventListener('click', ()=>{
   }
 });
 
-/* ---------- V50: new day = fresh list ----------
+/* ---------- V50/V69: new day = fresh list (>50 numbered entries only) ----------
    At midnight (checked on open, when the app comes back to the front, and
-   every minute) every entry added BEFORE today is cleared, the same way
-   Delete all does it. The cleared entries are kept on this device so Menu →
-   "Restore …" can bring them back if they were still needed. */
+   every minute) entries added BEFORE today are auto-cleared ONLY if there are
+   more than 50 numbered entries (excluding unnumbered rows like Shelf Life).
+   That way <=50 remaining samples pre-entered for tomorrow stay in the list.
+   Cleared entries are kept locally so Menu → "Restore …" can bring them back. */
 const LS_ENTRY_DAYKEY = 'unified.entryDayKey.v1';
 const LS_ENTRY_DAYARCHIVE = 'unified.entryDayArchive.v1';
-function entryDayCheck(){
+let entryDayCheckDeferred = false;
+function entryDayCheck(forceOffline){
   const today = rapidToday();
   let last = null;
   try{ last = localStorage.getItem(LS_ENTRY_DAYKEY); }catch(_e){}
   if(!last){ try{ localStorage.setItem(LS_ENTRY_DAYKEY, today); }catch(_e){} return; }
   if(last === today) return;
+  // Wait briefly on startup for initial Firestore pull so a stale device doesn't
+  // auto-clear before merging yesterday's Delete ALL / pre-entered entries.
+  if(!forceOffline && syncCircleId && window.__fb && !entrySyncServerReady && !entryDayCheckDeferred){
+    entryDayCheckDeferred = true;
+    setTimeout(()=>{ entryDayCheck(true); }, 3500);
+    return;
+  }
   const startOfToday = new Date(today + 'T00:00:00').getTime();
   const old = entryRecords.filter(r => new Date(r.time || 0).getTime() < startOfToday);
-  if(old.length){
+  const numberedOld = old.filter(r => !r.noSampCount && r.num != null && r.num > 0);
+  if(numberedOld.length > 50){
     try{ localStorage.setItem(LS_ENTRY_DAYARCHIVE, JSON.stringify({ day: last, at: new Date().toISOString(), records: old, ticks: entryTicks })); }catch(_e){}
-    // V54: date the clear-tombstones just before midnight, so they can only
-    // hide entries made before today — never today's entries with the same #
-    // made on another device before this one was opened.
-    const before = new Date(startOfToday - 1000).toISOString();
-    old.forEach(r => { const k = String(r.num); if(!entryDeleted[k] || entryDeleted[k] < before) entryDeleted[k] = before; });
+    // V54/V69: date each clear-tombstone just after that record's own timestamp
+    // (capped just before midnight), so it can never hide newer pre-entered
+    // samples made later yesterday afternoon or today on another device.
+    old.forEach(r => {
+      const k = String(r.num);
+      const rt = new Date(r.time || 0).getTime();
+      const ts = new Date(Math.min(startOfToday - 1000, rt ? (rt + 1000) : (startOfToday - 1000))).toISOString();
+      if(!entryDeleted[k] || entryDeleted[k] < ts) entryDeleted[k] = ts;
+    });
     entryPruneTombstones();
     const keep = new Set(old.map(r => r.num));
     entryRecords = entryRecords.filter(r => !keep.has(r.num));
@@ -10908,8 +10922,8 @@ document.getElementById('entryRestoreDayBtn').addEventListener('click', ()=>{
   try{ localStorage.removeItem(LS_ENTRY_DAYARCHIVE); }catch(_e){}
   entrySaveLocal(); renderEntryAll(); entryRenderRestoreBtn();
 });
-setTimeout(entryDayCheck, 1500);
-setInterval(entryDayCheck, 60000);
+setTimeout(()=>entryDayCheck(), 1500);
+setInterval(()=>entryDayCheck(), 60000);
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) entryDayCheck(); });
 setTimeout(entryRenderRestoreBtn, 1600);
 
