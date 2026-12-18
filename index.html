@@ -988,6 +988,53 @@
   .entry-or-divider { display:flex; align-items:center; gap:10px; margin:14px 0 10px;
     color:var(--ink-dim); font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; }
   .entry-or-divider::before, .entry-or-divider::after { content:''; flex:1; height:1px; background:var(--line); }
+
+  /* V75: Caeca & Necks Kill Data + LBI Trace UI */
+  .entry-recs-topbar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+  .trace-mode-switch { display:inline-flex; align-items:center; background:var(--panel-2); border:1px solid var(--line);
+    border-radius:10px; padding:2px; gap:2px; }
+  .trace-mode-btn { border:none; background:transparent; color:var(--ink-dim); font-family:inherit; font-size:12px;
+    font-weight:600; padding:6px 11px; border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; gap:5px;
+    transition:background .15s, color .15s; -webkit-tap-highlight-color:transparent; }
+  .trace-mode-btn.on { background:var(--done); color:#072318; }
+  .trace-mode-btn .trace-dot { width:6px; height:6px; border-radius:50%; background:var(--done); display:none; }
+  .trace-mode-btn.has-data .trace-dot { display:inline-block; }
+  .trace-mode-btn.on .trace-dot { background:#072318; }
+
+  .trace-card { margin-top:12px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .trace-dropzone { border:1.5px dashed rgba(255,255,255,.18); border-radius:10px; padding:11px 12px;
+    text-align:center; cursor:pointer; transition:border-color .15s, background .15s; background:var(--panel-2); }
+  .trace-dropzone:hover, .trace-dropzone.dragover { border-color:var(--done); background:rgba(56,191,138,.09); }
+  .trace-drop-title { font-size:12.5px; font-weight:600; color:var(--ink); display:flex; align-items:center; justify-content:center; gap:6px; }
+  .trace-drop-sub { font-size:11px; color:var(--ink-dim); margin-top:3px; }
+  .trace-status-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .trace-badges { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .trace-badge { font-size:11px; font-weight:600; padding:3px 8px; border-radius:999px; border:1px solid var(--line);
+    background:var(--panel-2); color:var(--ink-dim); display:inline-flex; align-items:center; gap:4px; }
+  .trace-badge.ok { border-color:rgba(56,191,138,.45); background:rgba(56,191,138,.12); color:var(--done); }
+  .trace-badge.warn { border-color:rgba(245,158,11,.45); background:rgba(245,158,11,.13); color:#fbbf24; }
+  .trace-badge.err { border-color:rgba(239,68,68,.45); background:rgba(239,68,68,.13); color:#f87171; }
+  .trace-actions { display:flex; align-items:center; gap:6px; }
+  .trace-mini-btn { border:1px solid var(--line); background:var(--panel-2); color:var(--ink); font-family:inherit;
+    font-size:11.5px; font-weight:600; padding:4px 9px; border-radius:8px; cursor:pointer; }
+  .trace-mini-btn:hover { border-color:rgba(255,255,255,.3); }
+  .trace-mini-btn.danger { color:#ff9b9b; }
+  .trace-msg { font-size:11.5px; color:#fbbf24; margin-top:6px; }
+  .trace-review-wrap { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; max-height:340px; overflow:auto; }
+  .trace-review-row { display:flex; flex-direction:column; gap:5px; padding:7px 8px; border-radius:8px;
+    background:var(--panel-2); border:1px solid var(--line); margin-bottom:6px; }
+  .trace-review-row.is-adjusted { border-color:rgba(245,158,11,.45); }
+  .trace-review-row.is-unmatched { border-color:rgba(239,68,68,.5); }
+  .trace-review-top { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:11.5px; }
+  .trace-review-meta { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .trace-review-farm { font-size:12px; font-weight:600; color:var(--ink); display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+  .trace-review-ctrl { display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+  .trace-adj-btn { border:1px solid var(--line); background:var(--panel); color:var(--ink); font-family:inherit;
+    font-size:11px; font-weight:600; padding:3px 7px; border-radius:6px; cursor:pointer; line-height:1.2; }
+  .trace-adj-btn:active { background:rgba(255,255,255,.12); }
+  .trace-sub { font-size:10.5px; color:var(--done); margin-top:2px; font-weight:500; line-height:1.25; }
+  .trace-sub.adj { color:#fbbf24; }
+  .trace-sub.miss { color:#f87171; }
 </style>
 </head>
 <body>
@@ -995,7 +1042,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v74</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v75</span></h1>
       <div class="period-note" id="periodNote"></div>
     </div>
     <div class="hdr-right">
@@ -1422,13 +1469,19 @@
          simplified and export sub-panes so it stays visible when you're
          in Export view — previously it was buried inside the simplified
          wrap and vanished on switch. -->
-    <div class="entry-viewtoggle" style="display:flex; justify-content:flex-end; margin-bottom:8px;">
-      <button id="entryViewSimplified" class="on" title="Simplified list">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>
-      </button>
-      <button id="entryViewExport" title="Export table">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"></rect><path d="M3.5 9.5h17M9 9.5V19.5"></path></svg>
-      </button>
+    <div class="entry-recs-topbar">
+      <div class="trace-mode-switch" role="group" aria-label="Excel output mode">
+        <button type="button" class="trace-mode-btn on" id="traceModeTime" title="Current Excel with recorded HH:MM times">Time</button>
+        <button type="button" class="trace-mode-btn" id="traceModeTraced" title="Traced Excel with Farm, Shed, Age, Load &amp; Thin/Depop"><span class="trace-dot"></span>Traced</button>
+      </div>
+      <div class="entry-viewtoggle" style="display:flex; justify-content:flex-end;">
+        <button id="entryViewSimplified" class="on" title="Simplified list">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>
+        </button>
+        <button id="entryViewExport" title="Export table">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"></rect><path d="M3.5 9.5h17M9 9.5V19.5"></path></svg>
+        </button>
+      </div>
     </div>
 
     <div id="entrySimplifiedWrap">
@@ -1490,8 +1543,26 @@
       </div>
     </div>
 
+    <!-- V75: Kill Data + LBI Trace dropzone for Caeca & Necks -->
+    <div class="trace-card" id="traceCard">
+      <input type="file" id="traceFileInput" accept=".xlsx,.xls,.csv" multiple class="hidden" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
+      <div class="trace-dropzone" id="traceDropZone" role="button" tabindex="0">
+        <div class="trace-drop-title">Drop Kill Data &amp; LBI files (or tap to upload)</div>
+        <div class="trace-drop-sub" id="traceDropSub">Auto-traces Caeca (−10m) &amp; Necks (L1 −2h47m · L2 −2h40m) · .xlsx / .xls / .csv</div>
+      </div>
+      <div class="trace-status-bar hidden" id="traceStatusBar">
+        <div class="trace-badges" id="traceBadges"></div>
+        <div class="trace-actions">
+          <button type="button" class="trace-mini-btn hidden" id="traceBtnReview">Review / Adjust</button>
+          <button type="button" class="trace-mini-btn danger" id="traceBtnClear">Clear</button>
+        </div>
+      </div>
+      <div class="trace-msg hidden" id="traceMsg"></div>
+      <div class="trace-review-wrap hidden" id="traceReviewWrap"></div>
+    </div>
+
     <!-- Export button moved below the table as a green bar. Delete/reset lives underneath. -->
-    <button class="btn primary" id="entryBtnExport" style="width:100%; margin-top:14px;">Export SIS_Micro_Sub (today's sequence)</button>
+    <button class="btn primary" id="entryBtnExport" style="width:100%; margin-top:12px;">Export SIS_Micro_Sub (Time)</button>
     <div class="sheet-actions" style="margin-top:10px;">
       <button class="btn ghost" id="entryBtnWipe" style="width:100%;">Delete all</button>
     </div>
@@ -10705,6 +10776,7 @@ document.getElementById('entryViewExport').addEventListener('click', ()=>{
 });
 function renderEntryRecordsView(){
   document.getElementById('entryCount').textContent=entryRecords.length;
+  if(typeof traceRenderUI === 'function') traceRenderUI();
   if(entryRecordsView==='simplified') renderEntrySimplified();
   else renderEntryExportView();
 }
@@ -10759,10 +10831,13 @@ function entryRenderSimplifiedRow(r){
       wtLabel = String(mr.size).replace(/\s+/g,'').replace(/KG$/i,'kg').replace(/G$/,'g');
     }
   }
+  // V75: compact traced farm/shed line under Neck & Caeca rows when Traced mode is active
+  let traceSubHtml = '';
+  if(typeof traceBuildSubHtml === 'function') traceSubHtml = traceBuildSubHtml(r);
   const delBtn = entrySelectMode ? '' : `<button class="sched-del" data-entrydel="${entryRecords.indexOf(r)}" style="padding:2px 4px;font-size:11px;float:right;">✕</button>`;
   return `<tr class="${selected?'entry-row-selected':''}" data-entrynum="${r.num}">
     <td class="mono" style="font-size:11px;">${numLabel}</td>
-    <td style="font-size:12px;line-height:1.25;">${esc(r.desc)}</td>
+    <td style="font-size:12px;line-height:1.25;">${esc(r.desc)}${traceSubHtml}</td>
     <td class="mono" style="font-size:11px;">${killLabel}</td>
     <td class="mono" style="font-size:11px;color:${r.useByOverride!=null?'var(--done)':'var(--ink-dim)'}">${ubLabel}</td>
     <td class="mono" style="font-size:11px;padding-left:3px;padding-right:3px;">${timeEditable}</td>
@@ -11017,6 +11092,7 @@ document.getElementById('entryBtnWipe').addEventListener('click', ()=>{
     // merges straight back in on the next sync tick.
     entryMarkDeleted(entryRecords.map(r=>r.num));
     entryRecords=[]; entryTicks={};
+    if(typeof traceAdjust !== 'undefined'){ traceAdjust={}; if(typeof traceSaveState==='function') traceSaveState(); }
     entrySaveLocal(); renderEntryAll();
   }
 });
@@ -11060,6 +11136,10 @@ function entryDayCheck(forceOffline){
     entryPruneTombstones();
     const keep = new Set(old.map(r => r.num));
     entryRecords = entryRecords.filter(r => !keep.has(r.num));
+    if(typeof traceAdjust !== 'undefined'){
+      keep.forEach(n => { delete traceAdjust[String(n)]; });
+      if(typeof traceSaveState === 'function') traceSaveState();
+    }
     if(!entryRecords.length) entryTicks = {};
     entrySaveLocal();
     try{ renderEntryAll(); }catch(_e){}
@@ -11910,6 +11990,11 @@ function entryBuildSisRow(r){
   // its own customer name (Tesco / KFC / M&S / Coop / Iceland / Ocado / Aldi)
   // into the export's RETAILER cell.
   if(r.retailerOverride) row.RETAILER = r.retailerOverride;
+  // V75: when Traced mode is active, populate Neck (2SL001) & Caeca (2SP045)
+  // traced columns from uploaded LBI + Kill Data exports (before manual edits).
+  if(typeof traceApplyToSisRow === 'function'){
+    traceApplyToSisRow(r, row);
+  }
   // Manual per-cell overrides — set via tapping a cell in the export view.
   // Applied last so they win over every automatic path (including
   // retailerOverride above), which is what "manually filled" means to the
@@ -12024,8 +12109,630 @@ function entryExportSis(){
   const sorted = [...entryRecords];
   const rows=sorted.map(entryBuildSisRow);
   const aoa=[ENTRY_SIS_HEADERS, ...rows.map(r=>ENTRY_SIS_HEADERS.map(h=>r[h]))];
-  entryStyleAndWriteSisSheet(aoa, `SIS_Micro_Sub_${entryExportStamp()}.xlsx`);
+  const isTraced = (typeof entryTraceMode !== 'undefined' && entryTraceMode === 'traced' && traceData && traceData.lbi && traceData.lbi.length > 0);
+  const fname = isTraced ? `SIS_Micro_Sub_Traced_${entryExportStamp()}.xlsx` : `SIS_Micro_Sub_${entryExportStamp()}.xlsx`;
+  entryStyleAndWriteSisSheet(aoa, fname);
 }
+
+/* ============================================================
+   V75 — CAECA & NECKS KILL DATA + LBI TRACING ENGINE
+   Replicates Ceaca labels toolkit v13 & Campy WB and Necks v17:
+     • Caeca (2SP045):  targetKill = recordedTime - 10 min (L1 & L2)
+     • Necks (2SL001):  targetKill = recordedTime - 2h47m (L1) / -2h40m (L2)
+   Smart outward time-snap handles ±1..30 min early/late drift or line gaps,
+   with per-row −1m/+1m nudge & ◀/▶ load stepper inside Review / Adjust.
+   ============================================================ */
+const LS_TRACE_DATA   = 'unified.traceData.v1';
+const LS_TRACE_MODE   = 'unified.traceMode.v1';
+const LS_TRACE_ADJUST = 'unified.traceAdjust.v1';
+const TRACE_OFFSET_CAECA = 10;     // 00:10:00 Drop to Pack (L1 & L2)
+const TRACE_OFFSET_NECK_L1 = 167;  // 02:47:00 Chiller L1 (PMD @ 240 BPM)
+const TRACE_OFFSET_NECK_L2 = 160;  // 02:40:00 Chiller L2 (PMD @ 240 BPM)
+const TRACE_MAX_AUTO_SNAP_MIN = 30;
+
+let traceData = (()=>{
+  try{
+    const o = JSON.parse(localStorage.getItem(LS_TRACE_DATA) || 'null');
+    if(o && Array.isArray(o.lbi) && o.killMap && typeof o.killMap === 'object') return o;
+  }catch(_e){}
+  return { lbi:[], lbiName:'', lbiDates:[], killMap:{}, killCount:0, killName:'' };
+})();
+let entryTraceMode = (()=>{
+  const m = localStorage.getItem(LS_TRACE_MODE);
+  return (m === 'traced' && traceData.lbi.length > 0) ? 'traced' : 'time';
+})();
+let traceAdjust = (()=>{
+  try{
+    const o = JSON.parse(localStorage.getItem(LS_TRACE_ADJUST) || '{}');
+    return (o && typeof o === 'object') ? o : {};
+  }catch(_e){ return {}; }
+})();
+let traceReviewOpen = false;
+let traceLastMsg = '';
+
+function traceSaveState(){
+  try{
+    localStorage.setItem(LS_TRACE_DATA, JSON.stringify(traceData));
+    localStorage.setItem(LS_TRACE_MODE, entryTraceMode);
+    localStorage.setItem(LS_TRACE_ADJUST, JSON.stringify(traceAdjust));
+  }catch(_e){}
+}
+
+function traceNormHeader(h){
+  return String(h == null ? '' : h).replace(/^\uFEFF/, '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function traceCleanHouse(v){
+  if(v === null || v === undefined) return '';
+  const s = String(v).trim();
+  if(!s) return '';
+  const n = Number(s);
+  if(!Number.isNaN(n)){
+    if(n <= 0) return '';
+    return Number.isInteger(n) ? String(n) : String(s);
+  }
+  return s;
+}
+
+function traceFormatShed(h1, h2, h3){
+  const a = traceCleanHouse(h1), b = traceCleanHouse(h2), c = traceCleanHouse(h3);
+  if(!a && !b && !c) return '';
+  return `${a}_${b}_${c}`;
+}
+
+function traceParseDateIso(v){
+  if(v === null || v === undefined || v === '') return '';
+  if(v instanceof Date && !Number.isNaN(v.getTime())){
+    const p = n => String(n).padStart(2,'0');
+    return `${v.getFullYear()}-${p(v.getMonth()+1)}-${p(v.getDate())}`;
+  }
+  if(typeof v === 'number' && v > 20000 && v < 80000){
+    const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000);
+    const p = n => String(n).padStart(2,'0');
+    return `${d.getUTCFullYear()}-${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())}`;
+  }
+  const s = String(v).trim();
+  if(!s) return '';
+  // ISO YYYY-MM-DD (with optional time tail)
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  // UK DD/MM/YYYY or DD-MM-YYYY
+  m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  if(m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  // Numeric string Excel serial date
+  if(/^\d{5}(\.\d+)?$/.test(s)) return traceParseDateIso(parseFloat(s));
+  return '';
+}
+
+function traceParseTimeMin(v){
+  if(v === null || v === undefined || v === '') return null;
+  if(v instanceof Date && !Number.isNaN(v.getTime())){
+    return v.getHours() * 60 + v.getMinutes();
+  }
+  if(typeof v === 'number' && Number.isFinite(v)){
+    const frac = v >= 1 ? (v % 1) : v;
+    if(frac < 0) return null;
+    return Math.round(frac * 1440) % 1440;
+  }
+  const s = String(v).trim();
+  if(!s) return null;
+  // HH:MM or HH:MM:SS
+  let m = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  if(m){
+    const hh = parseInt(m[1], 10), mm = parseInt(m[2], 10), ss = m[3] ? parseInt(m[3], 10) : 0;
+    if(hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) return hh * 60 + mm + (ss >= 30 ? 1 : 0);
+  }
+  // 4-digit HHMM
+  m = s.match(/^(\d{2})(\d{2})$/);
+  if(m){
+    const hh = parseInt(m[1], 10), mm = parseInt(m[2], 10);
+    if(hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) return hh * 60 + mm;
+  }
+  // Excel fractional day stored as string in CSV (e.g. "0.239583333333333")
+  if(/^\d*\.?\d+$/.test(s)){
+    const num = parseFloat(s);
+    if(Number.isFinite(num) && num >= 0){
+      const frac = num >= 1 ? (num % 1) : num;
+      return Math.round(frac * 1440) % 1440;
+    }
+  }
+  return null;
+}
+
+function traceFmtMin(m){
+  if(m === null || m === undefined || !Number.isFinite(m)) return '--:--';
+  const norm = ((Math.round(m) % 1440) + 1440) % 1440;
+  return String(Math.floor(norm / 60)).padStart(2,'0') + ':' + String(norm % 60).padStart(2,'0');
+}
+
+function traceRecordKind(r){
+  if(!r) return null;
+  const joinKey = r.mimsBarcode || r.barcode;
+  let mimsRow = joinKey ? entryMimsRowForLookup({
+    mimsBarcode: joinKey,
+    mimsSuite: r.mimsSuite,
+    mimsShift: r.mimsShift
+  }) : (r.mimsRow || null);
+  if(!mimsRow) mimsRow = entryFindMimsByContext(r);
+  const suite = String((mimsRow && mimsRow.suite) || r.mimsSuite || '').trim().toUpperCase();
+  const unit  = String((mimsRow && mimsRow.unit)  || (r.tmpl && r.tmpl.unit) || '').trim().toLowerCase();
+  const desc  = String((mimsRow && mimsRow.descrptn) || r.desc || '').trim().toLowerCase();
+  if(suite === '2SL001' || (unit === 'neck' && desc.includes('neck skin surveillance'))) return 'neck';
+  if(suite === '2SP045' || unit === 'caeca') return 'caeca';
+  return null;
+}
+
+function traceDepopLabel(kdRow){
+  if(!kdRow) return '';
+  const d = String(kdRow.depop || '').trim();
+  if(d) return d.toLowerCase() === 'thin' ? 'Thin' : 'Depop';
+  if(kdRow.age !== '' && kdRow.age !== null && kdRow.age !== undefined){
+    const n = Number(kdRow.age);
+    if(!Number.isNaN(n)) return n > 38 ? 'DEPOP' : 'THIN';
+  }
+  return '';
+}
+
+function traceCandidatesFor(lineNum, recKdateIso){
+  const lineKey = 'L' + String(lineNum || '').replace(/^L/i, '').trim();
+  const onLine = traceData.lbi.filter(x => x.line === lineKey && x.ks != null && x.kf != null);
+  if(!onLine.length) return [];
+  if(recKdateIso && traceData.lbiDates && traceData.lbiDates.length > 1){
+    const sameDay = onLine.filter(x => x.loadDateIso === recKdateIso);
+    if(sameDay.length) return sameDay;
+  }
+  return onLine;
+}
+
+function traceResolveRecord(r){
+  const kind = traceRecordKind(r);
+  if(!kind || !traceData.lbi.length) return null;
+  const rawLine = String(r.line || '').replace(/^L/i, '').trim();
+  const line = (rawLine === '1' || rawLine === '2') ? rawLine : '';
+  const recTimeStr = r.timeOverride ? String(r.timeOverride).trim() : entryFmtTime(r.time);
+  const recMin = traceParseTimeMin(recTimeStr);
+  const offset = kind === 'caeca' ? TRACE_OFFSET_CAECA : (line === '1' ? TRACE_OFFSET_NECK_L1 : TRACE_OFFSET_NECK_L2);
+  const recKdateIso = traceParseDateIso(r.kdate || r.time);
+  const adj = traceAdjust[String(r.num)] || { nudgeMin:0, loadNo:null };
+  const nudgeMin = Number(adj.nudgeMin || 0);
+
+  if(!line || recMin === null){
+    return { kind, line, recTimeStr, recMin, offset, nudgeMin, targetMin:null,
+      status:'missing', load:null, kd:null, candidates:[], idx:-1, autoDeltaMin:0, nearBoundary:false };
+  }
+  const candidates = traceCandidatesFor(line, recKdateIso);
+  if(!candidates.length){
+    return { kind, line, recTimeStr, recMin, offset, nudgeMin, targetMin: recMin - offset + nudgeMin,
+      status:'unmatched', load:null, kd:null, candidates:[], idx:-1, autoDeltaMin:0, nearBoundary:false };
+  }
+
+  const targetMin = recMin - offset + nudgeMin;
+
+  // Explicit user load pick via ◀ / ▶ stepper
+  if(adj.loadNo){
+    const idx = candidates.findIndex(c => c.loadNo === adj.loadNo);
+    if(idx !== -1){
+      const load = candidates[idx];
+      return { kind, line, recTimeStr, recMin, offset, nudgeMin, targetMin,
+        status:'manual', load, kd: traceData.killMap[load.loadNo] || null,
+        candidates, idx, autoDeltaMin:0, nearBoundary:false };
+    }
+  }
+
+  // 1) Exact match (chronological order — identical to Excel MATCH(2, Y:Y, 0))
+  for(let i = 0; i < candidates.length; i++){
+    const c = candidates[i];
+    if(c.ks <= targetMin && targetMin <= c.kf){
+      const nearBoundary = (targetMin - c.ks <= 2) || (c.kf - targetMin <= 2);
+      return { kind, line, recTimeStr, recMin, offset, nudgeMin, targetMin,
+        status: nudgeMin !== 0 ? 'manual' : 'exact',
+        load: c, kd: traceData.killMap[c.loadNo] || null,
+        candidates, idx: i, autoDeltaMin: 0, nearBoundary };
+    }
+  }
+
+  // 2) Smart outward auto-snap for early/late times or inter-load gaps
+  // Pick smallest |delta|; break exact ties in favour of the previous load (d < 0)
+  // because a bird slightly delayed on the line exits later than scheduled.
+  let bestIdx = -1, bestDelta = Infinity;
+  for(let i = 0; i < candidates.length; i++){
+    const c = candidates[i];
+    const d = (targetMin < c.ks) ? (c.ks - targetMin) : (c.kf - targetMin);
+    const absD = Math.abs(d), absBest = Math.abs(bestDelta);
+    if(absD < absBest || (absD === absBest && d < 0 && bestDelta > 0)){
+      bestDelta = d;
+      bestIdx = i;
+    }
+  }
+  const bestLoad = bestIdx >= 0 ? candidates[bestIdx] : null;
+  if(bestLoad && Math.abs(bestDelta) <= TRACE_MAX_AUTO_SNAP_MIN){
+    return { kind, line, recTimeStr, recMin, offset, nudgeMin, targetMin,
+      status: nudgeMin !== 0 ? 'manual' : 'adjusted',
+      load: bestLoad, kd: traceData.killMap[bestLoad.loadNo] || null,
+      candidates, idx: bestIdx, autoDeltaMin: bestDelta, nearBoundary: false };
+  }
+  return { kind, line, recTimeStr, recMin, offset, nudgeMin, targetMin,
+    status: 'unmatched', load: null, nearest: bestLoad, kd: null,
+    candidates, idx: bestIdx, autoDeltaMin: bestDelta, nearBoundary: false };
+}
+
+function traceApplyToSisRow(r, row){
+  if(entryTraceMode !== 'traced' || !traceData.lbi.length) return;
+  const res = traceResolveRecord(r);
+  if(!res || !res.load) return;
+  const L = res.load;
+  const K = res.kd;
+  row.LINE = res.line;
+  if(L.loadDateIso){
+    row.KILLDATE = entryFmtDateUK(L.loadDateIso);
+    if(res.kind === 'neck'){
+      const kdObj = new Date(L.loadDateIso + 'T12:00:00');
+      kdObj.setDate(kdObj.getDate() + 2);
+      row.USE_BY = entryFmtDateUK(kdObj);
+    }
+  }
+  // Exact toolkit / sis_example.csv parity: blank MANUFTIME & MANUFDATE on traced rows
+  row.MANUFTIME = '';
+  row.MANUFDATE = '';
+  row.PEN_NO    = (K && K.farmName) || L.farm || '';
+  row.SHED_NO   = traceFormatShed((K && K.h1) || L.h1, (K && K.h2) || L.h2, (K && K.h3) || L.h3);
+  row.LORRY_NO  = (K && K.age !== '' && K.age !== undefined) ? String(K.age) : '';
+  row.LOAD_NO   = L.loadNo ? L.loadNo.slice(-8) : '';
+  row.LOCATION  = (K && K.welfare) || L.welfare || '';
+  row.COMMS     = traceDepopLabel(K);
+  if(res.kind === 'neck'){
+    // Keep exact toolkit spelling ("Priamry Two") so output matches toolkit 1:1
+    row.OTHER_ID = res.line === '1' ? 'Primary One' : 'Priamry Two';
+    row.ORDER    = res.line;
+    row.EOL      = 'Y';
+  } else {
+    row.OTHER_ID = '';
+    row.ORDER    = '';
+    row.USE_BY   = '';
+    row.EOL      = 'N';
+  }
+}
+
+function traceBuildSubHtml(r){
+  if(entryTraceMode !== 'traced' || !traceData.lbi.length) return '';
+  const res = traceResolveRecord(r);
+  if(!res) return '';
+  if(!res.load){
+    const why = res.status === 'missing' ? 'Missing line/time' : `No load within ±${TRACE_MAX_AUTO_SNAP_MIN}m`;
+    return `<div class="trace-sub miss">L${esc(res.line||'?')} · ${esc(why)}</div>`;
+  }
+  const L = res.load, K = res.kd;
+  const farm = (K && K.farmName) || L.farm || '?';
+  const shed = traceFormatShed((K && K.h1) || L.h1, (K && K.h2) || L.h2, (K && K.h3) || L.h3);
+  const dep  = traceDepopLabel(K);
+  const load8 = L.loadNo ? L.loadNo.slice(-8) : '';
+  const deltaTag = res.status === 'adjusted'
+    ? ` · auto ${res.autoDeltaMin > 0 ? '+' : ''}${res.autoDeltaMin}m`
+    : (res.status === 'manual' ? ` · adj${res.nudgeMin ? (res.nudgeMin > 0 ? ' +':' ')+res.nudgeMin+'m' : ''}` : '');
+  const cls = (res.status === 'adjusted' || res.status === 'manual') ? ' adj' : '';
+  return `<div class="trace-sub${cls}">L${esc(res.line)} · ${esc(farm)}${shed?' · '+esc(shed):''}${dep?' · '+esc(dep):''}${load8?' · '+esc(load8):''}${esc(deltaTag)}</div>`;
+}
+
+async function traceHandleFiles(fileList){
+  const files = Array.from(fileList || []);
+  if(!files.length) return;
+  const notes = [];
+  let loadedAny = false;
+  for(const f of files){
+    try{
+      const buf = await f.arrayBuffer();
+      const wb = XLSX.read(buf, { type:'array', raw:true });
+      const sheetName = wb.SheetNames[0];
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header:1, raw:true, defval:'' });
+      if(!rows.length){ notes.push(`${f.name}: empty file`); continue; }
+
+      // Find header row within first 5 rows
+      let hdrIdx = 0;
+      for(let i = 0; i < Math.min(5, rows.length); i++){
+        const norm = rows[i].map(traceNormHeader);
+        if(norm.includes('load number')){ hdrIdx = i; break; }
+      }
+      const hdr = rows[hdrIdx].map(traceNormHeader);
+      const col = name => hdr.indexOf(name);
+      const iLoad = col('load number');
+      if(iLoad < 0){
+        notes.push(`${f.name}: no "Load Number" column found`);
+        continue;
+      }
+      const isLbi  = col('line no') >= 0 && col('status') >= 0;
+      const isKill = col('bird age') >= 0 || col('depopulation') >= 0 || col('farm name') >= 0;
+
+      if(isLbi){
+        const iDate = col('load date'), iFarm = col('farm'), iWelf = col('welfare type');
+        const iH1 = col('1st house number'), iH2 = col('2nd house number'), iH3 = col('3rd house number');
+        const iLine = col('line no'), iKs = col('kill start'), iKf = col('kill finish'), iStatus = col('status');
+        const parsed = [];
+        const dateSet = new Set();
+        for(let r = hdrIdx + 1; r < rows.length; r++){
+          const row = rows[r];
+          if(!row || !row.length) continue;
+          const status = String(row[iStatus] || '').trim().toLowerCase();
+          if(status !== 'processed') continue;
+          const loadNo = String(row[iLoad] || '').trim();
+          const lineRaw = String(row[iLine] || '').trim().toUpperCase();
+          const line = lineRaw === '1' ? 'L1' : lineRaw === '2' ? 'L2' : lineRaw;
+          const ks = traceParseTimeMin(row[iKs]);
+          const kf = traceParseTimeMin(row[iKf]);
+          if(!loadNo || (line !== 'L1' && line !== 'L2') || ks === null || kf === null) continue;
+          const loadDateIso = iDate >= 0 ? traceParseDateIso(row[iDate]) : '';
+          if(loadDateIso) dateSet.add(loadDateIso);
+          parsed.push({
+            loadNo,
+            loadDateIso,
+            farm: iFarm >= 0 ? String(row[iFarm] || '').trim() : '',
+            welfare: iWelf >= 0 ? String(row[iWelf] || '').trim() : '',
+            h1: iH1 >= 0 ? traceCleanHouse(row[iH1]) : '',
+            h2: iH2 >= 0 ? traceCleanHouse(row[iH2]) : '',
+            h3: iH3 >= 0 ? traceCleanHouse(row[iH3]) : '',
+            line, ks, kf, _ord: r
+          });
+        }
+        // Sort chronologically per line (matching Excel Line 1 / Line 2 Hidden)
+        parsed.sort((a,b) => (a.loadDateIso||'').localeCompare(b.loadDateIso||'') || a.ks - b.ks || a._ord - b._ord);
+        traceData.lbi = parsed;
+        traceData.lbiName = f.name;
+        traceData.lbiDates = Array.from(dateSet).sort();
+        loadedAny = true;
+      } else if(isKill){
+        const iAge = col('bird age'), iDep = col('depopulation'), iWelf = col('welfare type');
+        const iFarm = col('farm name'), iH1 = col('1st house number'), iH2 = col('2nd house number'), iH3 = col('3rd house number');
+        const map = {};
+        let cnt = 0;
+        for(let r = hdrIdx + 1; r < rows.length; r++){
+          const row = rows[r];
+          if(!row || !row.length) continue;
+          const loadNo = String(row[iLoad] || '').trim();
+          if(!loadNo) continue;
+          map[loadNo] = {
+            age: iAge >= 0 ? String(row[iAge] ?? '').trim() : '',
+            depop: iDep >= 0 ? String(row[iDep] || '').trim() : '',
+            welfare: iWelf >= 0 ? String(row[iWelf] || '').trim() : '',
+            farmName: iFarm >= 0 ? String(row[iFarm] || '').trim() : '',
+            h1: iH1 >= 0 ? traceCleanHouse(row[iH1]) : '',
+            h2: iH2 >= 0 ? traceCleanHouse(row[iH2]) : '',
+            h3: iH3 >= 0 ? traceCleanHouse(row[iH3]) : ''
+          };
+          cnt++;
+        }
+        traceData.killMap = map;
+        traceData.killCount = cnt;
+        traceData.killName = f.name;
+        loadedAny = true;
+      } else {
+        notes.push(`${f.name}: unrecognised format (expected LBI or Kill Data export)`);
+      }
+    }catch(err){
+      notes.push(`${f.name}: could not read (${err.message || err})`);
+    }
+  }
+  if(loadedAny && traceData.lbi.length > 0){
+    entryTraceMode = 'traced';
+  }
+  traceLastMsg = notes.join(' · ');
+  traceSaveState();
+  renderEntryRecordsView();
+}
+
+function traceSetMode(mode){
+  if(mode === 'traced' && !traceData.lbi.length){
+    traceLastMsg = 'Upload LBI & Kill Data files below first to switch to Traced Excel.';
+    traceRenderUI();
+    const card = document.getElementById('traceCard');
+    if(card) card.scrollIntoView({ behavior:'smooth', block:'nearest' });
+    return;
+  }
+  entryTraceMode = mode === 'traced' ? 'traced' : 'time';
+  traceLastMsg = '';
+  traceSaveState();
+  renderEntryRecordsView();
+}
+
+function traceRenderUI(){
+  const hasLbi = traceData.lbi.length > 0;
+  const hasKill = traceData.killCount > 0;
+  const isTraced = entryTraceMode === 'traced' && hasLbi;
+
+  const btnTime = document.getElementById('traceModeTime');
+  const btnTraced = document.getElementById('traceModeTraced');
+  if(btnTime && btnTraced){
+    btnTime.classList.toggle('on', !isTraced);
+    btnTraced.classList.toggle('on', isTraced);
+    btnTraced.classList.toggle('has-data', hasLbi);
+  }
+  const expBtn = document.getElementById('entryBtnExport');
+  if(expBtn){
+    expBtn.textContent = isTraced ? 'Export SIS_Micro_Sub (Traced)' : 'Export SIS_Micro_Sub (Time)';
+  }
+
+  const bar = document.getElementById('traceStatusBar');
+  const badgesEl = document.getElementById('traceBadges');
+  const revBtn = document.getElementById('traceBtnReview');
+  const revWrap = document.getElementById('traceReviewWrap');
+  const msgEl = document.getElementById('traceMsg');
+  const dropSub = document.getElementById('traceDropSub');
+
+  if(msgEl){
+    msgEl.textContent = traceLastMsg || '';
+    msgEl.classList.toggle('hidden', !traceLastMsg);
+  }
+
+  if(!hasLbi && !hasKill){
+    if(bar) bar.classList.add('hidden');
+    if(revWrap) revWrap.classList.add('hidden');
+    if(dropSub) dropSub.textContent = 'Auto-traces Caeca (−10m) & Necks (L1 −2h47m · L2 −2h40m) · .xlsx / .xls / .csv';
+    return;
+  }
+
+  if(bar) bar.classList.remove('hidden');
+  const cnRecs = entryRecords.filter(r => traceRecordKind(r) !== null);
+  let exactN = 0, adjN = 0, missN = 0;
+  const resolved = cnRecs.map(r => {
+    const res = traceResolveRecord(r);
+    if(!res || !res.load) missN++;
+    else if(res.status === 'exact') exactN++;
+    else adjN++;
+    return { r, res };
+  });
+
+  const badges = [];
+  if(hasLbi){
+    const dLabel = traceData.lbiDates.length ? ' · ' + traceData.lbiDates.map(entryFmtDateUK).join(', ') : '';
+    badges.push(`<span class="trace-badge ok">LBI ✓ ${traceData.lbi.length} loads${esc(dLabel)}</span>`);
+  } else {
+    badges.push(`<span class="trace-badge warn">LBI missing</span>`);
+  }
+  if(hasKill){
+    badges.push(`<span class="trace-badge ok">Kill Data ✓ ${traceData.killCount}</span>`);
+  } else {
+    badges.push(`<span class="trace-badge warn">Kill Data missing (Age / Thin-Depop)</span>`);
+  }
+  if(hasLbi && cnRecs.length){
+    const matched = exactN + adjN;
+    const cls = missN > 0 ? 'err' : (adjN > 0 ? 'warn' : 'ok');
+    const detail = adjN > 0 ? ` · ${adjN} auto-adj` : '';
+    badges.push(`<span class="trace-badge ${cls}">${matched}/${cnRecs.length} traced${detail}</span>`);
+  }
+  if(badgesEl) badgesEl.innerHTML = badges.join('');
+
+  if(dropSub){
+    dropSub.textContent = 'Drop new files anytime to replace · switch Time / Traced at top of Records';
+  }
+
+  if(revBtn){
+    const showRev = hasLbi && cnRecs.length > 0;
+    revBtn.classList.toggle('hidden', !showRev);
+    revBtn.textContent = traceReviewOpen ? 'Hide Review' : `Review / Adjust (${cnRecs.length})`;
+  }
+
+  if(revWrap){
+    if(!traceReviewOpen || !hasLbi || !cnRecs.length){
+      revWrap.classList.add('hidden');
+    } else {
+      revWrap.classList.remove('hidden');
+      revWrap.innerHTML = resolved.map(({ r, res }) => {
+        const tag = res.kind === 'neck' ? 'Neck' : 'Caeca';
+        const L = res.load, K = res.kd;
+        const rowCls = !L ? 'is-unmatched' : (res.status === 'adjusted' || res.status === 'manual' ? 'is-adjusted' : '');
+        let pillHtml = '';
+        if(!L){
+          pillHtml = `<span class="trace-badge err">${res.status==='missing'?'No line/time':'No match'}</span>`;
+        } else if(res.status === 'exact'){
+          pillHtml = `<span class="trace-badge ok">Exact${res.nearBoundary?' · edge':''}</span>`;
+        } else if(res.status === 'adjusted'){
+          const s = (res.autoDeltaMin > 0 ? '+' : '') + res.autoDeltaMin + 'm';
+          pillHtml = `<span class="trace-badge warn">Auto ${s}</span>`;
+        } else {
+          const s = res.nudgeMin ? ((res.nudgeMin > 0 ? '+' : '') + res.nudgeMin + 'm') : 'Picked';
+          pillHtml = `<span class="trace-badge warn">Manual ${s}</span>`;
+        }
+        const farmLine = L
+          ? `${esc((K && K.farmName) || L.farm || '?')} · ${esc(traceFormatShed((K&&K.h1)||L.h1,(K&&K.h2)||L.h2,(K&&K.h3)||L.h3) || '—')} · Age ${esc((K&&K.age)||'—')} · ${esc(traceDepopLabel(K)||'—')} · ${esc(L.loadNo.slice(-8))} (${traceFmtMin(L.ks)}–${traceFmtMin(L.kf)})`
+          : (res.nearest ? `Nearest: ${esc(res.nearest.farm)} (${traceFmtMin(res.nearest.ks)}–${traceFmtMin(res.nearest.kf)})` : 'Check Line & Time');
+        const hasAdj = !!(traceAdjust[String(r.num)] && (traceAdjust[String(r.num)].nudgeMin || traceAdjust[String(r.num)].loadNo));
+        return `<div class="trace-review-row ${rowCls}" data-tracenum="${r.num}">
+          <div class="trace-review-top">
+            <div class="trace-review-meta">
+              <strong class="mono">#${r.num}</strong>
+              <span>${tag} · L${esc(res.line||'?')}</span>
+              <span class="mono" style="color:var(--ink-dim);">${esc(res.recTimeStr)} → kill ${traceFmtMin(res.targetMin)}</span>
+            </div>
+            ${pillHtml}
+          </div>
+          <div class="trace-review-farm">
+            <span style="font-size:11.5px;">${farmLine}</span>
+            <div class="trace-review-ctrl">
+              <button type="button" class="trace-adj-btn" data-tact="prev" title="Previous load">◀</button>
+              <button type="button" class="trace-adj-btn" data-tact="m1" title="Adjust −1 min">−1m</button>
+              <button type="button" class="trace-adj-btn" data-tact="p1" title="Adjust +1 min">+1m</button>
+              <button type="button" class="trace-adj-btn" data-tact="next" title="Next load">▶</button>
+              ${hasAdj ? '<button type="button" class="trace-adj-btn" data-tact="reset" title="Reset adjustment">↺</button>' : ''}
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+  }
+}
+
+function traceApplyAction(num, act){
+  const r = entryRecords.find(x => x.num === num);
+  if(!r) return;
+  const key = String(num);
+  const cur = traceAdjust[key] || { nudgeMin:0, loadNo:null };
+  if(act === 'reset'){
+    delete traceAdjust[key];
+  } else if(act === 'm1' || act === 'p1'){
+    const step = act === 'p1' ? 1 : -1;
+    // Start nudging from any auto-adjusted delta if first nudge, or from current nudgeMin
+    const res = traceResolveRecord(r);
+    const baseNudge = (!cur.nudgeMin && !cur.loadNo && res && res.status === 'adjusted') ? res.autoDeltaMin : Number(cur.nudgeMin || 0);
+    traceAdjust[key] = { nudgeMin: baseNudge + step, loadNo: null };
+  } else if(act === 'prev' || act === 'next'){
+    const res = traceResolveRecord(r);
+    if(!res || !res.candidates.length) return;
+    const dir = act === 'next' ? 1 : -1;
+    const baseIdx = res.idx >= 0 ? res.idx : 0;
+    const nextIdx = Math.max(0, Math.min(res.candidates.length - 1, baseIdx + dir));
+    traceAdjust[key] = { nudgeMin: Number(cur.nudgeMin || 0), loadNo: res.candidates[nextIdx].loadNo };
+  }
+  traceSaveState();
+  renderEntryRecordsView();
+}
+
+(function traceBindEvents(){
+  const dz = document.getElementById('traceDropZone');
+  const fi = document.getElementById('traceFileInput');
+  if(dz && fi){
+    dz.addEventListener('click', () => { fi.value = ''; fi.click(); });
+    dz.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fi.value = ''; fi.click(); } });
+    fi.addEventListener('change', e => { if(e.target.files && e.target.files.length) traceHandleFiles(e.target.files); });
+    ['dragenter','dragover'].forEach(ev => dz.addEventListener(ev, e => {
+      e.preventDefault(); e.stopPropagation(); dz.classList.add('dragover');
+    }));
+    ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => {
+      e.preventDefault(); e.stopPropagation(); dz.classList.remove('dragover');
+    }));
+    dz.addEventListener('drop', e => {
+      if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length){
+        traceHandleFiles(e.dataTransfer.files);
+      }
+    });
+  }
+  const btnTime = document.getElementById('traceModeTime');
+  const btnTraced = document.getElementById('traceModeTraced');
+  if(btnTime) btnTime.addEventListener('click', () => traceSetMode('time'));
+  if(btnTraced) btnTraced.addEventListener('click', () => traceSetMode('traced'));
+
+  const btnRev = document.getElementById('traceBtnReview');
+  if(btnRev) btnRev.addEventListener('click', () => { traceReviewOpen = !traceReviewOpen; traceRenderUI(); });
+
+  const btnClear = document.getElementById('traceBtnClear');
+  if(btnClear) btnClear.addEventListener('click', () => {
+    traceData = { lbi:[], lbiName:'', lbiDates:[], killMap:{}, killCount:0, killName:'' };
+    traceAdjust = {};
+    entryTraceMode = 'time';
+    traceReviewOpen = false;
+    traceLastMsg = '';
+    traceSaveState();
+    renderEntryRecordsView();
+  });
+
+  const revWrap = document.getElementById('traceReviewWrap');
+  if(revWrap) revWrap.addEventListener('click', e => {
+    const btn = e.target.closest('[data-tact]');
+    if(!btn) return;
+    const row = btn.closest('[data-tracenum]');
+    if(!row) return;
+    traceApplyAction(Number(row.dataset.tracenum), btn.dataset.tact);
+  });
+
+  traceRenderUI();
+})();
 // Build a SIS row directly from a MIMS catalogue entry — used by the full
 // MIMS export. No sample-specific fields (KILLDATE/PACKDATE/MANUFTIME/
 // SAMPCOUNT/SAMDATE/SAMBY/CLIENT/etc.) are set here; the point of this
