@@ -1067,6 +1067,25 @@
   .task-editor h2 { font-size:19px; font-weight:700; line-height:1.35; margin:6px 0 6px; }
   .task-editor ul { padding-left:22px; margin:4px 0; }
   .task-editor mark { background:rgba(250,204,21,.28); color:#fef08a; border-radius:3px; padding:0 2px; }
+
+  /* V78: Routine sub-tab color coding (Yellow / Blue / Green / Red) */
+  #routineSubbar [data-rsub="routine"] { color:#e2b66d; border-color:rgba(242,160,61,.26); }
+  #routineSubbar [data-rsub="routine"].on { background:rgba(242,160,61,.18); color:#f7b955; border-color:rgba(242,160,61,.7); }
+  #routineSubbar [data-rsub="nutri"]   { color:#7eb9ff; border-color:rgba(74,163,255,.26); }
+  #routineSubbar [data-rsub="nutri"].on   { background:rgba(74,163,255,.18); color:#66b2ff; border-color:rgba(74,163,255,.7); }
+  #routineSubbar [data-rsub="shelf"]   { color:#6fd6a7; border-color:rgba(62,201,138,.26); }
+  #routineSubbar [data-rsub="shelf"].on   { background:rgba(62,201,138,.18); color:#3ec98a; border-color:rgba(62,201,138,.7); }
+  #routineSubbar [data-rsub="special"] { color:#f29191; border-color:rgba(248,113,113,.26); }
+  #routineSubbar [data-rsub="special"].on { background:rgba(248,113,113,.18); color:#f87171; border-color:rgba(248,113,113,.7); }
+
+  /* V78: Inline results received (left, green) & pending (right, amber) inside month button */
+  #monthLabel { position:relative; display:flex; align-items:center; justify-content:center; padding:0 12px; }
+  #monthLabel .month-stat { position:absolute; top:50%; transform:translateY(-50%); font-size:11.5px; font-weight:700; font-family:monospace; }
+  #monthLabel .month-stat.left  { left:11px; color:var(--done); }
+  #monthLabel .month-stat.right { right:11px; color:var(--weekly); }
+
+  /* V78: Mark Desktop menu button active state */
+  #markDesktopToggle.on { border-color:rgba(62,201,138,.6); background:rgba(62,201,138,.14); color:var(--done); }
 </style>
 </head>
 <body>
@@ -1074,7 +1093,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v77</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v78</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -1093,9 +1112,12 @@
   </div>
   <div class="toolbar hidden" id="testToolbar">
     <button id="monthPrev">‹</button>
-    <button id="monthLabel" style="flex:2;">July</button>
+    <button id="monthLabel" style="flex:2;">
+      <span class="month-stat left" id="monthStatReceived" title="Results received">0</span>
+      <span id="monthNameText">July</span>
+      <span class="month-stat right" id="monthStatPending" title="Results pending">0</span>
+    </button>
     <button id="monthNext">›</button>
-    <button id="packModeToggle" class="hidden">Pack info</button>
   </div>
   <div class="toolbar hidden" id="lineToolbar">
     <button id="lineSubtabRooms" class="on">By Lines</button>
@@ -1128,28 +1150,7 @@
 <input type="file" id="lineImportFile" accept=".xlsx,.xls" style="display:none;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
 <input type="file" id="lineWeeklyImportFile" accept=".xlsx,.xls" multiple style="display:none;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
 
-<!-- pack-info action bar (shelf-life pack mode) -->
-<div class="pack-bar" id="packBar">
-  <button class="ghost" id="packSetSize">Set pack size</button>
-  <button class="ghost" id="packSetNum">Set pack number</button>
-  <button id="packDone">Done</button>
-</div>
-
-<!-- pack value input sheet -->
-<div class="backdrop" id="packSheet">
-  <div class="sheet">
-    <h2 id="packSheetTitle">Set value</h2>
-    <p class="hint" id="packSheetHint"></p>
-    <label id="packSheetLabel">Value</label>
-    <input id="packInput" autocomplete="off" placeholder="type value, or leave blank to clear" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
-    <div class="sheet-actions">
-      <button class="btn ghost" id="packInputCancel">Cancel</button>
-      <button class="btn primary" id="packInputSave">Apply</button>
-    </div>
-  </div>
-</div>
-
-<!-- add-to-schedule sheet (nutritional/shelf) -->
+<!-- add-to-schedule sheet (nutritional/shelf/special) -->
 <div class="backdrop" id="schedSheet">
   <div class="sheet">
     <h2 id="schedTitle">Schedule tests</h2>
@@ -1244,6 +1245,7 @@
     <button class="btn ghost" id="editToggle" style="width:100%">Toggle edit mode (delete products)</button>
     <button class="btn ghost" id="sortToggle" style="width:100%; margin-top:10px;">Toggle sort mode (reorder within room)</button>
     <button class="btn ghost" id="barcodesBtn" style="width:100%; margin-top:10px;">🔢 Manage barcodes</button>
+    <button class="btn ghost" id="markDesktopToggle" style="width:100%; margin-top:10px;">🖥 Mark desktop</button>
 
     <div class="divider"></div>
     <h2 style="font-size:15px">Customers &amp; frequencies</h2>
@@ -3126,14 +3128,14 @@ let sorting = false;
 let openSet = new Set(
   state.customers.filter(c=>c.other || state.products.some(p=>p.customer===c.name)).map(c=>c.name)
 );
-let testClosedSet = new Set();   // V76: keys like "nutri:Tesco" / "shelf:M&S" collapsed in Nutritional & Shelf-Life
-let currentTab = 'entry';   // V50/V76: 'routine' | 'results' | 'task' | 'line' | 'entry'
+let testClosedSet = new Set();   // V76: keys like "nutri:Tesco" / "shelf:M&S" collapsed in Nutritional, Shelf-Life & Special
+const LS_MARK_DESKTOP = 'unified.markDesktop.v1';
+let isDesktopMarked = (()=>{ try{ return localStorage.getItem(LS_MARK_DESKTOP) === '1'; }catch(_e){ return false; } })();
+let currentTab = isDesktopMarked ? 'task' : 'entry';   // V50/V78: Desktop opens on 'task'; unmarked opens on 'entry' (Rapid)
 let routineSubTab = 'routine';   // V76: 'routine' | 'nutri' | 'shelf' | 'special' inside Routine tab
 let remainingOnly = true;           // routine view filter
 let testRemainingOnly = true;       // test view filter
-let viewMonth = new Date().getMonth(); // 0-11, for nutritional/shelf tabs
-let packMode = false;               // shelf-life: bulk pack-info selection mode
-let packSel = new Set();            // selected shelf entry ids in pack mode
+let viewMonth = new Date().getMonth(); // 0-11, for nutritional/shelf/special tabs
 
 // Line Timeline tab state. Persisted locally so a refresh survives even when
 // Firebase is unreachable / unpaired / the doc is over the 1 MiB Firestore
@@ -3174,7 +3176,7 @@ function defaultState(){
     ],
     products: SEED_ROUTINE_PRODUCTS.map(p=>({...p})), ticks:{}, tickDates:{},
     // schedule entries: { id, pid?, name, customer, month:0-11, doneYear?, doneDate? }
-    nutri:[], shelf:[],
+    nutri:[], shelf:[], special:[],
     taskHtml:''
   };
 }
@@ -3188,6 +3190,7 @@ function load(){
       const s=JSON.parse(raw);
       if(!s.nutri) s.nutri=[];
       if(!s.shelf) s.shelf=[];
+      if(!s.special) s.special=[];
       if(!s.tickDates) s.tickDates={};
       if(typeof s.taskHtml !== 'string') s.taskHtml='';
       // One-time backfill: any Routine tick that predates this feature has no
@@ -3239,6 +3242,7 @@ function mergeImport(data){
     tickDates: (data.tickDates && typeof data.tickDates==='object') ? data.tickDates : {},
     nutri: Array.isArray(data.nutri) ? data.nutri : [],
     shelf: Array.isArray(data.shelf) ? data.shelf : [],
+    special: Array.isArray(data.special) ? data.special : [],
     taskHtml: typeof data.taskHtml === 'string' ? data.taskHtml : ''
   };
   // carry over any custom (non-built-in) customers the user added in the backup
@@ -3888,9 +3892,7 @@ function render(){
   // toolbar + FAB label depend on tab + Routine sub-tab
   const inRoutine = currentTab==='routine';
   const activeSub = inRoutine ? routineSubTab : null;
-  const isTest = activeSub==='nutri' || activeSub==='shelf';
-  const isShelf = activeSub==='shelf';
-  const isSpecial = activeSub==='special';
+  const isTest = activeSub==='nutri' || activeSub==='shelf' || activeSub==='special';
   document.getElementById('routineSubbar').classList.toggle('hidden', !inRoutine);
   document.querySelectorAll('#routineSubbar [data-rsub]').forEach(b=>{
     b.classList.toggle('on', b.getAttribute('data-rsub')===routineSubTab);
@@ -3899,20 +3901,23 @@ function render(){
   document.getElementById('lineToolbar').classList.toggle('hidden', currentTab!=='line' || lineViewMode!=='daily');
   document.getElementById('lineToolbar2').classList.toggle('hidden', currentTab!=='line' || lineViewMode!=='daily' || lineSubtab!=='rooms');
   document.getElementById('addBtn').textContent = isTest ? '+ Schedule test' : '+ Add product';
-  document.getElementById('addBtn').classList.toggle('hidden', !inRoutine || isSpecial || packMode);
+  document.getElementById('addBtn').classList.toggle('hidden', !inRoutine);
   const hdrRem = document.getElementById('hdrRemainingBtn');
   if(hdrRem){
-    const showRem = inRoutine && !isSpecial;
-    hdrRem.classList.toggle('hidden', !showRem);
+    hdrRem.classList.toggle('hidden', !inRoutine);
     hdrRem.classList.toggle('on', isTest ? testRemainingOnly : remainingOnly);
   }
-  document.getElementById('monthLabel').textContent = MONTHS[viewMonth];
-  // pack-info mode is shelf-only
-  const packBtn=document.getElementById('packModeToggle');
-  packBtn.classList.toggle('hidden', !isShelf);
-  packBtn.classList.toggle('on', packMode);
-  if(!isShelf) packMode=false;
-  document.getElementById('packBar').classList.toggle('show', packMode && isShelf);
+  const monthNameEl = document.getElementById('monthNameText');
+  if(monthNameEl) monthNameEl.textContent = MONTHS[viewMonth];
+  if(isTest){
+    const mList = schedList(activeSub).filter(e => e.month === viewMonth);
+    const recN = mList.filter(e => schedReceived(e)).length;
+    const penN = mList.filter(e => schedDone(e) && !schedReceived(e)).length;
+    const recEl = document.getElementById('monthStatReceived');
+    const penEl = document.getElementById('monthStatPending');
+    if(recEl) recEl.textContent = recN;
+    if(penEl) penEl.textContent = penN;
+  }
 
   // Entry tab uses its own root element (#entryRoot), not #main — it has a
   // fundamentally different layout (hero number + search, not a chip list),
@@ -3922,8 +3927,7 @@ function render(){
 
   if (inRoutine){
     if(activeSub==='routine') renderRoutine();
-    else if(activeSub==='special') renderSpecialTab();
-    else renderTestTab(activeSub); // 'nutri' | 'shelf'
+    else renderTestTab(activeSub); // 'nutri' | 'shelf' | 'special'
   }
   else if (currentTab==='results') renderResultsTab();
   else if (currentTab==='task') renderTaskTab();
@@ -3931,9 +3935,6 @@ function render(){
   else if (currentTab==='entry') renderEntry();
 }
 
-function renderSpecialTab(){
-  main.innerHTML = `<div class="empty"><b>Special</b><br><br>Space ready for special tests &amp; schedules.</div>`;
-}
 function renderResultsTab(){
   main.innerHTML = `<div class="empty"><b>Results</b><br><br>Space ready for results tracking, failures &amp; rechecks.</div>`;
 }
@@ -4145,8 +4146,9 @@ function chipHTML(r,c,f){
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
-/* ---------- schedule (nutritional / shelf-life) ---------- */
-function schedList(tab){ return tab==='nutri'?state.nutri:state.shelf; }
+/* ---------- schedule (nutritional / shelf-life / special) ---------- */
+function schedList(tab){ return tab==='nutri' ? state.nutri : (tab==='special' ? (state.special ||= []) : state.shelf); }
+function schedTabLabel(tab){ return tab==='nutri' ? 'Nutritional' : (tab==='special' ? 'Special' : 'Shelf-Life'); }
 function schedDone(entry){ return entry.doneYear === new Date().getFullYear(); }
 function schedReceived(entry){ return schedDone(entry) && !!entry.received; }
 // Main checkbox: plain two-state toggle (untouched <-> sent/amber). Unticking sent
@@ -4181,7 +4183,7 @@ function schedName(entry){
   return { name:entry.name, customer:entry.customer||'Other', room:entry.room, delisted:false };
 }
 
-// Nutritional/Shelf-Life ordering mirrors Routine's own product order within a
+// Nutritional/Shelf-Life/Special ordering mirrors Routine's own product order within a
 // customer (same array position Routine uses for its manual up/down reordering).
 // Standalone entries with no linked product (trials, one-offs) have no Routine
 // position to match, so they sort alphabetically and land after any linked ones.
@@ -4194,27 +4196,19 @@ function schedRoutinePosition(entry, customerName){
 
 function renderTestTab(tab){
   const list=schedList(tab).filter(e=>e.month===viewMonth);
-  const label = tab==='nutri'?'Nutritional':'Shelf-Life';
+  const label = schedTabLabel(tab);
   if(list.length===0){
     main.innerHTML=`<div class="empty">No <b>${label}</b> tests scheduled for <b>${MONTHS[viewMonth]}</b>.<br><br>
       Tap <b>+ Schedule test</b> to add products to this month.</div>`;
     return;
   }
-  // Results summary — independent of the Remaining-only filter, since a sample can
-  // be sent (off Remaining) but still awaiting results back from the lab.
-  const receivedCount = list.filter(e=>schedReceived(e)).length;
-  const pendingResultsCount = list.filter(e=>schedDone(e) && !schedReceived(e)).length;
-  const summaryHTML = `<div class="results-summary">
-    <div class="results-stat"><div class="results-stat-val received">${receivedCount}</div><div class="results-stat-label">Results received</div></div>
-    <div class="results-stat"><div class="results-stat-val pending">${pendingResultsCount}</div><div class="results-stat-label">Results pending</div></div>
-  </div>`;
   // group by customer for consistency with routine
   const byCust={};
   for(const e of list){
     const info=schedName(e);
     (byCust[info.customer||'Other'] ||= []).push({e,info});
   }
-  let visible=0, html=summaryHTML;
+  let visible=0, html='';
   const order=state.customers.map(c=>c.name);
   const custNames=Object.keys(byCust).sort((a,b)=>order.indexOf(a)-order.indexOf(b));
   for(const cust of custNames){
@@ -4247,7 +4241,7 @@ function renderTestTab(tab){
     visible+=items.length;
   }
   if(visible===0 && testRemainingOnly){
-    main.innerHTML=summaryHTML+`<div class="empty">All ${label} tests for ${MONTHS[viewMonth]} are sent. 🎉<br><br>Turn off <b>Remaining</b> to mark results received.</div>`;
+    main.innerHTML=`<div class="empty">All ${label} tests for ${MONTHS[viewMonth]} are sent. 🎉<br><br>Turn off <b>Remaining</b> to mark results received.</div>`;
     return;
   }
   main.innerHTML=html;
@@ -4263,18 +4257,6 @@ function schedChipHTML(tab, entry, info){
     ${done && entry.doneDate ? `<span class="sched-date sent">Sent ${esc(entry.doneDate)}</span>` : ''}
     ${received && entry.receivedDate ? `<span class="sched-date received">✓ Received ${esc(entry.receivedDate)}</span>` : ''}
   </div>`;
-  // pack info line (shelf-life only)
-  let packBit='';
-  if(tab==='shelf'){
-    const parts=[];
-    if(entry.packNum) parts.push('×'+esc(entry.packNum));
-    if(entry.packSize) parts.push('size '+esc(entry.packSize));
-    packBit = `<span class="pack-info">${parts.length?parts.join(' · '):'no pack info'}</span>`;
-  }
-  // pack-mode selection checkbox (shelf-life only)
-  const selBox = (tab==='shelf' && packMode)
-    ? `<div class="pack-check ${packSel.has(entry.id)?'on':''}" data-packsel="${entry.id}">${packSel.has(entry.id)?'✓':''}</div>`
-    : '';
   // Second checkbox: results received, only shown once a sample has been sent.
   const receivedBox = done
     ? `<div class="check received-check ${received?'on':''}" data-receivedtab="${tab}" data-receivedid="${entry.id}" title="Mark results received">${received?CHECK_SVG:''}</div>`
@@ -4286,10 +4268,9 @@ function schedChipHTML(tab, entry, info){
     ? `<button class="sched-rename" data-renametab="${tab}" data-renameid="${entry.id}">Rename</button>`
     : '';
   return `<div class="chip ${stateCls}" data-schedtab="${tab}" data-schedid="${entry.id}">
-    ${packMode&&tab==='shelf' ? selBox : `<div class="check">${CHECK_SVG}</div>`}
+    <div class="check">${CHECK_SVG}</div>
     <div class="sched-body">
       <span class="chip-name ${roomCls} ${info.delisted?'delisted':''}">${esc(info.name)}${info.delisted?' (delisted)':''}</span>
-      ${packBit}
       ${datesBit}
     </div>
     ${receivedBox}
@@ -13547,15 +13528,6 @@ main.addEventListener('click',e=>{
     }
     return;
   }
-  // pack-mode: toggle selection of a shelf entry
-  const psel=e.target.closest('[data-packsel]');
-  if(psel){
-    e.stopPropagation();
-    const id=psel.getAttribute('data-packsel');
-    if(packSel.has(id)){ packSel.delete(id); psel.classList.remove('on'); psel.textContent=''; }
-    else { packSel.add(id); psel.classList.add('on'); psel.textContent='✓'; }
-    return;
-  }
   // schedule: move to another month
   const smv=e.target.closest('[data-moveid]');
   if(smv){
@@ -13612,14 +13584,12 @@ main.addEventListener('click',e=>{
   // second checkbox: results received (only present once sent is ticked)
   const recBox=e.target.closest('[data-receivedid]');
   if(recBox){
-    if(packMode) return;
     toggleSchedReceived(recBox.getAttribute('data-receivedtab'), recBox.getAttribute('data-receivedid'));
     return;
   }
-  // schedule chip tick (disabled while in pack-info select mode)
+  // schedule chip tick
   const schip=e.target.closest('[data-schedid]');
   if(schip){
-    if(packMode) return; // in pack mode, taps are for selection only
     toggleSchedSent(schip.getAttribute('data-schedtab'), schip.getAttribute('data-schedid'));
     return;
   }
@@ -13659,8 +13629,15 @@ function moveProduct(pid, dir){
 }
 
 // main tabs
-// V50: app opens on Entry → Rapid.
-setTimeout(()=>{ try{ if(currentTab==='entry'){ entrySwitchSubTab('rapid'); rapidSyncBodyClass(); } }catch(_e){} }, 0);
+// V50/V78: marked Desktop opens on Tasks; unmarked opens on Entry → Rapid.
+setTimeout(()=>{
+  try{
+    document.querySelectorAll('.mtab').forEach(x=>x.classList.toggle('active', x.getAttribute('data-tab')===currentTab));
+    if(currentTab==='entry'){ entrySwitchSubTab('rapid'); }
+    else { render(); }
+    rapidSyncBodyClass();
+  }catch(_e){}
+}, 0);
 document.querySelectorAll('.mtab').forEach(t=>t.addEventListener('click',()=>{
   document.querySelectorAll('.mtab').forEach(x=>x.classList.remove('active'));
   t.classList.add('active');
@@ -13669,13 +13646,13 @@ document.querySelectorAll('.mtab').forEach(t=>t.addEventListener('click',()=>{
   currentTab=t.getAttribute('data-tab');
   if(prevTab==='entry' && currentTab!=='entry' && typeof entryStopCam==='function') entryStopCam();
   if(prevTab==='entry' && currentTab!=='entry' && typeof rapidScan!=='undefined' && rapidScan){ try{ rapidScanFinish(); }catch(_e){} }
-  editing=false; sorting=false; packMode=false; packSel.clear(); // leave management modes when switching tabs
+  editing=false; sorting=false; // leave management modes when switching tabs
   render();
   // V50: the Entry tab opens on Rapid.
   if(prevTab!=='entry' && currentTab==='entry' && typeof entrySwitchSubTab==='function') entrySwitchSubTab('rapid');
   try{ rapidSyncBodyClass(); }catch(_e){}
 }));
-// V74/V76: Routine sub-tabs (Routine | Nutritional | Shelf-Life | Special).
+// V74/V76/V78: Routine sub-tabs (Routine | Nutritional | Shelf-Life | Special).
 // Tapping an already-active sub-tab toggles Expand all / Collapse all for it.
 document.getElementById('routineSubbar').addEventListener('click', e=>{
   const b = e.target.closest('[data-rsub]'); if(!b) return;
@@ -13692,7 +13669,7 @@ document.getElementById('routineSubbar').addEventListener('click', e=>{
         });
       }
       render();
-    } else if(next === 'nutri' || next === 'shelf'){
+    } else if(next === 'nutri' || next === 'shelf' || next === 'special'){
       const list = schedList(next).filter(x => x.month === viewMonth);
       const keys = [...new Set(list.map(x => next + ':' + (schedName(x).customer || 'Other')))];
       const anyOpen = keys.some(k => !testClosedSet.has(k));
@@ -13703,12 +13680,12 @@ document.getElementById('routineSubbar').addEventListener('click', e=>{
     return;
   }
   routineSubTab = next;
-  editing=false; sorting=false; packMode=false; packSel.clear();
+  editing=false; sorting=false;
   render();
 });
-// V76: Header Remaining-only icon toggle (left of Menu button)
+// V76/V78: Header Remaining-only icon toggle (left of Menu button)
 document.getElementById('hdrRemainingBtn').addEventListener('click',()=>{
-  if(routineSubTab === 'nutri' || routineSubTab === 'shelf') testRemainingOnly = !testRemainingOnly;
+  if(routineSubTab === 'nutri' || routineSubTab === 'shelf' || routineSubTab === 'special') testRemainingOnly = !testRemainingOnly;
   else remainingOnly = !remainingOnly;
   render();
 });
@@ -13716,37 +13693,6 @@ document.getElementById('hdrRemainingBtn').addEventListener('click',()=>{
 document.getElementById('monthPrev').addEventListener('click',()=>{ viewMonth=(viewMonth+11)%12; render(); });
 document.getElementById('monthNext').addEventListener('click',()=>{ viewMonth=(viewMonth+1)%12; render(); });
 document.getElementById('monthLabel').addEventListener('click',()=>{ viewMonth=new Date().getMonth(); render(); });
-
-// pack-info mode (shelf-life)
-document.getElementById('packModeToggle').addEventListener('click',()=>{
-  packMode=!packMode; if(!packMode) packSel.clear(); render();
-});
-document.getElementById('packDone').addEventListener('click',()=>{ packMode=false; packSel.clear(); render(); });
-document.getElementById('packSetSize').addEventListener('click',()=>openPackInput('packSize','pack size','e.g. S4'));
-document.getElementById('packSetNum').addEventListener('click',()=>openPackInput('packNum','number of packs','e.g. 33'));
-let packField=null;
-const packSheet=document.getElementById('packSheet');
-function openPackInput(field, labelText, placeholder){
-  if(packSel.size===0){ alert('Select at least one item first.'); return; }
-  packField=field;
-  document.getElementById('packSheetTitle').textContent='Set '+labelText;
-  document.getElementById('packSheetHint').textContent=`Applies to the ${packSel.size} selected item(s). Leave blank to clear.`;
-  document.getElementById('packSheetLabel').textContent=labelText;
-  const inp=document.getElementById('packInput');
-  inp.value=''; inp.placeholder=placeholder;
-  packSheet.classList.add('show');
-  setTimeout(()=>inp.focus(),250);
-}
-document.getElementById('packInputCancel').addEventListener('click',()=>packSheet.classList.remove('show'));
-packSheet.addEventListener('click',e=>{ if(e.target===packSheet) packSheet.classList.remove('show'); });
-document.getElementById('packInputSave').addEventListener('click',()=>{
-  const v=document.getElementById('packInput').value.trim();
-  for(const id of packSel){
-    const e=state.shelf.find(x=>x.id===id);
-    if(e){ if(v) e[packField]=v; else delete e[packField]; }
-  }
-  save(); packSheet.classList.remove('show'); render();
-});
 
 const addSheet=document.getElementById('addSheet');
 const custSelect=document.getElementById('custSelect');
@@ -13933,7 +13879,7 @@ function fillSchedCustomer(){
 
 function openSchedSheet(tab){
   schedTab=tab; picked=new Set();
-  document.getElementById('schedTitle').textContent=(tab==='nutri'?'Nutritional':'Shelf-Life')+' — schedule tests';
+  document.getElementById('schedTitle').textContent=schedTabLabel(tab)+' — schedule tests';
   document.getElementById('schedHint').textContent=`Add one or more items to a month. Pick from your list, or type items under a customer (including Trial).`;
   fillMonthSelect(schedMonth, viewMonth);
   fillSchedCustomer();
@@ -14034,7 +13980,21 @@ document.getElementById('addCustBtn').addEventListener('click',()=>{
   if(otherIdx>=0) state.customers.splice(otherIdx,0,nc); else state.customers.push(nc);
   input.value=''; save(); renderCustList(); render();
 });
-document.getElementById('menuBtn').addEventListener('click',()=>{ renderCustList(); syncRenderMenu(); syncStatusStartLive(); menuSheet.classList.add('show'); });
+function syncMarkDesktopBtn(){
+  const b = document.getElementById('markDesktopToggle');
+  if(!b) return;
+  b.classList.toggle('on', isDesktopMarked);
+  b.textContent = isDesktopMarked ? '🖥 Marked desktop ✓ (opens on Tasks)' : '🖥 Mark desktop';
+}
+document.getElementById('markDesktopToggle').addEventListener('click', ()=>{
+  isDesktopMarked = !isDesktopMarked;
+  try{
+    if(isDesktopMarked) localStorage.setItem(LS_MARK_DESKTOP, '1');
+    else localStorage.removeItem(LS_MARK_DESKTOP);
+  }catch(_e){}
+  syncMarkDesktopBtn();
+});
+document.getElementById('menuBtn').addEventListener('click',()=>{ renderCustList(); syncMarkDesktopBtn(); syncRenderMenu(); syncStatusStartLive(); menuSheet.classList.add('show'); });
 document.getElementById('closeMenu').addEventListener('click',()=>menuSheet.classList.remove('show'));
 document.getElementById('editToggle').addEventListener('click',()=>{ editing=!editing; if(editing) sorting=false; menuSheet.classList.remove('show'); render(); });
 document.getElementById('sortToggle').addEventListener('click',()=>{ sorting=!sorting; if(sorting) editing=false; menuSheet.classList.remove('show'); render(); });
