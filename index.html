@@ -363,14 +363,14 @@
   .locked { opacity:.5; pointer-events:none; }
   .hidden { display:none !important; }
 
-  /* main tabs — bottom nav bar, one row, icon + label, thumb-reachable */
+  /* main tabs — bottom nav bar, one row, enlarged icons only, thumb-reachable */
   .bottom-nav { position:fixed; left:0; right:0; bottom:0; z-index:35; display:flex;
     background:var(--panel); border-top:1px solid var(--line);
-    padding:6px 4px calc(6px + env(safe-area-inset-bottom)); box-shadow:0 -4px 20px rgba(0,0,0,.25); }
-  .mtab { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:3px;
-    text-align:center; padding:7px 2px 6px; border-radius:11px; font-size:10.5px; letter-spacing:.01em;
-    font-weight:600; color:var(--ink-dim); cursor:pointer; border:none; background:transparent; }
-  .mtab svg { width:21px; height:21px; flex-shrink:0; }
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom)); box-shadow:0 -4px 20px rgba(0,0,0,.25); }
+  .mtab { flex:1; min-width:0; display:flex; align-items:center; justify-content:center;
+    padding:9px 4px; border-radius:12px; color:var(--ink-dim); cursor:pointer; border:none; background:transparent;
+    -webkit-tap-highlight-color:transparent; }
+  .mtab svg { width:26px; height:26px; flex-shrink:0; }
   .mtab.active { color:var(--ink); background:var(--panel-2); }
   /* Entry is visually distinct (accent colour) since it's a separate workflow
      from the four schedule tabs, but lives in the same reachable row. */
@@ -378,7 +378,10 @@
   .mtab.mtab-entry.active { background:rgba(242,160,61,.14); color:var(--weekly);
     box-shadow:inset 0 0 0 1px rgba(242,160,61,.4); }
 
-  #remainingToggle.on, #testRemainingToggle.on { background:var(--panel-2); color:var(--done); border-color:transparent; }
+  #hdrRemainingBtn { display:inline-flex; align-items:center; justify-content:center; padding:7px 9px; }
+  #hdrRemainingBtn svg { width:17px; height:17px; display:block; }
+  #hdrRemainingBtn.on { background:rgba(62,201,138,.16); color:var(--done); border-color:rgba(62,201,138,.55); }
+  #testRemainingToggle.on { background:var(--panel-2); color:var(--done); border-color:transparent; }
   #monthLabel { font-weight:700; color:var(--ink); }
 
   /* schedule chip: shows done date */
@@ -989,12 +992,12 @@
     color:var(--ink-dim); font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; }
   .entry-or-divider::before, .entry-or-divider::after { content:''; flex:1; height:1px; background:var(--line); }
 
-  /* V75: Caeca & Necks Kill Data + LBI Trace UI */
-  .entry-recs-topbar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+  /* V75/V76: Caeca & Necks Kill Data + LBI Trace UI */
+  .trace-mode-wrap { display:flex; justify-content:center; margin-top:10px; }
   .trace-mode-switch { display:inline-flex; align-items:center; background:var(--panel-2); border:1px solid var(--line);
     border-radius:10px; padding:2px; gap:2px; }
   .trace-mode-btn { border:none; background:transparent; color:var(--ink-dim); font-family:inherit; font-size:12px;
-    font-weight:600; padding:6px 11px; border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; gap:5px;
+    font-weight:600; padding:6px 14px; border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; gap:5px;
     transition:background .15s, color .15s; -webkit-tap-highlight-color:transparent; }
   .trace-mode-btn.on { background:var(--done); color:#072318; }
   .trace-mode-btn .trace-dot { width:6px; height:6px; border-radius:50%; background:var(--done); display:none; }
@@ -1005,36 +1008,65 @@
   .trace-dropzone { border:1.5px dashed rgba(255,255,255,.18); border-radius:10px; padding:11px 12px;
     text-align:center; cursor:pointer; transition:border-color .15s, background .15s; background:var(--panel-2); }
   .trace-dropzone:hover, .trace-dropzone.dragover { border-color:var(--done); background:rgba(56,191,138,.09); }
-  .trace-drop-title { font-size:12.5px; font-weight:600; color:var(--ink); display:flex; align-items:center; justify-content:center; gap:6px; }
-  .trace-drop-sub { font-size:11px; color:var(--ink-dim); margin-top:3px; }
-  .trace-status-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:8px; }
-  .trace-badges { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-  .trace-badge { font-size:11px; font-weight:600; padding:3px 8px; border-radius:999px; border:1px solid var(--line);
-    background:var(--panel-2); color:var(--ink-dim); display:inline-flex; align-items:center; gap:4px; }
+  .trace-drop-title { font-size:13px; font-weight:600; color:var(--ink); display:flex; align-items:center; justify-content:center; gap:6px; }
+  .trace-status-bar { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .trace-badges { display:flex; align-items:center; gap:5px; flex-wrap:nowrap; overflow-x:auto; max-width:100%; scrollbar-width:none; }
+  .trace-badges::-webkit-scrollbar { display:none; }
+  .trace-badge { font-size:11px; font-weight:600; padding:3px 7px; border-radius:999px; border:1px solid var(--line);
+    background:var(--panel-2); color:var(--ink-dim); display:inline-flex; align-items:center; gap:4px; white-space:nowrap; flex-shrink:0; }
   .trace-badge.ok { border-color:rgba(56,191,138,.45); background:rgba(56,191,138,.12); color:var(--done); }
   .trace-badge.warn { border-color:rgba(245,158,11,.45); background:rgba(245,158,11,.13); color:#fbbf24; }
   .trace-badge.err { border-color:rgba(239,68,68,.45); background:rgba(239,68,68,.13); color:#f87171; }
-  .trace-actions { display:flex; align-items:center; gap:6px; }
+  .trace-actions { display:flex; align-items:center; gap:6px; flex-shrink:0; }
   .trace-mini-btn { border:1px solid var(--line); background:var(--panel-2); color:var(--ink); font-family:inherit;
-    font-size:11.5px; font-weight:600; padding:4px 9px; border-radius:8px; cursor:pointer; }
+    font-size:11.5px; font-weight:600; padding:4px 9px; border-radius:8px; cursor:pointer; white-space:nowrap; }
   .trace-mini-btn:hover { border-color:rgba(255,255,255,.3); }
   .trace-mini-btn.danger { color:#ff9b9b; }
   .trace-msg { font-size:11.5px; color:#fbbf24; margin-top:6px; }
   .trace-review-wrap { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; max-height:340px; overflow:auto; }
-  .trace-review-row { display:flex; flex-direction:column; gap:5px; padding:7px 8px; border-radius:8px;
-    background:var(--panel-2); border:1px solid var(--line); margin-bottom:6px; }
+  .trace-review-row { display:flex; flex-direction:column; gap:5px; padding:7px 9px; border-radius:8px;
+    background:var(--panel-2); border:1px solid var(--line); margin-bottom:6px; min-height:58px; box-sizing:border-box; }
   .trace-review-row.is-adjusted { border-color:rgba(245,158,11,.45); }
   .trace-review-row.is-unmatched { border-color:rgba(239,68,68,.5); }
-  .trace-review-top { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:11.5px; }
-  .trace-review-meta { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-  .trace-review-farm { font-size:12px; font-weight:600; color:var(--ink); display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
-  .trace-review-ctrl { display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+  .trace-review-top { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:nowrap; font-size:11.5px; }
+  .trace-review-meta { display:flex; align-items:center; gap:6px; flex-wrap:nowrap; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .trace-review-farm { font-size:11.5px; font-weight:600; color:var(--ink); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:nowrap; }
+  .trace-review-farm-text { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+  .trace-review-ctrl { display:flex; align-items:center; gap:4px; flex-wrap:nowrap; flex-shrink:0; }
   .trace-adj-btn { border:1px solid var(--line); background:var(--panel); color:var(--ink); font-family:inherit;
-    font-size:11px; font-weight:600; padding:3px 7px; border-radius:6px; cursor:pointer; line-height:1.2; }
+    font-size:11px; font-weight:600; padding:3px 7px; border-radius:6px; cursor:pointer; line-height:1.2; white-space:nowrap; }
   .trace-adj-btn:active { background:rgba(255,255,255,.12); }
+  .trace-adj-btn.is-ghost { visibility:hidden; pointer-events:none; }
   .trace-sub { font-size:10.5px; color:var(--done); margin-top:2px; font-weight:500; line-height:1.25; }
   .trace-sub.adj { color:#fbbf24; }
   .trace-sub.miss { color:#f87171; }
+
+  /* V76: Task free-writing pad (charcoal #191919 canvas matching reference) */
+  body.task-on { --bg:#191919; --panel:#191919; --panel-2:#252525; --line:#2a2a2a; background:#191919; }
+  body.task-on header { background:#191919; border-bottom-color:#262626; }
+  body.task-on .bottom-nav { background:#191919; border-top-color:#262626; }
+  .task-shell { position:relative; min-height:calc(100vh - 135px); padding:4px 6px 40px; }
+  .task-fmt-toggle { position:fixed; right:14px; top:60px; z-index:20; width:30px; height:30px;
+    border-radius:8px; border:1px solid #2e2e2e; background:#222; color:#9a9a9a; cursor:pointer;
+    display:grid; place-items:center; font-size:13px; font-weight:700; opacity:.72; }
+  .task-fmt-toggle:hover, .task-fmt-toggle.on { opacity:1; color:#fff; border-color:#444; background:#2c2c2c; }
+  .task-fmt-bar { position:fixed; z-index:45; display:inline-flex; align-items:center; gap:2px;
+    background:#242424; border:1px solid #3a3a3a; border-radius:10px; padding:4px 6px;
+    box-shadow:0 8px 24px rgba(0,0,0,.55); }
+  .task-fmt-bar.pinned { position:sticky; top:60px; left:auto; margin-bottom:10px; }
+  .task-fmt-btn { border:none; background:transparent; color:#e5e5e5; font-family:inherit; font-size:13.5px;
+    min-width:28px; height:28px; padding:0 6px; border-radius:6px; cursor:pointer; display:inline-flex;
+    align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent; }
+  .task-fmt-btn:hover { background:#353535; }
+  .task-fmt-btn.on { background:#3c3c3c; color:#fff; }
+  .task-fmt-sep { width:1px; height:16px; background:#3a3a3a; margin:0 3px; }
+  .task-editor { width:100%; min-height:calc(100vh - 155px); outline:none; border:none; background:transparent;
+    color:#ececec; font-family:inherit; font-size:15px; line-height:1.65; padding:6px 4px 80px;
+    caret-color:#fff; white-space:pre-wrap; word-break:break-word; }
+  .task-editor h1 { font-size:24px; font-weight:800; line-height:1.3; margin:6px 0 8px; }
+  .task-editor h2 { font-size:19px; font-weight:700; line-height:1.35; margin:6px 0 6px; }
+  .task-editor ul { padding-left:22px; margin:4px 0; }
+  .task-editor mark { background:rgba(250,204,21,.28); color:#fef08a; border-radius:3px; padding:0 2px; }
 </style>
 </head>
 <body>
@@ -1042,10 +1074,12 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v75</span></h1>
-      <div class="period-note" id="periodNote"></div>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v76</span></h1>
     </div>
     <div class="hdr-right">
+      <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M6 12h12M10 18h4"></path></svg>
+      </button>
       <button class="icon-btn hidden" id="rapidHdrUndo" title="Undo last Rapid batch">↶</button>
       <button class="icon-btn hidden" id="rapidHdrSearch">🔍 Search</button>
       <button class="icon-btn" id="menuBtn">Menu</button>
@@ -1055,17 +1089,12 @@
     <button id="routineSubRoutine" class="on" data-rsub="routine">Routine</button>
     <button id="routineSubNutri" data-rsub="nutri">Nutritional</button>
     <button id="routineSubShelf" data-rsub="shelf">Shelf-Life</button>
-  </div>
-  <div class="toolbar" id="routineToolbar">
-    <button id="expandAll">Expand all</button>
-    <button id="collapseAll">Collapse all</button>
-    <button id="remainingToggle">Remaining only</button>
+    <button id="routineSubSpecial" data-rsub="special">Special</button>
   </div>
   <div class="toolbar hidden" id="testToolbar">
     <button id="monthPrev">‹</button>
     <button id="monthLabel" style="flex:2;">July</button>
     <button id="monthNext">›</button>
-    <button id="testRemainingToggle">Remaining</button>
     <button id="packModeToggle" class="hidden">Pack info</button>
   </div>
   <div class="toolbar hidden" id="lineToolbar">
@@ -1078,25 +1107,20 @@
 </header>
 
 <nav class="bottom-nav">
-  <button class="mtab" data-tab="routine">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"></rect><path d="M8 12.5l2.5 2.5L16 9"></path></svg>
-    <span>Routine</span>
+  <button class="mtab" data-tab="routine" title="Routine" aria-label="Routine">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.2"></rect><path d="M8 12.5l2.7 2.7L16.2 9"></path></svg>
   </button>
-  <button class="mtab" data-tab="results">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l1 2h3a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 19 21H5a1.5 1.5 0 0 1-1.5-1.5v-12A1.5 1.5 0 0 1 5 6h3l1-2z"></path><path d="M8.5 13l2.2 2.2L15.5 10.5"></path></svg>
-    <span>Results</span>
+  <button class="mtab" data-tab="results" title="Results" aria-label="Results">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5v15.5h17"></path><path d="M6 14.5l4.2-4.2 3.3 3.3 5.5-5.8"></path><path d="M15.2 7.8H19v3.8"></path></svg>
   </button>
-  <button class="mtab" data-tab="todo">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"></path><path d="M4 6l1.2 1.2L7 5.2M4 12l1.2 1.2L7 11.2M4 18l1.2 1.2L7 17.2"></path></svg>
-    <span>To-Do List</span>
+  <button class="mtab" data-tab="task" title="Tasks" aria-label="Tasks">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16.5" rx="2.2"></rect><path d="M9 4.5V3.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"></path><path d="M8.5 10l1.2 1.2 2-2.2M13.5 10h2.5M8.5 14l1.2 1.2 2-2.2M13.5 14h2.5M8.5 18l1.2 1.2 2-2.2M13.5 18h2.5"></path></svg>
   </button>
-  <button class="mtab" data-tab="line">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6h17M3.5 12h17M3.5 18h10"></path><circle cx="16" cy="6" r="1.6" fill="currentColor" stroke="none"></circle><circle cx="9" cy="12" r="1.6" fill="currentColor" stroke="none"></circle><circle cx="19" cy="18" r="1.6" fill="currentColor" stroke="none"></circle></svg>
-    <span>Line Timeline</span>
+  <button class="mtab" data-tab="line" title="Line Timeline" aria-label="Line Timeline">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6h17M3.5 12h17M3.5 18h10"></path><circle cx="16" cy="6" r="1.8" fill="currentColor" stroke="none"></circle><circle cx="9" cy="12" r="1.8" fill="currentColor" stroke="none"></circle><circle cx="19" cy="18" r="1.8" fill="currentColor" stroke="none"></circle></svg>
   </button>
-  <button class="mtab mtab-entry active" data-tab="entry">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5v14M8 5v14M11 5v14M13.5 5v14M17 5v14M20 5v14"></path></svg>
-    <span>Entry</span>
+  <button class="mtab mtab-entry active" data-tab="entry" title="Entry" aria-label="Entry">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5v14M8 5v14M11 5v14M13.5 5v14M17 5v14M20 5v14"></path></svg>
   </button>
 </nav>
 
@@ -1325,7 +1349,7 @@
           <span class="entry-square-label">Neck &amp; Caeca</span>
         </button>
         <button type="button" class="entry-square" data-square="nutri_sl">
-          <span class="entry-square-label">Nutri, SL &amp; Raw</span>
+          <span class="entry-square-label">Nutri, SL &amp; Others</span>
         </button>
       </div>
     </div>
@@ -1469,19 +1493,13 @@
          simplified and export sub-panes so it stays visible when you're
          in Export view — previously it was buried inside the simplified
          wrap and vanished on switch. -->
-    <div class="entry-recs-topbar">
-      <div class="trace-mode-switch" role="group" aria-label="Excel output mode">
-        <button type="button" class="trace-mode-btn on" id="traceModeTime" title="Current Excel with recorded HH:MM times">Time</button>
-        <button type="button" class="trace-mode-btn" id="traceModeTraced" title="Traced Excel with Farm, Shed, Age, Load &amp; Thin/Depop"><span class="trace-dot"></span>Traced</button>
-      </div>
-      <div class="entry-viewtoggle" style="display:flex; justify-content:flex-end;">
-        <button id="entryViewSimplified" class="on" title="Simplified list">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>
-        </button>
-        <button id="entryViewExport" title="Export table">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"></rect><path d="M3.5 9.5h17M9 9.5V19.5"></path></svg>
-        </button>
-      </div>
+    <div class="entry-viewtoggle" style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+      <button id="entryViewSimplified" class="on" title="Simplified list">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>
+      </button>
+      <button id="entryViewExport" title="Export table">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"></rect><path d="M3.5 9.5h17M9 9.5V19.5"></path></svg>
+      </button>
     </div>
 
     <div id="entrySimplifiedWrap">
@@ -1543,12 +1561,17 @@
       </div>
     </div>
 
-    <!-- V75: Kill Data + LBI Trace dropzone for Caeca & Necks -->
+    <!-- V75/V76: Kill Data + LBI Trace dropzone for Caeca & Necks -->
     <div class="trace-card" id="traceCard">
       <input type="file" id="traceFileInput" accept=".xlsx,.xls,.csv" multiple class="hidden" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
       <div class="trace-dropzone" id="traceDropZone" role="button" tabindex="0">
-        <div class="trace-drop-title">Drop Kill Data &amp; LBI files (or tap to upload)</div>
-        <div class="trace-drop-sub" id="traceDropSub">Auto-traces Caeca (−10m) &amp; Necks (L1 −2h47m · L2 −2h40m) · .xlsx / .xls / .csv</div>
+        <div class="trace-drop-title">Upload data</div>
+      </div>
+      <div class="trace-mode-wrap">
+        <div class="trace-mode-switch" role="group" aria-label="Excel output mode">
+          <button type="button" class="trace-mode-btn on" id="traceModeTime" title="Current Excel with recorded HH:MM times">Time</button>
+          <button type="button" class="trace-mode-btn" id="traceModeTraced" title="Traced Excel with Farm, Shed, Age, Load &amp; Thin/Depop"><span class="trace-dot"></span>Traced</button>
+        </div>
       </div>
       <div class="trace-status-bar hidden" id="traceStatusBar">
         <div class="trace-badges" id="traceBadges"></div>
@@ -1565,6 +1588,21 @@
     <button class="btn primary" id="entryBtnExport" style="width:100%; margin-top:12px;">Export SIS_Micro_Sub (Time)</button>
     <div class="sheet-actions" style="margin-top:10px;">
       <button class="btn ghost" id="entryBtnWipe" style="width:100%;">Delete all</button>
+    </div>
+  </div>
+
+  <!-- V76: Salmonella Testing widget — 5 entries, Product + Kill date, +8D UB, EOL Y, ticks Routine Other→Salmonella -->
+  <div class="entry-ref-overlay hidden" id="entrySalmOverlay">
+    <div class="entry-ref-sheet" style="max-width:440px;">
+      <div class="entry-suggest-badge">Salmonella Testing · 5 entries · +8D · EOL Y</div>
+      <label for="entrySalmProduct">Product</label>
+      <input type="text" id="entrySalmProduct" placeholder="e.g. Chicken Breast" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
+      <label for="entrySalmKillDate" style="margin-top:12px;">Kill date</label>
+      <input type="date" id="entrySalmKillDate" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
+      <div class="sheet-actions" style="margin-top:16px;">
+        <button class="btn ghost" id="entrySalmCancel">Cancel</button>
+        <button class="btn primary" id="entrySalmAdd">Add 5 entries</button>
+      </div>
     </div>
   </div>
 
@@ -3086,8 +3124,9 @@ let sorting = false;
 let openSet = new Set(
   state.customers.filter(c=>c.other || state.products.some(p=>p.customer===c.name)).map(c=>c.name)
 );
-let currentTab = 'entry';   // V50/V74: 'routine' | 'results' | 'todo' | 'line' | 'entry'
-let routineSubTab = 'routine';   // V74: 'routine' | 'nutri' | 'shelf' inside Routine tab
+let testClosedSet = new Set();   // V76: keys like "nutri:Tesco" / "shelf:M&S" collapsed in Nutritional & Shelf-Life
+let currentTab = 'entry';   // V50/V76: 'routine' | 'results' | 'task' | 'line' | 'entry'
+let routineSubTab = 'routine';   // V76: 'routine' | 'nutri' | 'shelf' | 'special' inside Routine tab
 let remainingOnly = true;           // routine view filter
 let testRemainingOnly = true;       // test view filter
 let viewMonth = new Date().getMonth(); // 0-11, for nutritional/shelf tabs
@@ -3133,7 +3172,8 @@ function defaultState(){
     ],
     products: SEED_ROUTINE_PRODUCTS.map(p=>({...p})), ticks:{}, tickDates:{},
     // schedule entries: { id, pid?, name, customer, month:0-11, doneYear?, doneDate? }
-    nutri:[], shelf:[]
+    nutri:[], shelf:[],
+    taskHtml:''
   };
 }
 // Names of the built-in customers whose STRUCTURE (frequencies, flags) the app owns.
@@ -3147,6 +3187,7 @@ function load(){
       if(!s.nutri) s.nutri=[];
       if(!s.shelf) s.shelf=[];
       if(!s.tickDates) s.tickDates={};
+      if(typeof s.taskHtml !== 'string') s.taskHtml='';
       // One-time backfill: any Routine tick that predates this feature has no
       // recorded date. Rather than fabricate a false history, show today's date
       // as an honest placeholder — this only fills gaps, never overwrites a real
@@ -3839,27 +3880,29 @@ const main=document.getElementById('main');
 function render(){
   document.body.classList.toggle('editing', editing);
   document.body.classList.toggle('sorting', sorting);
-  const now=new Date();
-  document.getElementById('periodNote').textContent =
-    `Week resets Mon · ${now.toLocaleDateString('en-GB',{month:'long'})} resets on the 1st`;
+  document.body.classList.toggle('task-on', currentTab==='task');
 
   // toolbar + FAB label depend on tab + Routine sub-tab
   const inRoutine = currentTab==='routine';
   const activeSub = inRoutine ? routineSubTab : null;
   const isTest = activeSub==='nutri' || activeSub==='shelf';
   const isShelf = activeSub==='shelf';
+  const isSpecial = activeSub==='special';
   document.getElementById('routineSubbar').classList.toggle('hidden', !inRoutine);
   document.querySelectorAll('#routineSubbar [data-rsub]').forEach(b=>{
     b.classList.toggle('on', b.getAttribute('data-rsub')===routineSubTab);
   });
-  document.getElementById('routineToolbar').classList.toggle('hidden', activeSub!=='routine');
   document.getElementById('testToolbar').classList.toggle('hidden', !isTest);
   document.getElementById('lineToolbar').classList.toggle('hidden', currentTab!=='line' || lineViewMode!=='daily');
   document.getElementById('lineToolbar2').classList.toggle('hidden', currentTab!=='line' || lineViewMode!=='daily' || lineSubtab!=='rooms');
   document.getElementById('addBtn').textContent = isTest ? '+ Schedule test' : '+ Add product';
-  document.getElementById('addBtn').classList.toggle('hidden', !inRoutine || packMode);
-  document.getElementById('remainingToggle').classList.toggle('on', remainingOnly);
-  document.getElementById('testRemainingToggle').classList.toggle('on', testRemainingOnly);
+  document.getElementById('addBtn').classList.toggle('hidden', !inRoutine || isSpecial || packMode);
+  const hdrRem = document.getElementById('hdrRemainingBtn');
+  if(hdrRem){
+    const showRem = inRoutine && !isSpecial;
+    hdrRem.classList.toggle('hidden', !showRem);
+    hdrRem.classList.toggle('on', isTest ? testRemainingOnly : remainingOnly);
+  }
   document.getElementById('monthLabel').textContent = MONTHS[viewMonth];
   // pack-info mode is shelf-only
   const packBtn=document.getElementById('packModeToggle');
@@ -3876,20 +3919,125 @@ function render(){
 
   if (inRoutine){
     if(activeSub==='routine') renderRoutine();
+    else if(activeSub==='special') renderSpecialTab();
     else renderTestTab(activeSub); // 'nutri' | 'shelf'
   }
   else if (currentTab==='results') renderResultsTab();
-  else if (currentTab==='todo') renderTodoTab();
+  else if (currentTab==='task') renderTaskTab();
   else if (currentTab==='line') renderLineTab();
   else if (currentTab==='entry') renderEntry();
 }
 
+function renderSpecialTab(){
+  main.innerHTML = `<div class="empty"><b>Special</b><br><br>Space ready for special tests &amp; schedules.</div>`;
+}
 function renderResultsTab(){
   main.innerHTML = `<div class="empty"><b>Results</b><br><br>Space ready for results tracking, failures &amp; rechecks.</div>`;
 }
-function renderTodoTab(){
-  main.innerHTML = `<div class="empty"><b>To-Do List</b><br><br>Space ready for schedules &amp; daily tasks.</div>`;
+
+// V76: Task free-writing rich-text pad (no title, no checkboxes, pure canvas)
+let taskSaveTimer = null;
+let taskBarPinned = false;
+function taskSaveNow(){
+  const ed = document.getElementById('taskEditor');
+  if(!ed) return;
+  const html = ed.innerHTML;
+  if(state.taskHtml === html) return;
+  state.taskHtml = html;
+  save();
 }
+function taskScheduleSave(){
+  clearTimeout(taskSaveTimer);
+  taskSaveTimer = setTimeout(taskSaveNow, 450);
+}
+function taskPositionFmtBar(){
+  const bar = document.getElementById('taskFmtBar');
+  const ed  = document.getElementById('taskEditor');
+  if(!bar || !ed) return;
+  if(taskBarPinned){
+    bar.classList.remove('hidden');
+    bar.classList.add('pinned');
+    bar.style.left = ''; bar.style.top = '';
+    return;
+  }
+  bar.classList.remove('pinned');
+  const sel = window.getSelection();
+  if(!sel || sel.isCollapsed || !sel.rangeCount || !ed.contains(sel.anchorNode)){
+    bar.classList.add('hidden');
+    return;
+  }
+  const rect = sel.getRangeAt(0).getBoundingClientRect();
+  if(!rect || (rect.width === 0 && rect.height === 0)){ bar.classList.add('hidden'); return; }
+  bar.classList.remove('hidden');
+  const bw = bar.offsetWidth || 240;
+  const left = Math.max(10, Math.min(window.innerWidth - bw - 10, rect.left + rect.width/2 - bw/2));
+  const top  = Math.max(58, rect.top - 46);
+  bar.style.left = left + 'px';
+  bar.style.top  = top + 'px';
+}
+function taskExecFmt(cmd){
+  const ed = document.getElementById('taskEditor');
+  if(!ed) return;
+  ed.focus();
+  if(cmd === 'heading'){
+    const cur = (document.queryCommandValue('formatBlock') || '').toLowerCase();
+    const next = (cur === 'h1') ? 'h2' : (cur === 'h2') ? 'div' : 'h1';
+    document.execCommand('formatBlock', false, next);
+  } else if(cmd === 'hilite'){
+    const cur = document.queryCommandValue('hiliteColor') || '';
+    const hasHi = cur && cur !== 'transparent' && cur !== 'rgba(0, 0, 0, 0)' && cur !== 'rgb(25, 25, 25)';
+    document.execCommand('hiliteColor', false, hasHi ? 'transparent' : 'rgba(250, 204, 21, 0.28)');
+  } else {
+    document.execCommand(cmd, false, null);
+  }
+  taskScheduleSave();
+  setTimeout(taskPositionFmtBar, 20);
+}
+function renderTaskTab(){
+  const existing = document.getElementById('taskEditor');
+  if(existing){
+    // Never clobber while typing; sync remote edits only when unfocused
+    if(document.activeElement !== existing && typeof state.taskHtml === 'string' && existing.innerHTML !== state.taskHtml){
+      existing.innerHTML = state.taskHtml;
+    }
+    return;
+  }
+  main.innerHTML = `<div class="task-shell">
+    <button type="button" class="task-fmt-toggle${taskBarPinned?' on':''}" id="taskFmtToggle" title="Formatting toolbar">Aa</button>
+    <div class="task-fmt-bar${taskBarPinned?' pinned':' hidden'}" id="taskFmtBar">
+      <button type="button" class="task-fmt-btn" data-tcmd="heading" title="Heading / Text size"><b>T</b></button>
+      <span class="task-fmt-sep"></span>
+      <button type="button" class="task-fmt-btn" data-tcmd="bold" title="Bold"><b>B</b></button>
+      <button type="button" class="task-fmt-btn" data-tcmd="italic" title="Italic"><i>I</i></button>
+      <button type="button" class="task-fmt-btn" data-tcmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+      <button type="button" class="task-fmt-btn" data-tcmd="underline" title="Underline"><u>U</u></button>
+      <button type="button" class="task-fmt-btn" data-tcmd="hilite" title="Highlight">🖍</button>
+      <span class="task-fmt-sep"></span>
+      <button type="button" class="task-fmt-btn" data-tcmd="insertUnorderedList" title="Bullet list">•</button>
+    </div>
+    <div id="taskEditor" class="task-editor" contenteditable="true" spellcheck="true"></div>
+  </div>`;
+  const ed = document.getElementById('taskEditor');
+  ed.innerHTML = state.taskHtml || '';
+  ed.addEventListener('input', taskScheduleSave);
+  ed.addEventListener('blur', ()=>{ taskSaveNow(); setTimeout(()=>{ if(!taskBarPinned){ const b=document.getElementById('taskFmtBar'); if(b) b.classList.add('hidden'); } }, 120); });
+  const bar = document.getElementById('taskFmtBar');
+  bar.addEventListener('mousedown', e=>{ e.preventDefault(); }); // preserve selection on desktop click
+  bar.addEventListener('click', e=>{
+    const btn = e.target.closest('[data-tcmd]');
+    if(btn) taskExecFmt(btn.dataset.tcmd);
+  });
+  const tog = document.getElementById('taskFmtToggle');
+  tog.addEventListener('mousedown', e=>{ e.preventDefault(); });
+  tog.addEventListener('click', ()=>{
+    taskBarPinned = !taskBarPinned;
+    tog.classList.toggle('on', taskBarPinned);
+    taskPositionFmtBar();
+  });
+}
+document.addEventListener('selectionchange', ()=>{
+  if(currentTab === 'task') taskPositionFmtBar();
+});
 
 function renderRoutine(){
   if (state.products.length===0 && !editing){
@@ -4083,8 +4231,11 @@ function renderTestTab(tab){
       return (a.info.name||'').localeCompare(b.info.name||'');
     });
     const pend=byCust[cust].filter(x=>!schedDone(x.e)).length;
-    html += `<div class="cust open">
-      <div class="cust-head" style="cursor:default">
+    const tkey = tab + ':' + cust;
+    const isOpen = !testClosedSet.has(tkey);
+    html += `<div class="cust ${isOpen?'open':''}">
+      <div class="cust-head" data-testtoggle="${esc(tkey)}">
+        <span class="caret"></span>
         <span class="cust-name">${esc(cust)}</span>
         <span class="cust-count ${pend>0?'needed':'clear'}">${pend>0?pend+' to do':'all done'}</span>
       </div>
@@ -5018,10 +5169,7 @@ let entryActiveSquare = null;   // 'swab' | 'amber' | 'neck' | 'caeca' | null
 const ENTRY_SWAB_SHORTCUTS = [
   { key:'live_collection', label:'2S Group-3 Live collection equipment swabs',
     resolve: () => entryLookup.find(p => (p.name||'') === '2S Group-3 Live collection equipment swabs') },
-  { key:'swab_matrix', label:'Swab matrix', action:'swabMatrix' },
   { key:'lairage_dolav', label:'Lairage Dolav After Wash', action:'lairageDolav' },   // V57
-  { key:'milk_swab_bundle', label:'Milk Swab Bundle', action:'milkSwabBundle' },
-  { key:'night_hygiene', label:'Night Hygiene', action:'nightHygiene' },
   { key:'retake_swabs', label:'Retake Swabs', action:'retakeSwabs' },   // V65
   { key:'amber_swab', label:'AMBER Swab', resolve: () => entryLookup.find(p => (p.name||'').toLowerCase() === 'amber swab') },
   { key:'control_swab', label:'Control Swab',
@@ -5081,14 +5229,12 @@ function entryLookupByCurrentSquare(){
     });
   }
   if(entryActiveSquare === 'nutri_sl'){
-    // Three synthetic action buttons: Nutritional Bundle + Shelf Life Bundle + Raw Portions wizard.
+    // V76: Nutri, SL & Others — Nutritional, Shelf Life, Salmonella Testing, Milk Swab Bundle, Spring Onions 3mm.
     return [
       { id:'sq_nutri_bundle', name:'Nutritional Bundle', barcode:'', mimsBarcode:'', product:'Product', cat:'Category 1', source:'shortcut', action:'nutritionalBundle', _shortcutLabel:'Nutritional Bundle' },
       { id:'sq_shelflife_bundle', name:'Shelf Life Bundle', barcode:'', mimsBarcode:'', product:'Product', cat:'Category 1', source:'shortcut', action:'shelfLifeBundle', _shortcutLabel:'Shelf Life Bundle' },
-      { id:'sq_external_intake', name:'External Intake', barcode:'MIMS_0002', mimsBarcode:'MIMS_0002', product:'Intake', cat:'Category 1', source:'shortcut', action:'externalIntake', _shortcutLabel:'External Intake' },
-      { id:'sq_raw_portions', name:'Raw Portions', barcode:'', mimsBarcode:'', product:'Product', cat:'Category 1', source:'shortcut', action:'rawPortions', _shortcutLabel:'Raw Portions' },
-      { id:'sq_pmd_wholebirds', name:'PMD Wholebirds', barcode:'MIMS_0018', mimsBarcode:'MIMS_0018', product:'Prep', cat:'Category 1', source:'shortcut', action:'pmdWholebirds', _shortcutLabel:'PMD Wholebirds' },
-      { id:'sq_rapid_shortcuts', name:'Shortcuts', barcode:'', mimsBarcode:'', product:'Product', cat:'Category 1', source:'shortcut', action:'rapidShortcuts', _shortcutLabel:'Shortcuts' },   // V52
+      { id:'sq_salmonella_testing', name:'Salmonella Testing', barcode:'', mimsBarcode:'MIMS_0534', product:'Product', cat:'Category 2', source:'shortcut', action:'salmonellaTesting', _shortcutLabel:'Salmonella Testing' },
+      { id:'sq_milk_swab_bundle', name:'Milk Swab Bundle', barcode:'', mimsBarcode:'', product:'Swab', cat:'Category 2', source:'shortcut', action:'milkSwabBundle', _shortcutLabel:'Milk Swab Bundle' },
       { id:'sq_spring_onions', name:'Spring Onions 3mm', barcode:'', mimsBarcode:'MIMS_1010', product:'Intake', cat:'Category 1', source:'shortcut', action:'springOnions', _shortcutLabel:'Spring Onions 3mm' },   // V66
     ];
   }
@@ -5223,6 +5369,7 @@ function entryResultSubtitle(p){
   if(p.action === 'rawPortions') return 'Daily raw portions · opens wizard';
   if(p.action === 'rapidShortcuts') return '9 Piece · Aldi 600 · M&S BB · Others';
   if(p.action === 'springOnions') return 'M&S · Bi Annual · 2SP002 · 1 tap adds today';
+  if(p.action === 'salmonellaTesting') return '5 entries · Product + Kill date · +8D · EOL Y';
   if(p.action === 'pmdWholebirds') return 'PMD Wholebirds · prompts colour';
   if(p.action === 'externalIntake') return 'External Intake · wizard (source → number → dates)';
   if(p.action === 'nutritionalBundle') return 'Raw / Cooked with turnaround options · opens wizard';
@@ -5324,6 +5471,7 @@ document.getElementById('entryResultsAll').addEventListener('click', e=>{
   if(picked.action === 'rawPortions'){ entryRawPortionsOpen(); return; }
   if(picked.action === 'rapidShortcuts'){ rapidShortcuts(); return; }
   if(picked.action === 'springOnions'){ entrySpringOnionsAdd(); return; }
+  if(picked.action === 'salmonellaTesting'){ entrySalmonellaTestingOpen(); return; }
   if(picked.action === 'pmdWholebirds'){ entryPmdWholeBirdOpen(); return; }
   if(picked.action === 'externalIntake'){ entryExternalIntakeOpen(); return; }
   if(picked.action === 'nutritionalBundle'){ entryNutritionalBundleOpen(); return; }
@@ -6495,6 +6643,85 @@ function entrySpringOnionsAdd(){
   const t = rapidToday();
   rapidAddRecs([{ mims: m, kdate: t, pdate: t }], 'Spring Onions 3mm');
 }
+
+// V76: Salmonella Testing widget — prompts Product + Kill Date, adds 5 entries
+// (MIMS_0534 / 2SL002, Use By +8D, EOL Y, COMMS = Product) and ticks Routine
+// Per Week → Other → "Salmonella".
+function entrySalmonellaTestingOpen(){
+  const ov = document.getElementById('entrySalmOverlay');
+  const prodInp = document.getElementById('entrySalmProduct');
+  const kdInp   = document.getElementById('entrySalmKillDate');
+  if(!ov || !prodInp || !kdInp) return;
+  prodInp.value = '';
+  kdInp.value = rapidToday();
+  ov.classList.remove('hidden');
+  setTimeout(()=>{ try{ prodInp.focus(); }catch(_e){} }, 60);
+}
+function entrySalmonellaTestingClose(){
+  const ov = document.getElementById('entrySalmOverlay');
+  if(ov) ov.classList.add('hidden');
+}
+function entrySalmonellaTestingCommit(){
+  const m = rapidFindMims(r => rapidNorm(r.descrptn) === 'salmonella testing' && (r.suite||'').toUpperCase() === '2SL002')
+         || entryMimsRowFor('MIMS_0534')
+         || rapidFindMims(r => rapidNorm(r.descrptn).includes('salmonella testing'));
+  if(!m){ alert('Salmonella Testing row not found in MIMS.'); return; }
+  const prod = (document.getElementById('entrySalmProduct')?.value || '').trim();
+  const kdIso = (document.getElementById('entrySalmKillDate')?.value || '').trim() || rapidToday();
+  const now = new Date();
+  const salmProd = (state && Array.isArray(state.products))
+    ? state.products.find(p => p.customer === 'Other' && (p.name||'').trim().toLowerCase() === 'salmonella' && !p.delisted)
+    : null;
+  const salmAlreadyTicked = salmProd ? isDone(salmProd.id, 'weekly') : true;
+  const newNums = [];
+  for(let i = 0; i < 5; i++){
+    const num = entryNextNum();
+    const rec = {
+      num,
+      desc: m.descrptn || 'Salmonella Testing',
+      barcode: m.barcode,
+      mimsBarcode: m.barcode,
+      mimsSuite: m.suite || '2SL002',
+      mimsShift: m.shift || 'Weekly',
+      cat: 'Category 2',
+      time: now.toISOString(),
+      source: 'salmonella-widget',
+      tmpl: null,
+      mimsRow: null,
+      kdate: kdIso + 'T00:00:00',
+      pdate: kdIso + 'T00:00:00',
+      useByOverride: 8,
+      manualCellOverrides: Object.assign({ EOL: 'Y' }, prod ? { COMMS: prod } : {})
+    };
+    if(i === 0 && salmProd && !salmAlreadyTicked){
+      const k = tickKey(salmProd.id, 'weekly');
+      const period = weekKey();
+      const prev = state.ticks[k] == null ? null : state.ticks[k];
+      const prevDate = (state.tickDates && state.tickDates[k]) || null;
+      rec.autoTicks = [{ k, period, owner: true, prev, prevDate, name: salmProd.name }];
+    }
+    entryRecords.push(rec);
+    newNums.push(num);
+  }
+  let tickedLabel = '';
+  if(salmProd && !salmAlreadyTicked){
+    toggleDone(salmProd.id, 'weekly');
+    tickedLabel = ' · ticked Salmonella';
+    try{ render(); }catch(_e){}
+  }
+  entrySalmonellaTestingClose();
+  entrySaveLocal();
+  renderEntryAll();
+  try{ entryFlashToast(`Added 5 Salmonella Testing (#${newNums[0]}–#${newNums[4]})${tickedLabel}`); }catch(_e){}
+}
+document.getElementById('entrySalmCancel')?.addEventListener('click', entrySalmonellaTestingClose);
+document.getElementById('entrySalmAdd')?.addEventListener('click', entrySalmonellaTestingCommit);
+document.getElementById('entrySalmProduct')?.addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){ e.preventDefault(); document.getElementById('entrySalmKillDate')?.focus(); }
+});
+document.getElementById('entrySalmKillDate')?.addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){ e.preventDefault(); entrySalmonellaTestingCommit(); }
+});
 
 
 // ============================================================
@@ -12519,13 +12746,7 @@ async function traceHandleFiles(fileList){
 }
 
 function traceSetMode(mode){
-  if(mode === 'traced' && !traceData.lbi.length){
-    traceLastMsg = 'Upload LBI & Kill Data files below first to switch to Traced Excel.';
-    traceRenderUI();
-    const card = document.getElementById('traceCard');
-    if(card) card.scrollIntoView({ behavior:'smooth', block:'nearest' });
-    return;
-  }
+  if(mode === 'traced' && !traceData.lbi.length) return;
   entryTraceMode = mode === 'traced' ? 'traced' : 'time';
   traceLastMsg = '';
   traceSaveState();
@@ -12554,7 +12775,6 @@ function traceRenderUI(){
   const revBtn = document.getElementById('traceBtnReview');
   const revWrap = document.getElementById('traceReviewWrap');
   const msgEl = document.getElementById('traceMsg');
-  const dropSub = document.getElementById('traceDropSub');
 
   if(msgEl){
     msgEl.textContent = traceLastMsg || '';
@@ -12564,7 +12784,6 @@ function traceRenderUI(){
   if(!hasLbi && !hasKill){
     if(bar) bar.classList.add('hidden');
     if(revWrap) revWrap.classList.add('hidden');
-    if(dropSub) dropSub.textContent = 'Auto-traces Caeca (−10m) & Necks (L1 −2h47m · L2 −2h40m) · .xlsx / .xls / .csv';
     return;
   }
 
@@ -12579,34 +12798,34 @@ function traceRenderUI(){
     return { r, res };
   });
 
+  const shortUk = iso => {
+    const full = entryFmtDateUK(iso);
+    return full ? full.slice(0, 5) : '';
+  };
   const badges = [];
   if(hasLbi){
-    const dLabel = traceData.lbiDates.length ? ' · ' + traceData.lbiDates.map(entryFmtDateUK).join(', ') : '';
-    badges.push(`<span class="trace-badge ok">LBI ✓ ${traceData.lbi.length} loads${esc(dLabel)}</span>`);
+    const dLabel = traceData.lbiDates.length ? ' · ' + traceData.lbiDates.map(shortUk).join(',') : '';
+    badges.push(`<span class="trace-badge ok">LBI ✓ ${traceData.lbi.length}${esc(dLabel)}</span>`);
   } else {
     badges.push(`<span class="trace-badge warn">LBI missing</span>`);
   }
   if(hasKill){
-    badges.push(`<span class="trace-badge ok">Kill Data ✓ ${traceData.killCount}</span>`);
+    badges.push(`<span class="trace-badge ok">Kill ✓ ${traceData.killCount}</span>`);
   } else {
-    badges.push(`<span class="trace-badge warn">Kill Data missing (Age / Thin-Depop)</span>`);
+    badges.push(`<span class="trace-badge warn">Kill missing</span>`);
   }
   if(hasLbi && cnRecs.length){
     const matched = exactN + adjN;
     const cls = missN > 0 ? 'err' : (adjN > 0 ? 'warn' : 'ok');
-    const detail = adjN > 0 ? ` · ${adjN} auto-adj` : '';
-    badges.push(`<span class="trace-badge ${cls}">${matched}/${cnRecs.length} traced${detail}</span>`);
+    const detail = adjN > 0 ? ` · ${adjN} adj` : '';
+    badges.push(`<span class="trace-badge ${cls}">${matched}/${cnRecs.length}${detail}</span>`);
   }
   if(badgesEl) badgesEl.innerHTML = badges.join('');
-
-  if(dropSub){
-    dropSub.textContent = 'Drop new files anytime to replace · switch Time / Traced at top of Records';
-  }
 
   if(revBtn){
     const showRev = hasLbi && cnRecs.length > 0;
     revBtn.classList.toggle('hidden', !showRev);
-    revBtn.textContent = traceReviewOpen ? 'Hide Review' : `Review / Adjust (${cnRecs.length})`;
+    revBtn.textContent = traceReviewOpen ? 'Hide Review' : `Review (${cnRecs.length})`;
   }
 
   if(revWrap){
@@ -12644,13 +12863,13 @@ function traceRenderUI(){
             ${pillHtml}
           </div>
           <div class="trace-review-farm">
-            <span style="font-size:11.5px;">${farmLine}</span>
+            <span class="trace-review-farm-text" title="${farmLine}">${farmLine}</span>
             <div class="trace-review-ctrl">
               <button type="button" class="trace-adj-btn" data-tact="prev" title="Previous load">◀</button>
               <button type="button" class="trace-adj-btn" data-tact="m1" title="Adjust −1 min">−1m</button>
               <button type="button" class="trace-adj-btn" data-tact="p1" title="Adjust +1 min">+1m</button>
               <button type="button" class="trace-adj-btn" data-tact="next" title="Next load">▶</button>
-              ${hasAdj ? '<button type="button" class="trace-adj-btn" data-tact="reset" title="Reset adjustment">↺</button>' : ''}
+              <button type="button" class="trace-adj-btn${hasAdj?'':' is-ghost'}" data-tact="reset" title="Reset adjustment">↺</button>
             </div>
           </div>
         </div>`;
@@ -13380,6 +13599,12 @@ main.addEventListener('click',e=>{
     if(openSet.has(name)) openSet.delete(name); else openSet.add(name);
     render(); return;
   }
+  const thead=e.target.closest('[data-testtoggle]');
+  if(thead){
+    const key=thead.getAttribute('data-testtoggle');
+    if(testClosedSet.has(key)) testClosedSet.delete(key); else testClosedSet.add(key);
+    render(); return;
+  }
   if(editing) return;
   // second checkbox: results received (only present once sent is ticked)
   const recBox=e.target.closest('[data-receivedid]');
@@ -13430,15 +13655,6 @@ function moveProduct(pid, dir){
   save(); render();
 }
 
-document.getElementById('expandAll').addEventListener('click',()=>{
-  state.customers.forEach(c=>{
-    const has=state.products.some(p=>p.customer===c.name);
-    if(has||c.other||editing) openSet.add(c.name);
-  });
-  render();
-});
-document.getElementById('collapseAll').addEventListener('click',()=>{ openSet.clear(); render(); });
-
 // main tabs
 // V50: app opens on Entry → Rapid.
 setTimeout(()=>{ try{ if(currentTab==='entry'){ entrySwitchSubTab('rapid'); rapidSyncBodyClass(); } }catch(_e){} }, 0);
@@ -13446,6 +13662,7 @@ document.querySelectorAll('.mtab').forEach(t=>t.addEventListener('click',()=>{
   document.querySelectorAll('.mtab').forEach(x=>x.classList.remove('active'));
   t.classList.add('active');
   const prevTab=currentTab;
+  if(prevTab==='task' && typeof taskSaveNow==='function') taskSaveNow();
   currentTab=t.getAttribute('data-tab');
   if(prevTab==='entry' && currentTab!=='entry' && typeof entryStopCam==='function') entryStopCam();
   if(prevTab==='entry' && currentTab!=='entry' && typeof rapidScan!=='undefined' && rapidScan){ try{ rapidScanFinish(); }catch(_e){} }
@@ -13455,18 +13672,43 @@ document.querySelectorAll('.mtab').forEach(t=>t.addEventListener('click',()=>{
   if(prevTab!=='entry' && currentTab==='entry' && typeof entrySwitchSubTab==='function') entrySwitchSubTab('rapid');
   try{ rapidSyncBodyClass(); }catch(_e){}
 }));
-// V74: Routine sub-tabs (Routine | Nutritional | Shelf-Life)
+// V74/V76: Routine sub-tabs (Routine | Nutritional | Shelf-Life | Special).
+// Tapping an already-active sub-tab toggles Expand all / Collapse all for it.
 document.getElementById('routineSubbar').addEventListener('click', e=>{
   const b = e.target.closest('[data-rsub]'); if(!b) return;
   const next = b.getAttribute('data-rsub');
-  if(!next || next === routineSubTab) return;
+  if(!next) return;
+  if(next === routineSubTab){
+    if(next === 'routine'){
+      if(openSet.size > 0){
+        openSet.clear();
+      } else {
+        state.customers.forEach(c=>{
+          const has=state.products.some(p=>p.customer===c.name);
+          if(has||c.other||editing) openSet.add(c.name);
+        });
+      }
+      render();
+    } else if(next === 'nutri' || next === 'shelf'){
+      const list = schedList(next).filter(x => x.month === viewMonth);
+      const keys = [...new Set(list.map(x => next + ':' + (schedName(x).customer || 'Other')))];
+      const anyOpen = keys.some(k => !testClosedSet.has(k));
+      if(anyOpen) keys.forEach(k => testClosedSet.add(k));
+      else keys.forEach(k => testClosedSet.delete(k));
+      render();
+    }
+    return;
+  }
   routineSubTab = next;
   editing=false; sorting=false; packMode=false; packSel.clear();
   render();
 });
-// remaining toggles
-document.getElementById('remainingToggle').addEventListener('click',()=>{ remainingOnly=!remainingOnly; render(); });
-document.getElementById('testRemainingToggle').addEventListener('click',()=>{ testRemainingOnly=!testRemainingOnly; render(); });
+// V76: Header Remaining-only icon toggle (left of Menu button)
+document.getElementById('hdrRemainingBtn').addEventListener('click',()=>{
+  if(routineSubTab === 'nutri' || routineSubTab === 'shelf') testRemainingOnly = !testRemainingOnly;
+  else remainingOnly = !remainingOnly;
+  render();
+});
 // month nav
 document.getElementById('monthPrev').addEventListener('click',()=>{ viewMonth=(viewMonth+11)%12; render(); });
 document.getElementById('monthNext').addEventListener('click',()=>{ viewMonth=(viewMonth+1)%12; render(); });
