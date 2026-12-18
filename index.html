@@ -681,7 +681,16 @@
   .rcal-g button .mo { display:block; font-size:9px; line-height:1; color:var(--ink-dim); font-weight:700; }
   .rapid-ub { color:#ff6b6b; font-weight:800; }
   .rapid-kd { color:var(--done); font-weight:800; }
-  .rapid-sc-status { margin-top:8px; color:var(--done) !important; font-weight:700; font-size:14px; }
+  .rapid-sc-status { margin-top:8px; color:var(--done) !important; font-weight:700; font-size:13.5px;
+    min-height:22px; line-height:22px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rapid-rem-done { visibility:hidden; pointer-events:none; }
+  .rapid-sc-btn.rapid-sc-added { border-color:rgba(62,201,138,.45); background:rgba(62,201,138,.08); }
+  @keyframes rapidScPulse {
+    0%   { background:rgba(62,201,138,.42); border-color:var(--done); box-shadow:0 0 16px rgba(62,201,138,.75); transform:scale(.97); }
+    45%  { background:rgba(62,201,138,.28); border-color:var(--done); box-shadow:0 0 12px rgba(62,201,138,.5);  transform:scale(1); }
+    100% { box-shadow:none; }
+  }
+  .rapid-sc-flash { animation:rapidScPulse .42s ease-out; }
   .rapid-sc-btn { position:relative; }
   .rapid-sc-plus { position:absolute; top:6px; right:8px; background:var(--done); color:#0b1a12; font-size:12px;
     font-weight:800; line-height:1; padding:4px 7px; border-radius:999px; }
@@ -986,7 +995,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v72</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v73</span></h1>
       <div class="period-note" id="periodNote"></div>
     </div>
     <div class="hdr-right">
@@ -1653,6 +1662,7 @@
       <div class="entry-hint" id="rapidOvHint" style="margin-bottom:8px;"></div>
       <div id="rapidOvBody"></div>
       <div class="sheet-actions" style="margin-top:10px;">
+        <button type="button" class="btn ghost hidden" id="rapidOvUndo" title="Undo last" style="flex:0 0 56px; font-size:20px;">↶</button>
         <button class="btn ghost" id="rapidOvCancel">Cancel</button>
         <button class="btn ghost" id="rapidOvBack">Back</button>
       </div>
@@ -6695,9 +6705,15 @@ function rapidAddRecs(specs, label){
 
 /* ---------- generic overlay ---------- */
 let rapidOvBackFn = null;
+let rapidOvUndoFn = null;
 // V53: every "#123" (or "#12–#15") in a prompt is shown in glowing green.
 function entryHiNums(text){
   return esc(String(text == null ? '' : text)).replace(/#\d+(?:\s*[–-]\s*#?\d+)?/g, m => `<span class="num-hi">${m}</span>`);
+}
+function rapidOvSetUndo(fn){
+  rapidOvUndoFn = fn || null;
+  const b = document.getElementById('rapidOvUndo');
+  if(b) b.classList.toggle('hidden', !rapidOvUndoFn);
 }
 function rapidOvShow(title, hint, html, backFn){
   document.getElementById('rapidOvCancel').textContent = 'Cancel';
@@ -6705,6 +6721,7 @@ function rapidOvShow(title, hint, html, backFn){
   document.getElementById('rapidOvHint').textContent = hint || '';
   document.getElementById('rapidOvBody').innerHTML = html;
   rapidOvBackFn = backFn || null;
+  rapidOvSetUndo(null);
   document.getElementById('rapidOvBack').style.display = backFn ? '' : 'none';
   document.getElementById('rapidOverlay').classList.remove('hidden');
 }
@@ -6712,8 +6729,10 @@ function rapidOvClose(){
   try{ document.activeElement && document.activeElement.blur(); }catch(_e){}
   document.getElementById('rapidOverlay').classList.add('hidden');
   rapidOvBackFn = null;
+  rapidOvSetUndo(null);
 }
 let rapidOvOnCancel = null;   // V50: optional hook (joint kill-date step)
+document.getElementById('rapidOvUndo').addEventListener('click', ()=>{ if(rapidOvUndoFn) rapidOvUndoFn(); });
 document.getElementById('rapidOvCancel').addEventListener('click', ()=>{
   rapidOvClose();
   rapidScanCancelPending();
@@ -7321,7 +7340,7 @@ async function rapidCamClose(){
 async function rapidScanStart(mode){
   if(typeof Html5Qrcode === 'undefined'){ alert('Scanner library failed to load — check your connection.'); return; }
   rapidScan = { mode, altMode:false, batches:[], pendCode:null, pendCount:0, handling:false };
-  rapidScCounts = {}; rapidScLast = ''; rapidRemList = null;   // V53: +N counts are per scan session
+  rapidScCounts = {}; rapidScUndoStack = []; rapidScFlashKey = null; rapidScLast = ''; rapidRemList = null;   // V53/V73: +N counts & undo are per scan session
   document.getElementById('rapidGrid').classList.add('hidden');
   document.getElementById('rapidUndoBtn').classList.add('hidden');
   document.getElementById('rapidScanCard').classList.remove('hidden');
@@ -7813,19 +7832,24 @@ function rapidScBtn(key){
   const nx = Object.keys(rows).length ? rapidNextShift(rows).next : '—';
   const style = it.color === 'coop' ? '' : (it.color ? `style="color:${it.color}"` : '');
   const cls = it.color === 'coop' ? 'rapid-coop' : '';
-  return `<button type="button" class="entry-picker-btn rapid-sc-btn" data-sc="${key}">${rapidScPlus([key])}<span class="${cls}" ${style}>${esc(it.label)}</span><span class="sub">next: ${esc(nx)}</span></button>`;
+  const addedCls = (rapidScCounts[key] || 0) > 0 ? ' rapid-sc-added' : '';
+  const flashCls = rapidScFlashKey === key ? ' rapid-sc-flash' : '';
+  return `<button type="button" class="entry-picker-btn rapid-sc-btn${addedCls}${flashCls}" data-sc="${key}">${rapidScPlus([key])}<span class="${cls}" ${style}>${esc(it.label)}</span><span class="sub">next: ${esc(nx)}</span></button>`;
 }
-// V66: partitioned 7D | 9D shortcut tile (like 2S-G 3 | 4) for 9 Piece & Dark Meat.
+// V66/V73: partitioned 7D | 9D shortcut tile (like 2S-G 3 | 4) for 9 Piece & Dark Meat.
 function rapidScSplitBtn(key, bdr, bg){
   const it = RAPID_SC[key];
   const rows = rapidShortcutRows(it);
   const nx = Object.keys(rows).length ? rapidNextShift(rows).next : '—';
-  return `<div class="entry-picker-btn rapid-sc-btn rapid-sc-split" style="--sc-col:${it.color};--sc-bdr:${bdr};--sc-bg:${bg};">` +
+  const addedCls = (rapidScCounts[key] || 0) > 0 ? ' rapid-sc-added' : '';
+  const f7 = rapidScFlashKey === (key + ':7') ? ' rapid-sc-flash' : '';
+  const f9 = rapidScFlashKey === (key + ':9') ? ' rapid-sc-flash' : '';
+  return `<div class="entry-picker-btn rapid-sc-btn rapid-sc-split${addedCls}" style="--sc-col:${it.color};--sc-bdr:${bdr};--sc-bg:${bg};">` +
     `${rapidScPlus([key])}` +
     `<div class="rapid-sc-split-head"><span style="color:${it.color}">${esc(it.label)}</span><span class="sub">next: ${esc(nx)}</span></div>` +
     `<div class="rapid-sc-split-row">` +
-      `<button type="button" data-sc-ub="${key}" data-ub="7">7D</button>` +
-      `<button type="button" data-sc-ub="${key}" data-ub="9">9D</button>` +
+      `<button type="button" class="${f7.trim()}" data-sc-ub="${key}" data-ub="7">7D</button>` +
+      `<button type="button" class="${f9.trim()}" data-sc-ub="${key}" data-ub="9">9D</button>` +
     `</div>` +
   `</div>`;
 }
@@ -7833,18 +7857,54 @@ let rapidScLast = '';
 // V53: +N on each shortcut button = how many you've added with it (this scan
 // session, or this time the Shortcuts panel was opened). Groups show their total.
 let rapidScCounts = {};
-function rapidScCount(key, n){ rapidScCounts[key] = (rapidScCounts[key] || 0) + (n || 1); }
+let rapidScUndoStack = [];   // V73: { nums:[...], countKey, label }
+let rapidScFlashKey = null;  // V73: brief light-up animation key after tapping a shortcut
+let rapidScFlashTimer = null;
+function rapidScTriggerFlash(k){
+  rapidScFlashKey = k;
+  clearTimeout(rapidScFlashTimer);
+  rapidScFlashTimer = setTimeout(()=>{ rapidScFlashKey = null; }, 450);
+  if(navigator.vibrate) navigator.vibrate(25);
+}
+function rapidScCount(key, n){ rapidScCounts[key] = Math.max(0, (rapidScCounts[key] || 0) + (n || 1)); }
 function rapidScPlus(keys){
   const n = keys.reduce((a,k) => a + (rapidScCounts[k] || 0), 0);
   return n ? `<span class="rapid-sc-plus">+${n}</span>` : '';
 }
+function rapidScUndo(redraw){
+  const last = rapidScUndoStack.pop();
+  if(!last){
+    rapidScLast = 'Nothing to undo';
+    const st = document.getElementById('rapidScStatus');
+    if(st) st.textContent = rapidScLast;
+    return;
+  }
+  const delSet = new Set(last.nums);
+  rapidDeleteNums(last.nums);
+  if(rapidScan && Array.isArray(rapidScan.batches)){
+    rapidScan.batches = rapidScan.batches
+      .map(b => b.filter(n => !delSet.has(n)))
+      .filter(b => b.length);
+    rapidScanUpdateHead(); rapidScanRenderList();
+  }
+  if(last.countKey) rapidScCount(last.countKey, -last.nums.length);
+  rapidScFlashKey = null;
+  if(navigator.vibrate) navigator.vibrate(20);
+  const tag = last.nums.length > 1 ? `#${last.nums[0]}–#${last.nums[last.nums.length-1]}` : `#${last.nums[0]}`;
+  rapidScLast = `↶ Removed ${tag}${last.label ? ' · ' + last.label : ''}`;
+  redraw();
+}
 function rapidShortcuts(){
-  // Fresh open outside a scan session → start the +N counts again.
-  if(!rapidScan && document.getElementById('rapidOverlay').classList.contains('hidden')){ rapidScCounts = {}; rapidScLast = ''; rapidRemList = null; }
+  // Fresh open outside a scan session → start the +N counts & undo stack again.
+  if(!rapidScan && document.getElementById('rapidOverlay').classList.contains('hidden')){
+    rapidScCounts = {}; rapidScUndoStack = []; rapidScFlashKey = null; rapidScLast = ''; rapidRemList = null;
+  } else {
+    rapidRemList = null;   // exiting Remaining → next open rebuilds compacted list
+  }
   const md = rapidEffectiveMode();
   const ed = md ? null : rapidEightAmDates();
   const nextN = entryOverrideNum || entryNextNumber();
-  // V53/V66/V71: one list, grouped — KFC (9 Piece & Dark Meat split 7D/9D) · M&S BB + Piri + BBQ · Aldi + Co-op · wizards.
+  // V53/V66/V71/V73: one list, grouped — KFC (9 Piece & Dark Meat split 7D/9D) · M&S BB + Piri + BBQ · Aldi + Co-op · wizards.
   const grid = (cols, html) => `<div class="entry-picker-grid rapid-sc-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));">${html}</div>`;
   rapidOvShow(
     (md ? `Shortcuts · ${md.title}` : 'Shortcuts') + ` · Next #${nextN}`,
@@ -7853,7 +7913,7 @@ function rapidShortcuts(){
     grid(3,
       rapidScSplitBtn('nine', 'rgba(90,180,255,.55)', 'rgba(90,180,255,.15)') +
       rapidScSplitBtn('dark', 'rgba(76,211,143,.55)', 'rgba(76,211,143,.15)') +
-      '<button type="button" class="entry-picker-btn rapid-sc-btn" data-scg="wings">' + rapidScPlus(['wings']) + '<span style="color:#f2c94c">Hot Wings</span><span class="sub">count → dates</span></button>') +
+      '<button type="button" class="entry-picker-btn rapid-sc-btn' + ((rapidScCounts.wings||0) > 0 ? ' rapid-sc-added' : '') + '" data-scg="wings">' + rapidScPlus(['wings']) + '<span style="color:#f2c94c">Hot Wings</span><span class="sub">count → dates</span></button>') +
     grid(2, rapidScBtn('bb11') + rapidScBtn('bb18') + rapidScBtn('piri11') + rapidScBtn('piri18') + rapidScBtn('bbq11') + rapidScBtn('bbq18')) +
     grid(2, rapidScBtn('aldi600') + rapidScBtn('coop400')) +
     grid(2, '<button type="button" class="entry-picker-btn rapid-sc-btn" data-scx="pmd"><span style="color:#b48cff">PMD Wholebirds</span><span class="sub">wizard</span></button>' +
@@ -7862,33 +7922,43 @@ function rapidShortcuts(){
     '<div class="rapid-round-wrap rapid-rem-wrap"><button type="button" class="rapid-round rapid-round-r" id="rapidRemBtn" title="Remaining">' +
       (rapidScPlus(Object.keys(rapidScCounts).filter(k=>k.startsWith('rem:'))) ) + 'R</button></div>' +
     `<div class="entry-hint rapid-sc-status" id="rapidScStatus">${esc(rapidScLast)}</div>`);
-  document.getElementById('rapidRemBtn').addEventListener('click', ()=> rapidRemaining());
+  document.getElementById('rapidRemBtn').addEventListener('click', ()=> rapidRemaining(false));
   rapidScBind(rapidShortcuts);
+  rapidOvSetUndo(()=> rapidScUndo(rapidShortcuts));
   document.getElementById('rapidOvCancel').textContent = 'OK';
 }
-// V53: Remaining — Co-op & Tesco WEEKLY routine products not ticked yet.
-// Names as on the Routine tab; tap adds one Weekly entry (+N shows on it).
-// Dates: inside a scan session → that session's dates; otherwise Fresh
-// Kills (kill = pack = today).
+// V53/V73: Remaining — Co-op (always on top) & Tesco (below) WEEKLY routine products.
+// Fresh open omits already-ticked items. While tapping inside R, tapped items
+// disappear into empty placeholder slots so surrounding buttons never shift.
 let rapidRemList = null;
-function rapidRemaining(){
-  // V54: only what is still un-ticked — a tapped product drops off the list.
-  rapidRemList = state.products.filter(p => !p.delisted && /^(co-?op|tesco)$/i.test(p.customer||'') && !isDone(p.id, 'weekly'));
+function rapidRemaining(keepSlots){
+  if(!keepSlots || !Array.isArray(rapidRemList)){
+    rapidRemList = state.products.filter(p => !p.delisted && /^(co-?op|tesco)$/i.test(p.customer||'') && !isDone(p.id, 'weekly'));
+  }
   const md = rapidEffectiveMode();
   const d = md ? { k: md.k(), p: md.p() } : { k: rapidToday(), p: rapidToday() };
   const nextN = entryOverrideNum || entryNextNumber();
-  const byCust = {};
-  rapidRemList.forEach(p => { (byCust[p.customer] = byCust[p.customer] || []).push(p); });
-  const body = Object.keys(byCust).length
-    ? Object.keys(byCust).map(c => `<div class="rapid-rem-h ${/co-?op/i.test(c) ? 'rapid-coop' : 'rapid-tesco'}">${esc(c)}</div>` +
+  const coopItems = rapidRemList.filter(p => /co-?op/i.test(p.customer||''));
+  const tescoItems = rapidRemList.filter(p => /tesco/i.test(p.customer||''));
+  const groups = [];
+  if(coopItems.length) groups.push({ label:'Co-op', cls:'rapid-coop', items: coopItems });
+  if(tescoItems.length) groups.push({ label:'Tesco', cls:'rapid-tesco', items: tescoItems });
+  const body = groups.length
+    ? groups.map(g => `<div class="rapid-rem-h ${g.cls}">${esc(g.label)}</div>` +
         `<div class="entry-picker-grid rapid-sc-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));">` +
-        byCust[c].map(p => `<button type="button" class="entry-picker-btn rapid-sc-btn" data-rem="${esc(p.id)}">${rapidScPlus(['rem:'+p.id])}<span class="chip-name ${p.room ? (roomInfo(p.room)?.cls || '') : ''}">${esc(p.name)}</span><span class="sub">${p.barcode ? 'weekly' : 'no barcode'}</span></button>`).join('') +
+        g.items.map(p => {
+          const done = isDone(p.id, 'weekly');
+          return `<button type="button" class="entry-picker-btn rapid-sc-btn${done ? ' rapid-rem-done' : ''}" data-rem="${esc(p.id)}"${done ? ' disabled aria-hidden="true"' : ''}>` +
+            `${rapidScPlus(['rem:'+p.id])}<span class="chip-name ${p.room ? (roomInfo(p.room)?.cls || '') : ''}">${esc(p.name)}</span><span class="sub">${p.barcode ? 'weekly' : 'no barcode'}</span></button>`;
+        }).join('') +
         '</div>').join('')
     : '<div class="entry-hint">All Co-op and Tesco weekly products are ticked.</div>';
   rapidOvShow(`Remaining · weekly · Next #${nextN}`, `Co-op & Tesco not ticked yet · Kill ${rapidFmt(d.k)} · Pack ${rapidFmt(d.p)}`,
-    body + `<div class="entry-hint rapid-sc-status" id="rapidScStatus">${esc(rapidScLast)}</div>`, rapidShortcuts);
+    body + `<div class="entry-hint rapid-sc-status" id="rapidScStatus">${esc(rapidScLast)}</div>`, ()=>{ rapidRemList = null; rapidShortcuts(); });
+  rapidOvSetUndo(()=> rapidScUndo(()=> rapidRemaining(true)));
   document.getElementById('rapidOvCancel').textContent = 'OK';
   document.querySelectorAll('#rapidOvBody [data-rem]').forEach(b => b.addEventListener('click', ()=>{
+    if(b.disabled) return;
     const prod = rapidRemList.find(p => p.id === b.dataset.rem); if(!prod) return;
     if(!prod.barcode){ alert('No barcode on "' + prod.name + '" in Routines.'); return; }
     const rows = entryMims.filter(m => m.barcode === prod.barcode && !rapidNorm(m.descrptn).includes('shelf life'));
@@ -7899,11 +7969,13 @@ function rapidRemaining(){
     if(m){ opts.mimsShift = m.shift; opts.mimsSuite = m.suite; }
     const nums = rapidCommitPick(lk, opts);
     if(nums && nums.length){
+      if(navigator.vibrate) navigator.vibrate(25);
       if(rapidScan) rapidScanTake(nums); else rapidRememberBatch(nums, `${prod.customer} ${prod.name} · Weekly`);
       rapidScCount('rem:' + prod.id, nums.length);
+      rapidScUndoStack.push({ nums: nums.slice(), countKey: 'rem:' + prod.id, label: `${prod.customer} ${prod.name}` });
       rapidScLast = `✓ #${nums[0]} ${prod.customer} ${prod.name} · Weekly added`;
     }
-    rapidRemaining();
+    rapidRemaining(true);
   }));
 }
 // Old sub-panels now all point at the single list.
@@ -7911,16 +7983,18 @@ function rapidShortcutsBB(){ rapidShortcuts(); }
 function rapidShortcutsPiri(){ rapidShortcuts(); }
 function rapidShortcutsOthers(){ rapidShortcuts(); }
 function rapidScBind(redraw){
-  const addKey = (key, extra)=>{
+  const addKey = (key, extra, flashId)=>{
     // V51/V66: opened from a scan session → active session dates (including F/P toggle).
     // Outside a scan session → rapidEightAmDates() (before 08:00 prev day / today; from 08:00 today / today).
     const md = rapidEffectiveMode();
     if(md){ extra = Object.assign({ kdate: md.k(), pdate: md.p() }, extra || {}); }
     const res = rapidQuickAdd(key, extra);
     if(res){
+      rapidScTriggerFlash(flashId || key);
       if(rapidScan) rapidScanTake(res.nums); else
       rapidRememberBatch(res.nums, `${RAPID_SC[key].label} · ${res.sh}`);
       rapidScCount(key, res.nums.length);
+      rapidScUndoStack.push({ nums: res.nums.slice(), countKey: key, label: `${RAPID_SC[key].label} · ${res.sh}` });
       rapidScLast = `✓ #${res.nums[0]} ${RAPID_SC[key].label} · ${res.sh}${extra && extra.useByOverride ? ' · ' + extra.useByOverride + 'D' : ''} added`;
       // V53: the green line in the panel is the feedback — no pop-up over the buttons
     }
@@ -7931,10 +8005,11 @@ function rapidScBind(redraw){
     const key = b.dataset.scUb;
     const ub = parseInt(b.dataset.ub, 10);
     if(key === 'dark'){
+      if(navigator.vibrate) navigator.vibrate(20);
       rapidHotWings({ key:'dark', useBy: ub });
       return;
     }
-    addKey(key, { useByOverride: ub });
+    addKey(key, { useByOverride: ub }, `${key}:${ub}`);
   }));
   document.querySelectorAll('#rapidOvBody [data-sc]').forEach(b => b.addEventListener('click', ()=>{
     const key = b.dataset.sc;
@@ -7945,10 +8020,10 @@ function rapidScBind(redraw){
     }
     if(key === 'nine'){
       rapidAskChoice(`${RAPID_SC[key].label} · Use By from Kill date`, 'Pick 7D or 9D — the entry is added straight away',
-        [{label:'7D', v:7},{label:'9D', v:9}], c => addKey(key, { useByOverride: c.v }), redraw);
+        [{label:'7D', v:7},{label:'9D', v:9}], c => addKey(key, { useByOverride: c.v }, `${key}:${c.v}`), redraw);
       return;
     }
-    addKey(key);
+    addKey(key, null, key);
   }));
   document.querySelectorAll('#rapidOvBody [data-scg]').forEach(b => b.addEventListener('click', ()=>{
     const g = b.dataset.scg;
@@ -8013,6 +8088,7 @@ function rapidHotWings(o){
           if(rapidScan) rapidScanTake(all); else
           rapidRememberBatch(all, `${L} ×${all.length}`);
           rapidScCount(key, all.length);
+          rapidScUndoStack.push({ nums: all.slice(), countKey: key, label: L });
           rapidScLast = `✓ ${L} #${all.join(', #')} · ${shifts.join(', ')}`;
           if(!rapidScan){ try{ entryFlashToast(rapidScLast); }catch(_e){} }
         }
