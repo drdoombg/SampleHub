@@ -1093,7 +1093,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v80</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v81</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -7440,17 +7440,24 @@ function rapidAmberSkin(){
   askCount();
 }
 
-/* ---------- Necks & Caeca (6 necks + N caeca, previous day) ---------- */
+/* ---------- Necks & Caeca (6 necks + N caeca) ----------
+   V81: on Saturday at/after 10:30 AM, kill date & pack date are same day (today);
+   before 10:30 AM on Saturday (and all other days), previous day. */
+function rapidNeckCaecaDate(){
+  const now = new Date();
+  const isSatAfter1030 = now.getDay() === 6 && (now.getHours() > 10 || (now.getHours() === 10 && now.getMinutes() >= 30));
+  return isSatAfter1030 ? rapidToday() : rapidPrevDay();
+}
 function rapidNeckCaeca(){
   const neck = rapidFindMims(m => rapidNorm(m.descrptn).includes('neck skin surveillance') && (m.suite||'').toUpperCase() === '2SL001');
   const caeca = rapidFindMims(m => rapidNorm(m.descrptn).includes('caeca testing') && (m.suite||'').toUpperCase() === '2SP045');
   if(!neck || !caeca){ alert('Neck / Caeca rows not found in MIMS.'); return; }
+  const d = rapidNeckCaecaDate();
   rapidAskNumber({
-    title: 'Necks & Caeca', hint: `6 Necks are added automatically · dated ${rapidFmt(rapidPrevDay())}. How many Caeca?`,
+    title: 'Necks & Caeca', hint: `6 Necks are added automatically · dated ${rapidFmt(d)}. How many Caeca?`,
     placeholder: 'e.g. 5', allowZero: true,
     onOk: (n)=>{
       rapidOvClose();
-      const d = rapidPrevDay();
       const specs = [];
       for(let i=0;i<6;i++) specs.push({ mims:neck, kdate:d, pdate:d });
       for(let i=0;i<n;i++) specs.push({ mims:caeca, kdate:d, pdate:d });
@@ -12490,8 +12497,9 @@ function traceCandidatesFor(lineNum, recKdateIso){
   const onLine = traceData.lbi.filter(x => x.line === lineKey && x.ks != null && x.kf != null);
   if(!onLine.length) return [];
   if(recKdateIso && traceData.lbiDates && traceData.lbiDates.length > 1){
-    const sameDay = onLine.filter(x => x.loadDateIso === recKdateIso);
-    if(sameDay.length) return sameDay;
+    if(traceData.lbiDates.includes(recKdateIso)){
+      return onLine.filter(x => x.loadDateIso === recKdateIso);
+    }
   }
   return onLine;
 }
@@ -12628,8 +12636,20 @@ function traceBuildSubHtml(r){
 async function traceHandleFiles(fileList){
   const files = Array.from(fileList || []);
   if(!files.length) return;
+  const todayIso = (typeof rapidToday === 'function') ? rapidToday() : new Date().toISOString().slice(0,10);
+  // Start fresh if stored trace data was uploaded on an earlier calendar day (or legacy pre-v81)
+  if(traceData.uploadedDay !== todayIso){
+    traceData = { lbi:[], lbiName:'', lbiDates:[], killMap:{}, killCount:0, killName:'', uploadedDay: todayIso };
+  }
   const notes = [];
   let loadedAny = false;
+  const batchLbi = [];
+  const batchLbiDates = new Set();
+  const batchLbiNames = [];
+  const batchKillMap = {};
+  const batchKillNames = [];
+  let batchKillFound = false;
+
   for(const f of files){
     try{
       const buf = await f.arrayBuffer();
@@ -12658,8 +12678,7 @@ async function traceHandleFiles(fileList){
         const iDate = col('load date'), iFarm = col('farm'), iWelf = col('welfare type');
         const iH1 = col('1st house number'), iH2 = col('2nd house number'), iH3 = col('3rd house number');
         const iLine = col('line no'), iKs = col('kill start'), iKf = col('kill finish'), iStatus = col('status');
-        const parsed = [];
-        const dateSet = new Set();
+        let addedFromFile = 0;
         for(let r = hdrIdx + 1; r < rows.length; r++){
           const row = rows[r];
           if(!row || !row.length) continue;
@@ -12672,8 +12691,8 @@ async function traceHandleFiles(fileList){
           const kf = traceParseTimeMin(row[iKf]);
           if(!loadNo || (line !== 'L1' && line !== 'L2') || ks === null || kf === null) continue;
           const loadDateIso = iDate >= 0 ? traceParseDateIso(row[iDate]) : '';
-          if(loadDateIso) dateSet.add(loadDateIso);
-          parsed.push({
+          if(loadDateIso) batchLbiDates.add(loadDateIso);
+          batchLbi.push({
             loadNo,
             loadDateIso,
             farm: iFarm >= 0 ? String(row[iFarm] || '').trim() : '',
@@ -12681,26 +12700,24 @@ async function traceHandleFiles(fileList){
             h1: iH1 >= 0 ? traceCleanHouse(row[iH1]) : '',
             h2: iH2 >= 0 ? traceCleanHouse(row[iH2]) : '',
             h3: iH3 >= 0 ? traceCleanHouse(row[iH3]) : '',
-            line, ks, kf, _ord: r
+            line, ks, kf, _ord: batchLbi.length + 1
           });
+          addedFromFile++;
         }
-        // Sort chronologically per line (matching Excel Line 1 / Line 2 Hidden)
-        parsed.sort((a,b) => (a.loadDateIso||'').localeCompare(b.loadDateIso||'') || a.ks - b.ks || a._ord - b._ord);
-        traceData.lbi = parsed;
-        traceData.lbiName = f.name;
-        traceData.lbiDates = Array.from(dateSet).sort();
-        loadedAny = true;
+        if(addedFromFile > 0){
+          batchLbiNames.push(f.name);
+          loadedAny = true;
+        }
       } else if(isKill){
         const iAge = col('bird age'), iDep = col('depopulation'), iWelf = col('welfare type');
         const iFarm = col('farm name'), iH1 = col('1st house number'), iH2 = col('2nd house number'), iH3 = col('3rd house number');
-        const map = {};
-        let cnt = 0;
+        let addedFromFile = 0;
         for(let r = hdrIdx + 1; r < rows.length; r++){
           const row = rows[r];
           if(!row || !row.length) continue;
           const loadNo = String(row[iLoad] || '').trim();
           if(!loadNo) continue;
-          map[loadNo] = {
+          batchKillMap[loadNo] = {
             age: iAge >= 0 ? String(row[iAge] ?? '').trim() : '',
             depop: iDep >= 0 ? String(row[iDep] || '').trim() : '',
             welfare: iWelf >= 0 ? String(row[iWelf] || '').trim() : '',
@@ -12709,12 +12726,13 @@ async function traceHandleFiles(fileList){
             h2: iH2 >= 0 ? traceCleanHouse(row[iH2]) : '',
             h3: iH3 >= 0 ? traceCleanHouse(row[iH3]) : ''
           };
-          cnt++;
+          addedFromFile++;
         }
-        traceData.killMap = map;
-        traceData.killCount = cnt;
-        traceData.killName = f.name;
-        loadedAny = true;
+        if(addedFromFile > 0){
+          batchKillFound = true;
+          batchKillNames.push(f.name);
+          loadedAny = true;
+        }
       } else {
         notes.push(`${f.name}: unrecognised format (expected LBI or Kill Data export)`);
       }
@@ -12722,8 +12740,37 @@ async function traceHandleFiles(fileList){
       notes.push(`${f.name}: could not read (${err.message || err})`);
     }
   }
-  if(loadedAny && traceData.lbi.length > 0){
-    entryTraceMode = 'traced';
+
+  // Merge LBI across multi-file / multi-date drops (e.g. Fri + Sat dropped as 4 files,
+  // 2 combined multi-date files, or 2 separate uploads on the same day).
+  // Re-uploading the same date refreshes that date while preserving other dates loaded today.
+  if(batchLbi.length > 0){
+    const keptExisting = (traceData.lbi || []).filter(x => x.loadDateIso && !batchLbiDates.has(x.loadDateIso));
+    const combined = keptExisting.concat(batchLbi);
+    const dedup = new Map();
+    combined.forEach(x => {
+      const k = `${x.loadDateIso || ''}|${x.line}|${x.loadNo}`;
+      dedup.set(k, x);
+    });
+    const mergedLbi = Array.from(dedup.values());
+    mergedLbi.sort((a,b) => (a.loadDateIso||'').localeCompare(b.loadDateIso||'') || a.ks - b.ks || (a._ord||0) - (b._ord||0));
+    const dateSet = new Set();
+    mergedLbi.forEach(x => { if(x.loadDateIso) dateSet.add(x.loadDateIso); });
+    traceData.lbi = mergedLbi;
+    traceData.lbiDates = Array.from(dateSet).sort();
+    traceData.lbiName = batchLbiNames.join(', ');
+  }
+
+  if(batchKillFound){
+    const mergedKill = Object.assign({}, traceData.killMap || {}, batchKillMap);
+    traceData.killMap = mergedKill;
+    traceData.killCount = Object.keys(mergedKill).length;
+    traceData.killName = batchKillNames.join(', ');
+  }
+
+  if(loadedAny){
+    traceData.uploadedDay = todayIso;
+    if(traceData.lbi.length > 0) entryTraceMode = 'traced';
   }
   traceLastMsg = notes.join(' · ');
   traceSaveState();
@@ -12789,7 +12836,7 @@ function traceRenderUI(){
   };
   const badges = [];
   if(hasLbi){
-    const dLabel = traceData.lbiDates.length ? ' · ' + traceData.lbiDates.map(shortUk).join(',') : '';
+    const dLabel = traceData.lbiDates.length ? ' · ' + traceData.lbiDates.map(shortUk).join(', ') : '';
     badges.push(`<span class="trace-badge ok">LBI ✓ ${traceData.lbi.length}${esc(dLabel)}</span>`);
   } else {
     badges.push(`<span class="trace-badge warn">LBI missing</span>`);
@@ -12817,6 +12864,7 @@ function traceRenderUI(){
     if(!traceReviewOpen || !hasLbi || !cnRecs.length){
       revWrap.classList.add('hidden');
     } else {
+      const multiDate = traceData.lbiDates && traceData.lbiDates.length > 1;
       revWrap.classList.remove('hidden');
       revWrap.innerHTML = resolved.map(({ r, res }) => {
         const tag = res.kind === 'neck' ? 'Neck' : 'Caeca';
@@ -12834,6 +12882,10 @@ function traceRenderUI(){
           const s = res.nudgeMin ? ((res.nudgeMin > 0 ? '+' : '') + res.nudgeMin + 'm') : 'Picked';
           pillHtml = `<span class="trace-badge warn">Manual ${s}</span>`;
         }
+        const dateTag = multiDate ? (() => {
+          const iso = (L && L.loadDateIso) || traceParseDateIso(r.kdate || r.time);
+          return iso ? ` · ${shortUk(iso)}` : '';
+        })() : '';
         const farmLine = L
           ? `${esc((K && K.farmName) || L.farm || '?')} · ${esc(traceFormatShed((K&&K.h1)||L.h1,(K&&K.h2)||L.h2,(K&&K.h3)||L.h3) || '—')} · Age ${esc((K&&K.age)||'—')} · ${esc(traceDepopLabel(K)||'—')} · ${esc(L.loadNo.slice(-8))} (${traceFmtMin(L.ks)}–${traceFmtMin(L.kf)})`
           : (res.nearest ? `Nearest: ${esc(res.nearest.farm)} (${traceFmtMin(res.nearest.ks)}–${traceFmtMin(res.nearest.kf)})` : 'Check Line & Time');
@@ -12842,7 +12894,7 @@ function traceRenderUI(){
           <div class="trace-review-top">
             <div class="trace-review-meta">
               <strong class="mono">#${r.num}</strong>
-              <span>${tag} · L${esc(res.line||'?')}</span>
+              <span>${tag} · L${esc(res.line||'?')}${esc(dateTag)}</span>
               <span class="mono" style="color:var(--ink-dim);">${esc(res.recTimeStr)} → kill ${traceFmtMin(res.targetMin)}</span>
             </div>
             ${pillHtml}
