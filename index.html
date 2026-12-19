@@ -1093,7 +1093,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v82</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v83</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -12558,12 +12558,11 @@ function traceRecordKind(r){
 function traceDepopLabel(kdRow){
   if(!kdRow) return '';
   const d = String(kdRow.depop || '').trim();
-  if(d) return d.toLowerCase() === 'thin' ? 'Thin' : 'Depop';
-  if(kdRow.age !== '' && kdRow.age !== null && kdRow.age !== undefined){
-    const n = Number(kdRow.age);
-    if(!Number.isNaN(n)) return n > 38 ? 'DEPOP' : 'THIN';
-  }
-  return '';
+  if(!d) return '';
+  const dl = d.toLowerCase();
+  if(dl.includes('thin')) return 'Thin';
+  if(dl.includes('clear') || dl.includes('depop')) return 'Depop';
+  return 'Depop';
 }
 
 function traceCandidatesFor(lineNum, recKdateIso){
@@ -12728,7 +12727,7 @@ async function traceHandleFiles(fileList){
   for(const f of files){
     try{
       const buf = await f.arrayBuffer();
-      const wb = XLSX.read(buf, { type:'array', raw:true });
+      const wb = XLSX.read(new Uint8Array(buf), { type:'array', raw:true });
       // V82: Auto-detect updated FarmList workbooks (e.g. FarmList_2S.xlsm/.xlsx/.csv)
       const farmSheetName = wb.SheetNames.find(n => traceNormHeader(n) === 'farmlookup') || wb.SheetNames[0];
       const farmRows = XLSX.utils.sheet_to_json(wb.Sheets[farmSheetName], { header:1, raw:true, defval:'' });
@@ -12743,25 +12742,23 @@ async function traceHandleFiles(fileList){
         continue;
       }
 
-      const sheetName = wb.SheetNames[0];
-      const rows = (sheetName === farmSheetName) ? farmRows : XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header:1, raw:true, defval:'' });
-      if(!rows.length){ notes.push(`${f.name}: empty file`); continue; }
-
-      // Find header row within first 5 rows
-      let hdrIdx = 0;
-      for(let i = 0; i < Math.min(5, rows.length); i++){
-        const norm = rows[i].map(traceNormHeader);
-        if(norm.includes('load number')){ hdrIdx = i; break; }
+      // Find the first sheet that contains a "Load Number" header
+      let rows = [];
+      let hdrIdx = -1;
+      for(const sn of wb.SheetNames){
+        const candRows = (sn === farmSheetName) ? farmRows : XLSX.utils.sheet_to_json(wb.Sheets[sn], { header:1, raw:true, defval:'' });
+        for(let i = 0; i < Math.min(5, candRows.length); i++){
+          const norm = candRows[i].map(traceNormHeader);
+          if(norm.includes('load number')){ rows = candRows; hdrIdx = i; break; }
+        }
+        if(hdrIdx >= 0) break;
       }
+      if(!rows.length){ notes.push(`${f.name}: no "Load Number" column found`); continue; }
       const hdr = rows[hdrIdx].map(traceNormHeader);
       const col = name => hdr.indexOf(name);
       const iLoad = col('load number');
-      if(iLoad < 0){
-        notes.push(`${f.name}: no "Load Number" column found`);
-        continue;
-      }
       const isLbi  = col('line no') >= 0 && col('status') >= 0;
-      const isKill = col('bird age') >= 0 || col('depopulation') >= 0 || col('farm name') >= 0;
+      const isKill = col('bird age') >= 0 || col('depopulation') >= 0 || hdr.some(h => h.includes('depop')) || col('farm name') >= 0;
 
       if(isLbi){
         const iDate = col('load date'), iFarm = col('farm'), iWelf = col('welfare type');
@@ -12798,22 +12795,49 @@ async function traceHandleFiles(fileList){
           loadedAny = true;
         }
       } else if(isKill){
-        const iAge = col('bird age'), iDep = col('depopulation'), iWelf = col('welfare type');
+        const iAge = col('bird age') >= 0 ? col('bird age') : col('1st house bird age');
+        const iWelf = col('welfare type');
         const iFarm = col('farm name'), iH1 = col('1st house number'), iH2 = col('2nd house number'), iH3 = col('3rd house number');
-        let addedFromFile = 0;
+        // V83: Resilient Depopulation column finder — exact header, header variant, or Thin/Clear value scan
+        let iDep = col('depopulation');
+        if(iDep < 0) iDep = hdr.findIndex(h => h.includes('depop'));
+        if(iDep < 0) iDep = hdr.findIndex(h => h.includes('thin') || h.includes('clear'));
+        if(iDep < 0){
+          const maxCols = Math.max(hdr.length, ...rows.slice(hdrIdx + 1, hdrIdx + 31).map(r => r ? r.length : 0));
+          for(let c = 0; c < maxCols; c++){
+            let hits = 0, other = 0;
+            for(let r = hdrIdx + 1; r < Math.min(rows.length, hdrIdx + 51); r++){
+              const v = String((rows[r] && rows[r][c]) || '').trim().toLowerCase();
+              if(!v) continue;
+              if(v === 'thin' || v === 'clear' || v === 'depop' || v === 'depopulation' || v.includes('thin') || v === 'final clear') hits++;
+              else other++;
+            }
+            if(hits >= 1 && other === 0){ iDep = c; break; }
+          }
+        }
+        let addedFromFile = 0, depopFound = 0;
         for(let r = hdrIdx + 1; r < rows.length; r++){
           const row = rows[r];
           if(!row || !row.length) continue;
           const loadNo = String(row[iLoad] || '').trim();
           if(!loadNo) continue;
+          const prev = batchKillMap[loadNo] || {};
+          const depVal = iDep >= 0 ? String(row[iDep] || '').trim() : '';
+          if(depVal) depopFound++;
+          const ageVal = iAge >= 0 ? String(row[iAge] ?? '').trim() : '';
+          const welfVal = iWelf >= 0 ? String(row[iWelf] || '').trim() : '';
+          const farmVal = iFarm >= 0 ? String(row[iFarm] || '').trim() : '';
+          const h1Val = iH1 >= 0 ? traceCleanHouse(row[iH1]) : '';
+          const h2Val = iH2 >= 0 ? traceCleanHouse(row[iH2]) : '';
+          const h3Val = iH3 >= 0 ? traceCleanHouse(row[iH3]) : '';
           batchKillMap[loadNo] = {
-            age: iAge >= 0 ? String(row[iAge] ?? '').trim() : '',
-            depop: iDep >= 0 ? String(row[iDep] || '').trim() : '',
-            welfare: iWelf >= 0 ? String(row[iWelf] || '').trim() : '',
-            farmName: iFarm >= 0 ? String(row[iFarm] || '').trim() : '',
-            h1: iH1 >= 0 ? traceCleanHouse(row[iH1]) : '',
-            h2: iH2 >= 0 ? traceCleanHouse(row[iH2]) : '',
-            h3: iH3 >= 0 ? traceCleanHouse(row[iH3]) : ''
+            age: ageVal || prev.age || '',
+            depop: depVal || prev.depop || '',
+            welfare: welfVal || prev.welfare || '',
+            farmName: farmVal || prev.farmName || '',
+            h1: h1Val || prev.h1 || '',
+            h2: h2Val || prev.h2 || '',
+            h3: h3Val || prev.h3 || ''
           };
           addedFromFile++;
         }
@@ -12821,6 +12845,9 @@ async function traceHandleFiles(fileList){
           batchKillFound = true;
           batchKillNames.push(f.name);
           loadedAny = true;
+          if(depopFound === 0){
+            notes.push(`${f.name}: Depopulation column blank/missing`);
+          }
         }
       } else {
         notes.push(`${f.name}: unrecognised format (expected LBI or Kill Data export)`);
@@ -12857,7 +12884,20 @@ async function traceHandleFiles(fileList){
   }
 
   if(batchKillFound){
-    const mergedKill = Object.assign({}, traceData.killMap || {}, batchKillMap);
+    const mergedKill = Object.assign({}, traceData.killMap || {});
+    Object.keys(batchKillMap).forEach(k => {
+      const prev = mergedKill[k] || {};
+      const next = batchKillMap[k];
+      mergedKill[k] = {
+        age: next.age || prev.age || '',
+        depop: next.depop || prev.depop || '',
+        welfare: next.welfare || prev.welfare || '',
+        farmName: next.farmName || prev.farmName || '',
+        h1: next.h1 || prev.h1 || '',
+        h2: next.h2 || prev.h2 || '',
+        h3: next.h3 || prev.h3 || ''
+      };
+    });
     traceData.killMap = mergedKill;
     traceData.killCount = Object.keys(mergedKill).length;
     traceData.killName = batchKillNames.join(', ');
