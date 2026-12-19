@@ -1093,7 +1093,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v81</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v82</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -1565,7 +1565,7 @@
 
     <!-- V75/V76: Kill Data + LBI Trace dropzone for Caeca & Necks -->
     <div class="trace-card" id="traceCard">
-      <input type="file" id="traceFileInput" accept=".xlsx,.xls,.csv" multiple class="hidden" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
+      <input type="file" id="traceFileInput" accept=".xlsx,.xlsm,.xls,.csv" multiple class="hidden" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
       <div class="trace-dropzone" id="traceDropZone" role="button" tabindex="0">
         <div class="trace-drop-title">Upload data</div>
       </div>
@@ -12344,10 +12344,84 @@ function entryExportSis(){
 const LS_TRACE_DATA   = 'unified.traceData.v1';
 const LS_TRACE_MODE   = 'unified.traceMode.v1';
 const LS_TRACE_ADJUST = 'unified.traceAdjust.v1';
+const LS_TRACE_FARMS  = 'unified.traceFarms.v1';
 const TRACE_OFFSET_CAECA = 10;     // 00:10:00 Drop to Pack (L1 & L2)
 const TRACE_OFFSET_NECK_L1 = 167;  // 02:47:00 Chiller L1 (PMD @ 240 BPM)
 const TRACE_OFFSET_NECK_L2 = 160;  // 02:40:00 Chiller L2 (PMD @ 240 BPM)
 const TRACE_MAX_AUTO_SNAP_MIN = 30;
+
+// V82: Built-in Farm Name → FARM_NO lookup from FarmList_2S-1.xlsm (344 farms).
+// Can also be updated anytime by dropping a new FarmList_2S*.xlsm/.xlsx/.csv into Upload data.
+const TRACE_DEFAULT_FARM_MAP = {"abbotts lodge":"8","allotments":"9","almondale":"10","andrew s":"11","arden dog hills h irwin":"14","arnhall":"16","ashburner":"17","ashfield":"19","ashwood farm":"21","aubourn farm":"22","aviemore":"23","awel deg":"24","awelon":"25","axeholme farm":"626","bagmoor":"26","balado bridge":"28","balado central":"29","balado north":"30","balado toll":"31","bardney 'a'":"32","bardney 'b'":"33","barn lane":"532","barrow":"37","batten":"40","baulker":"41","beachamwell":"44","beacon hill":"42","beaver lodge":"635","beeches":"45","beechgrove":"46","beeston":"750","bieldside":"51","bleloch":"52","blenheim":"53","bourn northcotts":"57","boyles":"59","brafferton":"660","brambles":"61","bridge":"62","bridgefield farm":"601","brierton heights":"66","broadway farm":"567","bron afon":"67","brundish":"69","brynford":"71","buchanan":"72","burge haxton down farm":"574","butsford":"632","california":"765","callow":"763","cambusview":"80","cameron":"81","carr pa":"82","castlethorpe":"85","cefn mawr":"668","chaffcombe":"87","chandler chenson farm":"88","chapelhaies":"27","cholwill":"93","churchinford":"96","cinders farm":"645","clark hill site":"716","claypit":"99","clifton":"100","collards":"104","common side farm":"656","congdon":"106","cotton":"112","coultas cover":"113","cowbit":"554","crang":"116","cransley 1st":"119","croabeg":"120","crosshall":"673","crow wood farm":"126","croyle":"127","davey":"131","deborah farm":"138","denham farm":"139","driftway":"144","drinsey nook farm":"145","drumshoreland":"147","dubton":"148","dulford":"530","dungeon":"658","eagle":"152","earl - soham":"153","east adamston":"154","east farm":"745","edgeworthy":"667","egwood":"156","ellis farm":"510","ellough":"619","elmwood":"159","ensdon house farm":"573","falkner":"164","fen drayton":"167","ferrices":"168","ferry":"169","filby":"171","forest sunrise":"653","forest view":"748","foulden":"173","foxholes":"174","frankpitt":"176","freiston":"689","frogmary":"180","frostenden":"181","furze":"182","galley hill":"186","gedney hill":"551","gernant":"189","gillbard - hele barton":"191","gittins farm":"575","glan dwr":"192","gokewell":"195","gooderstone broilers":"196","gorsey":"535","graythorp":"203","great chatwell":"204","green park":"263","greenfield a":"205","greenfield b":"721","greengill foot":"622","greenknowes":"206","greens poultry farm":"502","griffin":"208","gwilliam - guilden down":"209","gwynt y mor":"210","halfway house":"213","hardwick - cobbs cross":"214","hardwick farm":"215","harracott farm":"216","hasell - ridgeway":"609","hatch":"217","haveringland":"737","hawthorn":"219","heard":"221","hellinghayes":"222","hemyock":"589","herrod - chilcombe park":"572","herrod - crossways farm":"225","herrod - glebe farm":"226","heywood":"227","hibaldstow":"228","high house farm":"229","high volts":"230","higher ash":"231","higher kedget farm":"644","hill top":"232","hillside":"233","holbeach":"552","hollowmoor":"237","horseford":"238","hose farm":"624","houcham h irwin":"568","howsham":"239","hoyle mill":"240","hughes":"241","hurworth burn":"243","hutton henry":"244","iec poultry":"752","ingleby hall":"675","j l jones and co - manor farm":"246","kebwood":"253","kelham":"255","kettleby":"258","king rudding":"582","kingswell":"764","knaplock":"268","knapthorpe":"741","knockin hall farm":"537","knowle":"269","langaller":"506","langham north":"761","langham south":"762","laxfield":"272","leafield farm":"661","lee nook farm":"273","lincoln lane farm":"277","little butterwick":"279","little overwood":"760","little rackenford":"603","little westcott farm":"517","littlehales":"694","lixwm":"281","llyn helyg":"283","loanhead":"285","lodge":"286","longham":"751","low road":"290","lower cleeve":"291","lower thorndon":"659","lukins":"292","luttongate":"556","mains of duncrub":"294","maltby":"295","manorview":"296","marathon":"755","markbush farm":"297","marsh farm":"747","mautby":"301","mawmill":"302","may":"303","mayfield farm":"304","mclaren":"305","meadowbank":"602","meeson":"306","menchine":"307","mendlesham":"308","merchant":"309","merllyn bach":"310","mickleholme":"311","mill road":"315","millford":"317","minafon":"318","model":"743","monk":"320","moorah":"321","moorland farm":"322","mordon cottage":"323","morlais":"324","morrell":"325","mounstephen farm":"651","munty":"329","muskham wood":"742","mynydd llan":"330","nant y corddi":"724","netherexe":"331","newbridge":"332","newport farm":"576","nicklen":"333","north clifton farm":"342","north scarle":"344","northfield":"345","nythe farm":"577","oak apple farm":"616","oaks and pitts (shobrooke poultry)":"657","oaks and pitts (t browne)":"439","oakstone":"352","oaktree h irwin":"353","ochilview":"354","ogg":"355","old buckenham":"356","old newton":"358","orange lane":"674","ossington":"744","otley":"362","ouseburn":"363","overcote farm":"364","paddon":"365","park":"367","parrett farm":"595","peacehill":"371","penswick":"374","persey - bagmore":"377","persey - grange":"378","pinchbeck":"381","pinhey":"383","pittendreich":"384","pitts gulliver side":"385","pity me":"386","pollard b":"387","pollard m":"388","pool":"690","pool springs":"733","poplars":"701","potterhill farm (laird b)":"271","pulham":"391","quarry":"392","r kerr - ager farm":"597","racecourse":"393","railway":"394","red barn":"757","red lion":"396","riccall":"746","richards":"398","rickinghall":"399","riley":"401","river glen":"617","robin dam":"402","rottenbury":"405","rowden":"406","runway":"261","rushford road":"408","sandhutton":"664","sandyford":"410","seaview":"415","selby":"416","serpentine farm":"417","sheffield":"418","shelton":"419","shipley":"422","skeyton farm":"425","smallbrook":"426","snetterton":"769","somersham":"429","south cove":"766","spaldington":"759","squadron":"262","standingstone":"688","stepend":"431","stonebridge":"433","stowgate":"666","stud farm":"723","sunnyside farm":"515","sutton st edmunds":"559","swanhams":"435","swn y don":"437","swn y gwynt":"438","tealing":"440","thelbridge":"441","thorington":"442","thrigby":"443","thriveunique ltd":"444","thwaite":"445","tollerton":"749","tollgate":"446","toms":"447","tower":"448","trafalgar":"452","trant - maesmawr":"453","treuddyn":"455","true hill":"686","turner - penleaze":"456","udale - eyton house":"457","upton south":"458","usselby farm":"557","venner":"460","warren":"467","webber poultry":"469","wendling":"738","west street farm":"473","westerhope":"475","wickham skeith":"477","wigmarsh":"478","wilby":"479","williams i":"542","willow tree":"482","winkleigh":"484","winteringham":"485","woodside mill h irwin":"646","wrawby":"491","wreningham":"524"};
+
+let traceCustomFarms = (()=>{
+  try{
+    const o = JSON.parse(localStorage.getItem(LS_TRACE_FARMS) || '{}');
+    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  }catch(_e){ return {}; }
+})();
+let _traceLooseFarmCache = null;
+
+function traceNormFarm(s){
+  return String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, ' ');
+}
+function traceLooseFarm(s){
+  return traceNormFarm(s).replace(/[^a-z0-9]/g, '');
+}
+function traceRebuildLooseFarmCache(){
+  const m = {};
+  for(const [k, v] of Object.entries(TRACE_DEFAULT_FARM_MAP)) m[traceLooseFarm(k)] = v;
+  for(const [k, v] of Object.entries(traceCustomFarms)) m[traceLooseFarm(k)] = v;
+  _traceLooseFarmCache = m;
+}
+function traceLookupFarmNo(name){
+  const k = traceNormFarm(name);
+  if(!k) return '';
+  if(Object.prototype.hasOwnProperty.call(traceCustomFarms, k)) return String(traceCustomFarms[k]);
+  if(Object.prototype.hasOwnProperty.call(TRACE_DEFAULT_FARM_MAP, k)) return String(TRACE_DEFAULT_FARM_MAP[k]);
+  if(!_traceLooseFarmCache) traceRebuildLooseFarmCache();
+  const lk = traceLooseFarm(k);
+  return (lk && _traceLooseFarmCache[lk]) ? String(_traceLooseFarmCache[lk]) : '';
+}
+function traceParseFarmListSheet(rows){
+  if(!rows || rows.length < 2) return null;
+  let hdrIdx = -1;
+  let pairs = [];
+  for(let i = 0; i < Math.min(5, rows.length); i++){
+    const h = rows[i].map(traceNormHeader);
+    // Standard FarmList_2S.xlsm columns — prioritise SIS (Scunthorpe), then other 2S sites
+    const siteDefs = [
+      ['sis','sis_fno'], ['sisf','sisf_fno'], ['sisca','sisca_fno'],
+      ['sisl','sisl_fno'], ['sissc','sissc_fno']
+    ];
+    const found = [];
+    for(const [fc, nc] of siteDefs){
+      const fi = h.indexOf(fc), ni = h.indexOf(nc);
+      if(fi >= 0 && ni >= 0) found.push([fi, ni]);
+    }
+    if(found.length){ hdrIdx = i; pairs = found; break; }
+    // Generic 2-column Farm / Farm_No fallback
+    const fi = h.findIndex(x => x === 'farm' || x === 'farm name' || x === 'farm_name' || x === 'pen_no');
+    const ni = h.findIndex(x => x === 'farm_no' || x === 'farm no' || x === 'farm number' || x === 'fno');
+    if(fi >= 0 && ni >= 0 && !h.includes('load number')){
+      hdrIdx = i; pairs = [[fi, ni]]; break;
+    }
+  }
+  if(hdrIdx < 0 || !pairs.length) return null;
+  const map = {};
+  for(let r = hdrIdx + 1; r < rows.length; r++){
+    const row = rows[r];
+    if(!row || !row.length) continue;
+    for(const [fi, ni] of pairs){
+      const fn = traceNormFarm(row[fi]);
+      const no = String(row[ni] == null ? '' : row[ni]).trim();
+      if(!fn || fn === '[enter farm]' || fn === '- nfn -') continue;
+      if(!no || no === '.') continue;
+      if(!Object.prototype.hasOwnProperty.call(map, fn)) map[fn] = no;
+    }
+  }
+  return Object.keys(map).length > 0 ? map : null;
+}
 
 let traceData = (()=>{
   try{
@@ -12594,7 +12668,9 @@ function traceApplyToSisRow(r, row){
   // Exact toolkit / sis_example.csv parity: blank MANUFTIME & MANUFDATE on traced rows
   row.MANUFTIME = '';
   row.MANUFDATE = '';
-  row.PEN_NO    = (K && K.farmName) || L.farm || '';
+  const farmName = (K && K.farmName) || L.farm || '';
+  row.FARM_NO   = traceLookupFarmNo(farmName);
+  row.PEN_NO    = farmName;
   row.SHED_NO   = traceFormatShed((K && K.h1) || L.h1, (K && K.h2) || L.h2, (K && K.h3) || L.h3);
   row.LORRY_NO  = (K && K.age !== '' && K.age !== undefined) ? String(K.age) : '';
   row.LOAD_NO   = L.loadNo ? L.loadNo.slice(-8) : '';
@@ -12623,6 +12699,8 @@ function traceBuildSubHtml(r){
   }
   const L = res.load, K = res.kd;
   const farm = (K && K.farmName) || L.farm || '?';
+  const fno  = traceLookupFarmNo(farm);
+  const farmDisp = fno ? `${fno} ${farm}` : farm;
   const shed = traceFormatShed((K && K.h1) || L.h1, (K && K.h2) || L.h2, (K && K.h3) || L.h3);
   const dep  = traceDepopLabel(K);
   const load8 = L.loadNo ? L.loadNo.slice(-8) : '';
@@ -12630,19 +12708,16 @@ function traceBuildSubHtml(r){
     ? ` · auto ${res.autoDeltaMin > 0 ? '+' : ''}${res.autoDeltaMin}m`
     : (res.status === 'manual' ? ` · adj${res.nudgeMin ? (res.nudgeMin > 0 ? ' +':' ')+res.nudgeMin+'m' : ''}` : '');
   const cls = (res.status === 'adjusted' || res.status === 'manual') ? ' adj' : '';
-  return `<div class="trace-sub${cls}">L${esc(res.line)} · ${esc(farm)}${shed?' · '+esc(shed):''}${dep?' · '+esc(dep):''}${load8?' · '+esc(load8):''}${esc(deltaTag)}</div>`;
+  return `<div class="trace-sub${cls}">L${esc(res.line)} · ${esc(farmDisp)}${shed?' · '+esc(shed):''}${dep?' · '+esc(dep):''}${load8?' · '+esc(load8):''}${esc(deltaTag)}</div>`;
 }
 
 async function traceHandleFiles(fileList){
   const files = Array.from(fileList || []);
   if(!files.length) return;
   const todayIso = (typeof rapidToday === 'function') ? rapidToday() : new Date().toISOString().slice(0,10);
-  // Start fresh if stored trace data was uploaded on an earlier calendar day (or legacy pre-v81)
-  if(traceData.uploadedDay !== todayIso){
-    traceData = { lbi:[], lbiName:'', lbiDates:[], killMap:{}, killCount:0, killName:'', uploadedDay: todayIso };
-  }
   const notes = [];
   let loadedAny = false;
+  let updatedFarms = false;
   const batchLbi = [];
   const batchLbiDates = new Set();
   const batchLbiNames = [];
@@ -12654,8 +12729,22 @@ async function traceHandleFiles(fileList){
     try{
       const buf = await f.arrayBuffer();
       const wb = XLSX.read(buf, { type:'array', raw:true });
+      // V82: Auto-detect updated FarmList workbooks (e.g. FarmList_2S.xlsm/.xlsx/.csv)
+      const farmSheetName = wb.SheetNames.find(n => traceNormHeader(n) === 'farmlookup') || wb.SheetNames[0];
+      const farmRows = XLSX.utils.sheet_to_json(wb.Sheets[farmSheetName], { header:1, raw:true, defval:'' });
+      const parsedFarms = traceParseFarmListSheet(farmRows);
+      if(parsedFarms){
+        traceCustomFarms = Object.assign({}, traceCustomFarms, parsedFarms);
+        _traceLooseFarmCache = null;
+        try{ localStorage.setItem(LS_TRACE_FARMS, JSON.stringify(traceCustomFarms)); }catch(_e){}
+        const totalFarms = Object.keys(Object.assign({}, TRACE_DEFAULT_FARM_MAP, traceCustomFarms)).length;
+        notes.push(`Farm list updated (${totalFarms} farms)`);
+        updatedFarms = true;
+        continue;
+      }
+
       const sheetName = wb.SheetNames[0];
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header:1, raw:true, defval:'' });
+      const rows = (sheetName === farmSheetName) ? farmRows : XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header:1, raw:true, defval:'' });
       if(!rows.length){ notes.push(`${f.name}: empty file`); continue; }
 
       // Find header row within first 5 rows
@@ -12741,6 +12830,12 @@ async function traceHandleFiles(fileList){
     }
   }
 
+  // Start fresh if stored trace data was uploaded on an earlier calendar day (or legacy pre-v81),
+  // but only when LBI or Kill Data is actually being uploaded (never on a standalone FarmList update).
+  if((batchLbi.length > 0 || batchKillFound) && traceData.uploadedDay !== todayIso){
+    traceData = { lbi:[], lbiName:'', lbiDates:[], killMap:{}, killCount:0, killName:'', uploadedDay: todayIso };
+  }
+
   // Merge LBI across multi-file / multi-date drops (e.g. Fri + Sat dropped as 4 files,
   // 2 combined multi-date files, or 2 separate uploads on the same day).
   // Re-uploading the same date refreshes that date while preserving other dates loaded today.
@@ -12773,7 +12868,7 @@ async function traceHandleFiles(fileList){
     if(traceData.lbi.length > 0) entryTraceMode = 'traced';
   }
   traceLastMsg = notes.join(' · ');
-  traceSaveState();
+  if(loadedAny || updatedFarms) traceSaveState();
   renderEntryRecordsView();
 }
 
@@ -12886,8 +12981,11 @@ function traceRenderUI(){
           const iso = (L && L.loadDateIso) || traceParseDateIso(r.kdate || r.time);
           return iso ? ` · ${shortUk(iso)}` : '';
         })() : '';
+        const farmName = L ? ((K && K.farmName) || L.farm || '?') : '';
+        const farmNo = L ? traceLookupFarmNo(farmName) : '';
+        const farmLabel = farmNo ? `${farmNo} ${farmName}` : farmName;
         const farmLine = L
-          ? `${esc((K && K.farmName) || L.farm || '?')} · ${esc(traceFormatShed((K&&K.h1)||L.h1,(K&&K.h2)||L.h2,(K&&K.h3)||L.h3) || '—')} · Age ${esc((K&&K.age)||'—')} · ${esc(traceDepopLabel(K)||'—')} · ${esc(L.loadNo.slice(-8))} (${traceFmtMin(L.ks)}–${traceFmtMin(L.kf)})`
+          ? `${esc(farmLabel)} · ${esc(traceFormatShed((K&&K.h1)||L.h1,(K&&K.h2)||L.h2,(K&&K.h3)||L.h3) || '—')} · Age ${esc((K&&K.age)||'—')} · ${esc(traceDepopLabel(K)||'—')} · ${esc(L.loadNo.slice(-8))} (${traceFmtMin(L.ks)}–${traceFmtMin(L.kf)})`
           : (res.nearest ? `Nearest: ${esc(res.nearest.farm)} (${traceFmtMin(res.nearest.ks)}–${traceFmtMin(res.nearest.kf)})` : 'Check Line & Time');
         const hasAdj = !!(traceAdjust[String(r.num)] && (traceAdjust[String(r.num)].nudgeMin || traceAdjust[String(r.num)].loadNo));
         return `<div class="trace-review-row ${rowCls}" data-tracenum="${r.num}">
