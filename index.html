@@ -1184,6 +1184,46 @@
 
   /* V78: Mark Desktop menu button active state */
   #markDesktopToggle.on { border-color:rgba(62,201,138,.6); background:rgba(62,201,138,.14); color:var(--done); }
+
+  /* V89: Universal S (Special Sample) header button — glows red when active */
+  #hdrSpecialBtn { width:34px; height:34px; border-radius:50%; padding:0; display:inline-flex; align-items:center;
+    justify-content:center; font-weight:800; font-size:13.5px; letter-spacing:0; }
+  #hdrSpecialBtn.on { background:rgba(239,68,68,.24); color:#ff6b6b; border-color:#ef4444;
+    box-shadow:0 0 12px rgba(239,68,68,.55), inset 0 0 6px rgba(239,68,68,.25); }
+
+  /* V89: Results icon buttons & 2-column Swabs split (Left: Night Hygiene + Control Swabs | Right: Swab Matrix) */
+  .res-ingest { grid-template-columns:56px 1fr 56px; }
+  .res-btn svg, .res-paste svg { width:19px; height:19px; display:block; }
+  .res-swabs-split { display:grid; grid-template-columns:1fr 1fr; gap:0; align-items:start; }
+  .res-swabs-col { min-width:0; }
+  .res-swabs-col.left { padding-right:14px; border-right:1px solid rgba(255,255,255,.12); }
+  .res-swabs-col.right { padding-left:14px; }
+  @media (max-width:560px){
+    .res-swabs-split { grid-template-columns:1fr; gap:10px; }
+    .res-swabs-col.left { padding-right:0; border-right:none; border-bottom:1px solid rgba(255,255,255,.1); padding-bottom:8px; }
+    .res-swabs-col.right { padding-left:0; }
+  }
+  .res-ctrl-sub { margin-top:10px; padding-top:8px; border-top:1px dashed rgba(255,255,255,.12); }
+  .res-ctrl-hd { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:#a78bfa; margin:0 0 5px; }
+
+  /* V89: Tasks Mon/Tue/Fri Spring Onion 3mm reminder banner */
+  .task-remind { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 11px;
+    margin:0 4px 8px; border-radius:9px; background:rgba(242,160,61,.12); border:1px solid rgba(242,160,61,.4);
+    color:#fbbf24; font-size:12.5px; font-weight:700; }
+  .task-remind-btn { border:1px solid rgba(242,160,61,.55); background:rgba(242,160,61,.16); color:#fde68a;
+    font-family:inherit; font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; cursor:pointer; }
+
+  /* V89: Raw Portions Force Raw toggle (for Monday Saturday-kill entries) */
+  .rp-head-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .rp-force-btn { border:1px solid var(--line); background:var(--panel-2); color:var(--ink-dim); font-family:inherit;
+    font-size:11.5px; font-weight:700; padding:5px 10px; border-radius:8px; cursor:pointer; white-space:nowrap; }
+  .rp-force-btn.on { background:rgba(242,160,61,.2); color:#fbbf24; border-color:rgba(242,160,61,.75); }
+
+  /* V89: Line Timeline 3-column upload bar (Today | Weekly | Missed Samples) */
+  .line-upload-row { grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+  @media (max-width:640px){ .line-upload-row { grid-template-columns:1fr; } }
+  .line-upload-zone-missed { border-color:rgba(248,113,113,.35); }
+  .line-upload-zone-missed.line-upload-active { border-color:#f87171; background:rgba(248,113,113,.08); }
 </style>
 </head>
 <body>
@@ -1191,7 +1231,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v88</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v89</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -1199,6 +1239,7 @@
       </button>
       <button class="icon-btn hidden" id="rapidHdrUndo" title="Undo last Rapid batch">↶</button>
       <button class="icon-btn hidden" id="rapidHdrSearch">🔍 Search</button>
+      <button class="icon-btn" id="hdrSpecialBtn" title="Special sample mode — entries added while glowing red go to Results → Special" aria-label="Special sample mode">S</button>
       <button class="icon-btn" id="menuBtn">Menu</button>
     </div>
   </div>
@@ -1254,6 +1295,7 @@
 <main id="main"></main>
 <input type="file" id="lineImportFile" accept=".xlsx,.xls" style="display:none;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
 <input type="file" id="lineWeeklyImportFile" accept=".xlsx,.xls" multiple style="display:none;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
+<input type="file" id="lineMissedImportFile" accept=".xlsx,.xls" multiple style="display:none;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
 
 <!-- add-to-schedule sheet (nutritional/shelf/special) -->
 <div class="backdrop" id="schedSheet">
@@ -1585,8 +1627,10 @@
          Simple flat grid: one button per portion type. Each tap adds one
          Raw Portions entry for that unit. Done closes the picker. -->
     <div class="card-like hidden" id="entryRawPortionsCard">
-      <label>Raw Portions · tap to add</label>
-      <div class="entry-hint" style="margin-bottom:8px;">Each tap adds one record. Tap multiple times for multiple entries.</div>
+      <div class="rp-head-row">
+        <label style="margin:0;">Raw Portions</label>
+        <button type="button" class="rp-force-btn" id="entryRpForceBtn" title="Force all entries to Raw Portions instead of External Bulk">Force Raw</button>
+      </div>
       <div class="entry-picker-grid" id="entryRawPortionsGrid" style="grid-template-columns:repeat(2,1fr);"></div>
       <div class="sheet-actions" style="margin-top:14px;">
         <button class="btn ghost" id="entryRawPortionsUndo" title="Undo last" style="flex:0 0 56px; font-size:20px;">↶</button>
@@ -1964,7 +2008,7 @@ const MIMS_SEED = [
  {"barcode": "MIMS_0016", "product": "Prep", "material": "Investigation Product", "rise": "Fresh", "unit": "Meat Preparation", "descrptn": "[ENTER NAME]", "size": "1 Sample", "retailer": "2Sisters", "shift": "Daily", "other_id": "Retained batch-not on the market", "suite": "2SL003E", "price": 3.62, "eol": "Y", "supplier": "UK", "comms": "Meat Preparation", "flock_no": "FAV Cuts", "client": "SIS", "_syn": true},
  {"barcode": "MIMS_0017", "product": "Prep", "material": "Investigation Product", "rise": "Fresh", "unit": "Meat Preparation", "descrptn": "[ENTER NAME]", "size": "1 Sample", "retailer": "2Sisters", "shift": "Daily", "other_id": "Retained batch-not on the market", "suite": "2SL003S", "price": 2.24, "eol": "N", "supplier": "UK", "comms": "Meat Preparation", "flock_no": "FAV Cuts", "client": "SIS", "_syn": true},
  {"barcode": "MIMS_0018", "product": "Prep", "material": "Investigation Product", "rise": "Fresh", "unit": "Wholebird", "descrptn": "PMD Wholebirds", "size": "1 Sample", "retailer": "2Sisters", "shift": "Daily", "other_id": "PMD Dolavs", "suite": "2SP001", "price": 2.96, "eol": "N", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FP Carcase", "client": "SIS", "_syn": true},
- {"barcode": "MIMS_0019", "product": "Prep", "material": "Investigation Product", "rise": "Fresh", "descrptn": "External Bulk", "size": "1 Sample", "retailer": "2Sisters", "shift": "Weekly", "other_id": "Cutting", "suite": "2SP148", "price": 4.92, "eol": "N", "client": "SIS", "_syn": true, "batch": "Intentionally Open Packed"},
+ {"barcode": "MIMS_0019", "product": "Prep", "material": "Investigation Product", "rise": "Fresh", "descrptn": "External Bulk", "size": "1 Sample", "retailer": "2Sisters", "shift": "Weekly", "other_id": "Cutting", "suite": "2SP149", "price": 15.37, "eol": "N", "client": "SIS", "_syn": true, "batch": "Intentionally Open Packed"},
  {"barcode": "MIMS_0020", "product": "Prep", "material": "Investigation Product", "rise": "Fresh", "unit": ".", "descrptn": "Cutting - transfer Belt", "size": "1 Sample", "retailer": "2Sisters", "shift": "Annually", "line": "1", "other_id": "PMD Cutting", "suite": "SFQAN", "eol": "N", "client": "SIS", "_syn": true},
  {"barcode": "MIMS_0021", "product": "Prep", "material": "Intake Dry", "rise": "Fresh", "unit": ".", "descrptn": "M&S Raw Material Portions", "size": "1 Sample", "retailer": "M&S", "shift": "Daily", "other_id": "Thetford / Cambuslang", "suite": "2SP016", "price": 3.54, "eol": "N", "client": "SIS", "_syn": true},
  {"barcode": "MIMS_0022", "product": "Prep", "material": "FP By-products", "rise": "Fresh", "unit": ".", "descrptn": "Skin", "size": "1 sample", "retailer": "2Sisters", "shift": "Daily", "line": ".", "other_id": "Thetford", "suite": "SIS420", "price": 2.7, "eol": "N", "supplier": "UK", "comms": "2037, Scunthorpe", "client": "SIS", "_syn": true},
@@ -2966,7 +3010,7 @@ const MIMS_SEED = [
  {"barcode": "5063942012796", "product": "Product", "material": "FP RTC/CIB Poultry", "rise": "Fresh", "unit": "Wholebird", "descrptn": "Finest-  Whole Chicken Salt, Pepper, Thyme", "size": "1.812kg", "retailer": "Tesco", "shift": "Weekly", "other_id": "Fresh Pack 2", "suite": "2SP026", "price": 3.39, "use_by": "10 D", "eol": "Y", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FAV Carcase", "client": "SIS"},
  {"barcode": "5059697259432", "product": "Product", "material": "FP RTC/CIB Poultry", "rise": "Fresh", "unit": "Wholebird", "descrptn": "Pork and Cranberry Whole Chicken", "size": "2.232kg", "retailer": "Tesco", "shift": "Daily", "other_id": "Fresh Pack 2", "suite": "2SP020", "price": 1.37, "use_by": "10 D", "eol": "N", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FAV Carcase", "client": "SIS"},
  {"barcode": "5059697259432", "product": "Product", "material": "FP RTC/CIB Poultry", "rise": "Fresh", "unit": "Wholebird", "descrptn": "Pork and Cranberry Whole Chicken", "size": "2.232kg", "retailer": "Tesco", "shift": "Weekly", "other_id": "Fresh Pack 2", "suite": "2SP026", "price": 3.39, "use_by": "10 D", "eol": "Y", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FAV Carcase", "client": "SIS"},
- {"barcode": "MIMS_1007", "product": "Swab", "material": "Basket Swab", "rise": "Non-food", "unit": "Non-food", "descrptn": "Lairage Dolav After Wash", "size": "Sw Per/Pad", "retailer": "2Sisters", "shift": "Weekly", "other_id": "Crate Wash", "suite": "2SS002", "price": 2.94, "eol": "N", "client": "SIS"},
+ {"barcode": "MIMS_1007", "product": "Swab", "material": "Investigation Swab", "rise": "Non-food", "unit": "Non-food", "descrptn": "Lairage Dolav After Wash", "size": "Sw Per/Pad", "retailer": "2Sisters", "shift": "Weekly", "other_id": "Crate Wash", "suite": "2SS002", "price": 2.94, "eol": "N", "client": "SIS"},
  {"barcode": "MIMS_1010", "product": "Intake", "material": "Investigation", "rise": "Fresh", "unit": "Intake Ingredient", "descrptn": "Spring Onions 3mm", "size": "1 Sample", "retailer": "M&S", "shift": "Bi Annual", "other_id": "Fresh Pack 2", "suite": "2SP002", "price": 4.92, "eol": "N", "comms": "Spring Onions 3mm", "client": "SIS", "_syn": true}
 ];const TEMPLATES_SEED = [];
 const LOOKUP_SEED = [{"barcode": "280814", "name": "Aldi CW fillets 850-1000g", "cat": "Category 1"}, {"barcode": "29000067", "name": "M&S Sweet Smokey Spatchcock", "cat": "Category 1"}, {"barcode": "29421411", "name": "M&S Hot Honey BBQ BDF", "cat": "Category 1"}, {"barcode": "29421435", "name": "M&S Salt & Pepper New", "cat": "Category 1"}, {"barcode": "29421442", "name": "M&S Garlic & Herb", "cat": "Category 1"}, {"barcode": "5000129353761", "name": "Coop Thighs 600g", "cat": "Category 2"}, {"barcode": "4088600113418", "name": "Aldi wings 1kg", "cat": "Category 1"}, {"barcode": "4088600237008", "name": "Aldi fillets 650g", "cat": "Category 1"}, {"barcode": "00265829", "name": "M&S Rotisserie Joint", "cat": "Category 1"}, {"barcode": "5063446491592", "name": "Tesco Breast Fillet 1kg", "cat": "Category 1"}, {"barcode": "00015035", "name": "M&S PSO", "cat": "Category 1"}, {"barcode": "2253889826683", "name": "Asda lemon and herb spatchcock", "cat": "Category 1"}, {"barcode": "5000128996204", "name": "Coop Drumsticks 750g", "cat": "Category 2"}, {"barcode": "MSBUTTER18", "name": "M&S Hot Deli Butter Basted", "cat": "Category 1"}, {"barcode": "4088600147734", "name": "Aldi diced 600g", "cat": "Category 1"}, {"barcode": "4088600147345", "name": "Aldi legs 1kg", "cat": "Category 1"}, {"barcode": "5063445799132", "name": "Tesco Breast fillets 320g", "cat": "Category 1"}, {"barcode": "5057172354801", "name": "ASDA Medium WB", "cat": "Category 1"}, {"barcode": "4088600280578", "name": "Aldi drumstick 2kg", "cat": "Category 1"}, {"barcode": "4088600176345", "name": "Aldi thighs fillets 600g", "cat": "Category 1"}, {"barcode": "4061461658960", "name": "Aldi Rotisserie Spatchcock", "cat": "Category 5"}, {"barcode": "5063717059681", "name": "ASDA Piri Piri Spatchcock", "cat": "Category 1"}, {"barcode": "5054269362978", "name": "Tesco thighs fillets 600g", "cat": "Category 1"}, {"barcode": "2005725009527", "name": "Costco Twin pack", "cat": "Category 2"}, {"barcode": "5000129365306", "name": "Coop wings 600g", "cat": "Category 1"}, {"barcode": "5057008546325", "name": "Tesco breast fillet 650g", "cat": "Category 2"}, {"barcode": "5010482564377", "name": "Iceland drumstick 1kg", "cat": "Category 1"}, {"barcode": "5054775750283", "name": "Tesco breast fillet 950g", "cat": "Category 1"}, {"barcode": "4088600147482", "name": "Aldi mini fillets 600g", "cat": "Category 1"}, {"barcode": "5000129334098", "name": "Coop breast fillets 580g", "cat": "Category 1"}, {"barcode": "5000128961318", "name": "Coop wings 775", "cat": "Category 2"}, {"barcode": "4088600494821", "name": "Aldi Big Diced 1.5kg", "cat": "Category 1"}, {"barcode": "4061462256271", "name": "Aldi Extra Large", "cat": "Category 1"}, {"barcode": "5055540029122", "name": "Ocado Extra Tasty WB", "cat": "Category 1"}, {"barcode": "5063089614822", "name": "Asda Diced Chicken", "cat": "Category 1"}, {"barcode": "5054070468654", "name": "Asda Small Extra Tasty", "cat": "Category 1"}, {"barcode": "4088600283364", "name": "Aldi mini fillets 400g", "cat": "Category 1"}, {"barcode": "4088600148144", "name": "Aldi breast 1kg", "cat": "Category 1"}, {"barcode": "4061462270895", "name": "Aldi Drum Fillets 900g", "cat": "Category 1"}, {"barcode": "5010482797355", "name": "iceland small", "cat": "Category 1"}, {"barcode": "5010482617929", "name": "Iceland extra tasty", "cat": "Category 1"}, {"barcode": "4088600147017", "name": "Aldi Thighs 1kg", "cat": "Category 1"}, {"barcode": "4061459353037", "name": "Aldi drum fillets 600g", "cat": "Category 1"}, {"barcode": "5010365007625", "name": "Asda cherry drum fillets 400g", "cat": "Category 1"}, {"barcode": "2096937006381", "name": "Ocado Extra Large", "cat": "Category 1"}, {"barcode": "5028440025235", "name": "Booths Medium", "cat": "Category 1"}, {"barcode": "5000129373936", "name": "Coop Rotisserie", "cat": "Category 1"}, {"barcode": "5057753932916", "name": "Tesco diced 400g", "cat": "Category 2"}, {"barcode": "KFCDRUM", "name": "KFC DARK MEAT", "cat": "Category 1"}, {"barcode": "PMDDOLAV", "name": "PMD Dolav", "cat": "Category 1"}, {"barcode": "4088600039077", "name": "Aldi Garlic spatchcock", "cat": "Category 1"}, {"barcode": "5000129408683", "name": "Coop Drumsticks 1.5 kg", "cat": "Category 2"}, {"barcode": "5010482593902", "name": "Iceland Large", "cat": "Category 3"}, {"barcode": "KFCWING", "name": "KFC HOT WINGS", "cat": "Category 1"}, {"barcode": "MSBBQ18", "name": "M&S BBQ 1.8 kg", "cat": "Category 3"}, {"barcode": "5055540054315", "name": "Ocado PSO", "cat": "Category 1"}, {"barcode": "5000129323191", "name": "Coop breast strips 250g", "cat": "Category 1"}, {"barcode": "4061462248085", "name": "Chicken Breast Pieces", "cat": "Category 1"}, {"barcode": "5000129365283", "name": "Coop drumstick 600", "cat": "Category 1"}, {"barcode": "4088600281421", "name": "Aldi thigh fillets 900g", "cat": "Category 1"}, {"barcode": "5055540020327", "name": "Ocado SP Crown", "cat": "Category 1"}, {"barcode": "5000129333800", "name": "Coop thigh fillets 500g", "cat": "Category 2"}, {"barcode": "5010482564414", "name": "Iceland legs 1kg", "cat": "Category 1"}, {"barcode": "5000129365375", "name": "Coop diced 400g", "cat": "Category 2"}, {"barcode": "5000128744836", "name": "Coop breast fillets 300g", "cat": "Category 1"}, {"barcode": "5055540059785", "name": "Ocado Garlic & Herb WB", "cat": "Category 1"}, {"barcode": "5068419353037", "name": "Aldi drum fillets 600g", "cat": "Category 1"}, {"barcode": "4061462273308", "name": "Aldi Extra Tasty CIB WB", "cat": "Category 1"}, {"barcode": "5063089676967", "name": "ASDA BBQ Spatchcock", "cat": "Category 1"}, {"barcode": "4061462255458", "name": "Fresh Large Whole Chicken", "cat": "Category 1"}, {"barcode": "5000129350234", "name": "Coop drum fillets 400g", "cat": "Category 1"}, {"barcode": "00404358", "name": "M&S Butter Basted Joint", "cat": "Category 1"}, {"barcode": "5063089331828", "name": "Asda drum fillets 600g", "cat": "Category 1"}, {"barcode": "4061461781248", "name": "Aldi drums fillets 900g", "cat": "Category 1"}, {"barcode": "4061462874321", "name": "Aldi Chinese Spatchcock", "cat": "Category 1"}, {"barcode": "5063089614808", "name": "Asda Drumsticks 1.1kg", "cat": "Category 1"}, {"barcode": "5063089826683", "name": "ASDA Lemon&Herb Spatchcock", "cat": "Category 1"}, {"barcode": "5057753914028", "name": "Tesco diced 650g", "cat": "Category 1"}, {"barcode": "5000129350456", "name": "Coop Large", "cat": "Category 1"}, {"barcode": "5010365007892", "name": "Asda chery drum fillets 1kg", "cat": "Category 1"}, {"barcode": "b24182556", "name": "Red canteen probe", "cat": "Category 1"}, {"barcode": "2096922004743", "name": "Ocado Medium", "cat": "Category 1"}, {"barcode": "5054268934725", "name": "Tesco thighs 1kg", "cat": "Category 1"}, {"barcode": "4088600390826", "name": "Aldi PSO WB", "cat": "Category 1"}, {"barcode": "KFC9PIECE", "name": "KFC 9 piece", "cat": "Category 1"}, {"barcode": "5059697733185", "name": "Tesco Wings 1kg", "cat": "Category 2"}, {"barcode": "5010482482619", "name": "Iceland Medium", "cat": "Category 1"}, {"barcode": "00014649", "name": "M&S AYR Rotisserie WB", "cat": "Category 1"}, {"barcode": "4088600283418", "name": "Aldi diced 400g", "cat": "Category 1"}, {"barcode": "5063089614839", "name": "Asda Thigh fillets 650", "cat": "Category 1"}, {"barcode": "4061462247859", "name": "Aldi sizzlers 500g", "cat": "Category 1"}, {"barcode": "4061462251283", "name": "Fresh Medium Whole Chicken", "cat": "Category 1"}, {"barcode": "5057172091751", "name": "Asda PSO WB", "cat": "Category 1"}, {"barcode": "5057967251896", "name": "Tesco fillets 1.6kg", "cat": "Category 1"}, {"barcode": "4088600146348", "name": "Aldi breast 300g", "cat": "Category 1"}, {"barcode": "4088600295411", "name": "Aldi fillets 2kg", "cat": "Category 1"}, {"barcode": "4061463078919", "name": "Aldi drum fillets 900g", "cat": "Category 1"}, {"barcode": "2092417005516", "name": "Ocado Large", "cat": "Category 1"}, {"barcode": "5000120379098", "name": "Coop Breast Fillet 580g", "cat": "Category 1"}, {"barcode": "5000129334180", "name": "Coop breast fillets 850g", "cat": "Category 1"}, {"barcode": "5000129365368", "name": "Coop Mini fillets 400g", "cat": "Category 1"}, {"barcode": "4088600147086", "name": "Aldi drumsticks 1kg", "cat": "Category 1"}, {"barcode": "5063717285769", "name": "ASDA Medium WB", "cat": "Category 1"}, {"barcode": "5063717285783", "name": "ASDA Extra Large WB", "cat": "Category 1"}, {"barcode": "5000129409772", "name": "Coop Garlic & Herb Whole Chicken CIB", "cat": "Category 1"}, {"barcode": "5054269155624", "name": "Tesco Chicken Drumsticks", "cat": "Category 1"}, {"barcode": "5057753931001", "name": "Tesco Mini Fillets 400g", "cat": "Category 1"}, {"barcode": "5057753911164", "name": "Tesco Mini Fillets 600g", "cat": "Category 1"}, {"barcode": "5000129355628", "name": "Coop Extra Large", "cat": "Category 1"}, {"barcode": "2089235004050", "name": "Ocado Thigh Fillets", "cat": "Category 1"}];
@@ -3110,6 +3154,7 @@ const SEED_ROUTINE_PRODUCTS = [
   {"barcode": "4088600176345", "customer": "Aldi", "id": "mti9dxzcmjry", "name": "Thigh Fillets 600g", "room": "cut"},
   {"id": "mrav20vw23cv", "room": "cut", "customer": "Aldi", "name": "Thigh Fillet 900g", "barcode": "4088600281421"},
   {"room": "cut", "name": "Drumsticks 1kg", "barcode": "4088600147086", "customer": "Aldi", "id": "mrav2fl2h5zv"},
+  {"room": "cut", "name": "Wings 1kg", "barcode": "4088600113418", "customer": "Aldi", "id": "mxw5lz0d73eq"},
   {"name": "Medium", "barcode": "5063717285769", "room": "fp1", "id": "mrav48lhch5p", "customer": "Asda"},
   {"customer": "Asda", "id": "mrav4ltqv4wx", "name": "Large", "barcode": "5057172354801", "room": "fp1"},
   {"name": "Extra Large", "id": "mrav52fnmtej", "room": "fp1", "customer": "Asda", "barcode": "5063717285783"},
@@ -3283,7 +3328,10 @@ function defaultState(){
     // schedule entries: { id, pid?, name, customer, month:0-11, doneYear?, doneDate? }
     nutri:[], shelf:[], special:[],
     taskHtml:'', taskHtmlRight:'',
-    resultsDaily:[]
+    resultsDaily:[],
+    controlSwabNames:[],
+    subHistory:{},
+    springOnionDoneDay:''
   };
 }
 // Names of the built-in customers whose STRUCTURE (frequencies, flags) the app owns.
@@ -3301,6 +3349,15 @@ function load(){
       if(typeof s.taskHtml !== 'string') s.taskHtml='';
       if(typeof s.taskHtmlRight !== 'string') s.taskHtmlRight='';
       if(!Array.isArray(s.resultsDaily)) s.resultsDaily=[];
+      if(!Array.isArray(s.controlSwabNames)) s.controlSwabNames=[];
+      if(!s.subHistory || typeof s.subHistory !== 'object') s.subHistory={};
+      if(typeof s.springOnionDoneDay !== 'string') s.springOnionDoneDay='';
+      // Prune 7-day rolling submission archive (>8 days old) to keep Firestore doc compact
+      const _cutMs = Date.now() - 8 * 86400000;
+      for(const dk of Object.keys(s.subHistory)){
+        const dt = Date.parse(dk + 'T12:00:00Z');
+        if(isNaN(dt) || dt < _cutMs) delete s.subHistory[dk];
+      }
       // One-time backfill: any Routine tick that predates this feature has no
       // recorded date. Rather than fabricate a false history, show today's date
       // as an honest placeholder — this only fills gaps, never overwrites a real
@@ -3353,7 +3410,10 @@ function mergeImport(data){
     special: Array.isArray(data.special) ? data.special : [],
     taskHtml: typeof data.taskHtml === 'string' ? data.taskHtml : '',
     taskHtmlRight: typeof data.taskHtmlRight === 'string' ? data.taskHtmlRight : '',
-    resultsDaily: Array.isArray(data.resultsDaily) ? data.resultsDaily : []
+    resultsDaily: Array.isArray(data.resultsDaily) ? data.resultsDaily : [],
+    controlSwabNames: Array.isArray(data.controlSwabNames) ? data.controlSwabNames : [],
+    subHistory: (data.subHistory && typeof data.subHistory==='object') ? data.subHistory : {},
+    springOnionDoneDay: typeof data.springOnionDoneDay === 'string' ? data.springOnionDoneDay : ''
   };
   // carry over any custom (non-built-in) customers the user added in the backup
   if(Array.isArray(data.customers)){
@@ -4227,7 +4287,7 @@ function resExtractCodeAndRoom(row, cat){
   return { code, desc, room };
 }
 
-// V88: Strictly allow ONLY Night Hygiene & Swab Matrix swabs (exclude Lairage Dolav After Wash, Amber Swabs, Control Swabs, Milk, etc.)
+// V89: Allow Night Hygiene, Control Swabs (under Night Hygiene), & Swab Matrix (exclude Lairage Dolav, Amber Swabs, Milk, etc.)
 function resClassifySwabGroup(meta){
   const code  = resNormCode(meta.code || '');
   const desc  = resNormKey(meta.desc || '');
@@ -4235,15 +4295,20 @@ function resClassifySwabGroup(meta){
   const mat   = resNormKey(meta.material || '');
   const suite = resNormCode(meta.suite || '');
   const comms = resNormKey(meta.comms || '');
+  const shift = resNormKey(meta.shift || '');
 
   // Hard exclusions
   if(desc.includes('lairage dolav')) return null;
   if(suite === 'SISBW35' || desc.includes('amber') || room.includes('amber') || comms.includes('amber')) return null;
   if(comms.includes('prestart ppe') || comms.includes('before break ppe') || comms.includes('end of shift ppe')) return null;
-  if(desc.includes('control swab') || room.includes('control swab')) return null;
   if(desc.includes('milk') || desc.includes('trailer') || desc.includes('live collection') || desc.includes('group-3') || desc.includes('group-6') || desc.includes('salmonella swab')) return null;
 
-  // 1) Night Hygiene: letter-series swab code (e.g. A2..L12, AA, AB, H3) or Environmental Swab in MIMS
+  // 1) Control Swabs: literal "Control Swab", remembered renamed Control Swab names, or Trial Investigation Swab (2SS002/2SS001)
+  if(desc.includes('control swab') || room.includes('control swab')) return 'Control Swabs';
+  const savedCtrl = (typeof state !== 'undefined' && Array.isArray(state.controlSwabNames)) ? state.controlSwabNames : [];
+  if(desc && savedCtrl.some(n => resNormKey(n) === desc)) return 'Control Swabs';
+
+  // 2) Night Hygiene: letter-series swab code (e.g. A2..L12, AA, AB, H3) or Environmental Swab in MIMS
   if(code && /^[A-L]\d{1,2}$|^[A-J][AB]$/i.test(code)) return 'Night Hygiene';
   if(typeof entryNightHygieneRows === 'function'){
     const nh = entryNightHygieneRows();
@@ -4252,7 +4317,10 @@ function resClassifySwabGroup(meta){
   }
   if(mat === 'environmental swab') return 'Night Hygiene';
 
-  // 2) Swab Matrix: Overall, Glove, White glove, Apron, Armband, Bump Hat, Hi Vis, Boot, Hand Swab, Product Packaging, Customer Basket, Dolav (exact), Basket E.Coli & Salmonella
+  // Fallback for renamed Control Swab entered as Trial Investigation Swab (no NH letter code)
+  if(!code && mat === 'investigation swab' && shift === 'trial' && (!suite || suite === '2SS002' || suite === '2SS001')) return 'Control Swabs';
+
+  // 3) Swab Matrix: Overall, Glove, White glove, Apron, Armband, Bump Hat, Hi Vis, Boot, Hand Swab, Product Packaging, Customer Basket, Dolav (exact), Basket E.Coli & Salmonella
   if(mat === 'ppe swab' || mat === 'hand swab' || mat === 'packaging swab') return 'Swab Matrix';
   if(desc === 'dolav') return 'Swab Matrix';
   if(desc.includes('customer basket') || desc.includes('basket e.coli') || desc.includes('product packaging')) return 'Swab Matrix';
@@ -4320,10 +4388,10 @@ function resAnalyseRowV87(row){
     };
   }
 
-  // 3) Swabs: ONLY Night Hygiene & Swab Matrix (no Lairage Dolav After Wash, no Amber Swabs)
+  // 3) Swabs: Night Hygiene, Control Swabs, & Swab Matrix (no Lairage Dolav After Wash, no Amber Swabs)
   if(isSwab){
     const { code, desc: dName, room } = resExtractCodeAndRoom(row, 'Swab');
-    const subGroup = resClassifySwabGroup({ code, desc: dName, room, material: row.MATERIAL, suite: row.SUITE, comms: row.COMMS });
+    const subGroup = resClassifySwabGroup({ code, desc: dName, room, material: row.MATERIAL, suite: row.SUITE, comms: row.COMMS, shift: row.SHIFT });
     if(!subGroup) return null;
     const isHand = mat.includes('hand') || desc.includes('hand') || desc.includes('glove') || desc.includes('ppe');
     const tvcs = resVal(row.TVCS), ents = resVal(row.EntS), pss = resVal(row.PsSc);
@@ -4470,12 +4538,12 @@ function resPruneAndNormalize(){
     const desc = String(raw.desc || raw.name || '').trim();
     const room = String(raw.room || '').trim();
 
-    // V88: Strictly allow ONLY Night Hygiene & Swab Matrix under Swabs (auto-clean old Lairage Dolav / Amber Swabs)
+    // V89: Allow Night Hygiene, Control Swabs, & Swab Matrix under Swabs (auto-clean old Lairage Dolav / Amber Swabs)
     let subGroup = String(raw.subGroup || '').trim();
     if(cat === 'Swab'){
       const classified = resClassifySwabGroup({ code, desc, room });
-      if(!classified && raw.source !== 'manual'){ changed = true; continue; }
-      subGroup = classified || (subGroup === 'Swab Matrix' ? 'Swab Matrix' : 'Night Hygiene');
+      if(!classified && subGroup !== 'Control Swabs' && raw.source !== 'manual'){ changed = true; continue; }
+      subGroup = classified || (subGroup === 'Control Swabs' ? 'Control Swabs' : (subGroup === 'Swab Matrix' ? 'Swab Matrix' : 'Night Hygiene'));
       if(raw.subGroup !== subGroup) changed = true;
     }
 
@@ -4561,8 +4629,8 @@ function resSyncRechecksFromTodayRecords(){
     const targetCat = prod === 'water' ? 'Water' : (prod === 'swab' ? 'Swab' : '');
     if(!targetCat) continue;
     const mCode = resNormCode(m.line || m.batch || '');
-    const mDesc = resNormKey(m.descrptn || m.material || '');
-    const mRoom = resNormKey(m.other_id || '');
+    const mDesc = resNormKey((r.manualCellOverrides && r.manualCellOverrides.DESCRIPTN) || r.desc || m.descrptn || m.material || '');
+    const mRoom = resNormKey((r.manualCellOverrides && r.manualCellOverrides.OTHER_ID) || m.other_id || '');
     for(const item of state.resultsDaily){
       if(item.cat !== targetCat || item.rechecked) continue;
       // Only auto-resolve fails from an earlier sample date (so a failed recheck never closes itself)
@@ -4759,16 +4827,23 @@ function resBuildDateBulletsHtml(items, repeatCounts, showTrends){
 function resBuildSectionHtml(title, cls, items, repeatCounts, showTrends){
   if(!items.length) return '';
   if(title === 'Swabs'){
-    const nh = items.filter(x => (x.subGroup || 'Night Hygiene') === 'Night Hygiene');
-    const mx = items.filter(x => x.subGroup === 'Swab Matrix');
-    let body = '';
-    if(nh.length){
-      body += `<div class="res-subgrp"><div class="res-subgrp-hd">Night Hygiene</div>${resBuildDateBulletsHtml(nh, repeatCounts, showTrends)}</div>`;
-    }
-    if(mx.length){
-      body += `<div class="res-subgrp"><div class="res-subgrp-hd">Swab Matrix</div>${resBuildDateBulletsHtml(mx, repeatCounts, showTrends)}</div>`;
-    }
-    return `<div class="res-sec"><h3 class="res-sec-hd">${esc(title)}</h3>${body}</div>`;
+    const nh   = items.filter(x => (x.subGroup || 'Night Hygiene') === 'Night Hygiene');
+    const ctrl = items.filter(x => x.subGroup === 'Control Swabs');
+    const mx   = items.filter(x => x.subGroup === 'Swab Matrix');
+    const leftHtml =
+      `<div class="res-subgrp-hd">Night Hygiene</div>` +
+      (nh.length ? resBuildDateBulletsHtml(nh, repeatCounts, showTrends) : `<div style="font-size:11.5px;color:var(--ink-dim);padding:2px 0;">—</div>`) +
+      (ctrl.length ? `<div class="res-ctrl-sub"><div class="res-ctrl-hd">Control Swabs</div>${resBuildDateBulletsHtml(ctrl, repeatCounts, showTrends)}</div>` : '');
+    const rightHtml =
+      `<div class="res-subgrp-hd">Swab Matrix</div>` +
+      (mx.length ? resBuildDateBulletsHtml(mx, repeatCounts, showTrends) : `<div style="font-size:11.5px;color:var(--ink-dim);padding:2px 0;">—</div>`);
+    return `<div class="res-sec">
+      <h3 class="res-sec-hd">${esc(title)}</h3>
+      <div class="res-swabs-split">
+        <div class="res-swabs-col left">${leftHtml}</div>
+        <div class="res-swabs-col right">${rightHtml}</div>
+      </div>
+    </div>`;
   }
   return `<div class="res-sec">
     <h3 class="res-sec-hd${cls ? ' ' + cls : ''}">${esc(title)}</h3>
@@ -4980,13 +5055,110 @@ function resAttachBundleMeta(tab, productName, retailer, meta){
   }
 }
 
-// V88: Pending results list for Nutritional (working days: 3/5/7/10, default 10w), Shelf-Life (kill + 14d), Special (10w)
+// V89: Add or edit/rename a Special sample in Results -> Special (name, place, date, estimated result date)
+function resOpenSpecialManualModal(editId){
+  const old = document.getElementById('resSpecBackdrop');
+  if(old) old.remove();
+  const list = schedList('special');
+  const existing = editId ? list.find(x => x.id === editId) : null;
+  const todayIso = resTodayIso();
+  const initDate = existing ? (existing.killDateIso || resParseDateToIso(existing.doneDate, existing.doneYear) || todayIso) : todayIso;
+  const initEst  = existing ? (existing.estDateIso || resAddWorkingDaysIso(initDate, Number(existing.turnaroundDays) || 10)) : resAddWorkingDaysIso(initDate, 10);
+  const initName = existing ? (existing.name || '') : '';
+  const initPlace = existing ? (existing.room || (existing.customer && existing.customer !== 'Other' && existing.customer !== 'Special' ? existing.customer : '')) : '';
+
+  const bd = document.createElement('div');
+  bd.id = 'resSpecBackdrop';
+  bd.className = 'res-m-backdrop';
+  bd.innerHTML = `<div class="res-m-card" style="max-width:380px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <b style="font-size:14px;color:var(--ink);">${existing ? 'Edit Special Sample' : 'Add Special Sample'}</b>
+      <button type="button" class="btn ghost" id="rsCloseBtn" style="padding:4px 9px;font-size:12px;">✕</button>
+    </div>
+    <label style="display:block;font-size:11px;color:var(--ink-dim);font-weight:700;margin-bottom:3px;">Sample name</label>
+    <input type="text" id="rsNameInp" class="res-m-inp" placeholder="e.g. Trial breast fillet / Shelf validation" value="${esc(initName)}">
+    <label style="display:block;font-size:11px;color:var(--ink-dim);font-weight:700;margin:8px 0 3px;">Place / Room / Customer</label>
+    <input type="text" id="rsPlaceInp" class="res-m-inp" placeholder="e.g. FP2 / Cutting / M&S" value="${esc(initPlace)}">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+      <div>
+        <label style="display:block;font-size:11px;color:var(--ink-dim);font-weight:700;margin-bottom:3px;">Date sent</label>
+        <input type="date" id="rsDateInp" class="res-m-inp" value="${esc(initDate)}">
+      </div>
+      <div>
+        <label style="display:block;font-size:11px;color:var(--ink-dim);font-weight:700;margin-bottom:3px;">Est. result date</label>
+        <input type="date" id="rsEstInp" class="res-m-inp" value="${esc(initEst)}">
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+      <button type="button" class="btn ghost" id="rsCancelBtn">Cancel</button>
+      <button type="button" class="btn" id="rsSaveBtn" style="background:rgba(248,113,113,.22);border-color:rgba(248,113,113,.6);color:#fca5a5;">${existing ? 'Save' : 'Add'}</button>
+    </div>
+  </div>`;
+  document.body.appendChild(bd);
+
+  let estTouched = !!existing;
+  const dateEl = bd.querySelector('#rsDateInp');
+  const estEl  = bd.querySelector('#rsEstInp');
+  const nameEl = bd.querySelector('#rsNameInp');
+  const placeEl = bd.querySelector('#rsPlaceInp');
+  estEl.addEventListener('change', ()=>{ estTouched = true; });
+  dateEl.addEventListener('change', ()=>{
+    if(!estTouched && dateEl.value) estEl.value = resAddWorkingDaysIso(dateEl.value, 10);
+  });
+  const close = ()=> bd.remove();
+  bd.querySelector('#rsCloseBtn').addEventListener('click', close);
+  bd.querySelector('#rsCancelBtn').addEventListener('click', close);
+  bd.addEventListener('click', e=>{ if(e.target === bd) close(); });
+  bd.querySelector('#rsSaveBtn').addEventListener('click', ()=>{
+    const nm = (nameEl.value || '').trim();
+    if(!nm){ nameEl.focus(); return; }
+    const pl = (placeEl.value || '').trim();
+    const dtIso = dateEl.value || todayIso;
+    const estIso = estEl.value || resAddWorkingDaysIso(dtIso, 10);
+    const dObj = new Date(dtIso + 'T12:00:00');
+    const ukStr = isNaN(dObj.getTime()) ? new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})
+      : dObj.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    if(existing){
+      existing.name = nm;
+      existing.room = pl;
+      existing.customer = pl || 'Other';
+      existing.killDateIso = dtIso;
+      existing.doneYear = isNaN(dObj.getTime()) ? new Date().getFullYear() : dObj.getFullYear();
+      existing.month = isNaN(dObj.getTime()) ? new Date().getMonth() : dObj.getMonth();
+      existing.doneDate = ukStr;
+      existing.estDateIso = estIso;
+    } else {
+      list.push({
+        id: 'sp_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+        name: nm,
+        customer: pl || 'Other',
+        room: pl,
+        month: isNaN(dObj.getTime()) ? new Date().getMonth() : dObj.getMonth(),
+        doneYear: isNaN(dObj.getTime()) ? new Date().getFullYear() : dObj.getFullYear(),
+        doneDate: ukStr,
+        killDateIso: dtIso,
+        estDateIso: estIso,
+        received: false,
+        manual: true
+      });
+    }
+    save();
+    close();
+    renderResultsTab();
+  });
+  setTimeout(()=> nameEl.focus(), 30);
+}
+
+// V88/V89: Pending results list for Nutritional (working days: 3/5/7/10, default 10w), Shelf-Life (kill + 14d), Special (custom est or 10w)
 // Ordered 1st = earliest estimated result date -> last = latest estimated result date.
 function resRenderSchedPending(tab){
   const list = schedList(tab) || [];
-  const sentAll = list.filter(e => schedDone(e));
-  const pendingAll = sentAll.filter(e => !schedReceived(e));
-  const recAll = sentAll.filter(e => schedReceived(e));
+  const isSpec = (tab === 'special');
+  const isSent = e => isSpec ? !!e.doneYear : schedDone(e);
+  const isRec  = e => isSent(e) && !!e.received;
+  const sentAll = list.filter(isSent);
+  const pendingAll = sentAll.filter(e => !isRec(e));
+  const recAll = sentAll.filter(isRec);
   const todayIso = resTodayIso();
 
   const enrich = e => {
@@ -4994,12 +5166,14 @@ function resRenderSchedPending(tab){
     const baseIso = e.killDateIso || resParseDateToIso(e.doneDate, e.doneYear) || todayIso;
     let estIso = '';
     let taDays = Number(e.turnaroundDays) || 10;
-    if(tab === 'shelf'){
+    if(isSpec && e.estDateIso){
+      estIso = e.estDateIso;
+    } else if(tab === 'shelf'){
       estIso = resAddDaysIso(baseIso, 14);
     } else {
       estIso = resAddWorkingDaysIso(baseIso, taDays);
     }
-    return { e, info, baseIso, estIso, taDays, received: schedReceived(e) };
+    return { e, info, baseIso, estIso, taDays, received: isRec(e) };
   };
 
   const shown = (resShowRec ? sentAll : pendingAll).map(enrich);
@@ -5013,6 +5187,7 @@ function resRenderSchedPending(tab){
   let html = `<div class="res-bar">
     <span class="res-bar-meta"><span class="cnt-r">${pendingAll.length} pending</span>${recAll.length ? ` · <span class="cnt-g">${recAll.length} received</span>` : ''}</span>
     <div class="res-bar-acts">
+      ${isSpec ? `<button type="button" class="res-tog-btn" id="resSpecAddBtn">+ Manual</button>` : ''}
       ${recAll.length ? `<button type="button" class="res-tog-btn${resShowRec ? ' on' : ''}" id="resShowRecBtn">${resShowRec ? 'Pending only' : `Show all (${sentAll.length})`}</button>` : ''}
     </div>
   </div>`;
@@ -5026,17 +5201,19 @@ function resRenderSchedPending(tab){
       const taBtn = tab === 'nutri'
         ? `<button type="button" class="res-ta-btn" data-resta="${esc(e.id)}" title="Tap to change turnaround working days (10w / 3w / 5w / 7w)">${taDays}w</button>`
         : '';
-      const cust = info.customer && info.customer !== 'Other' ? info.customer : '';
+      const placeTxt = isSpec ? (e.room || (info.customer && info.customer !== 'Other' && info.customer !== 'Special' ? info.customer : '')) : (info.customer && info.customer !== 'Other' ? info.customer : '');
       const parts = [
         `<span class="res-est ${estCls}">${esc(estTxt)}</span>`,
-        cust ? `<b>${esc(cust)}</b>` : '',
+        placeTxt ? `<b>${esc(placeTxt)}</b>` : '',
         `<span>${esc(info.name || '')}</span>`,
         sentTxt ? `<span class="res-extra">${esc(sentTxt)}</span>` : '',
         received && e.receivedDate ? `<span class="res-extra">✓ ${esc(e.receivedDate)}</span>` : ''
       ].filter(Boolean);
       return `<li class="res-pend-li${received ? ' is-rec' : ''}">
         <div class="res-pend-main">• ${parts.join('<span class="res-dot">·</span>')}${taBtn}</div>
+        ${isSpec ? `<button type="button" class="res-ta-btn" data-reseditsp="${esc(e.id)}" title="Rename / edit date & place" style="margin-left:0;">✎</button>` : ''}
         <button type="button" class="res-rec-btn${received ? ' on' : ''}" data-resrec="${esc(e.id)}">${received ? 'Received ✓' : 'Received'}</button>
+        ${isSpec ? `<button type="button" class="res-li-del" data-resdelsp="${esc(e.id)}" title="Delete">✕</button>` : ''}
       </li>`;
     }).join('') + `</ul>`;
   }
@@ -5045,9 +5222,28 @@ function resRenderSchedPending(tab){
 
   const recTog = document.getElementById('resShowRecBtn');
   if(recTog) recTog.addEventListener('click', ()=>{ resShowRec = !resShowRec; renderResultsTab(); });
+  const specAdd = document.getElementById('resSpecAddBtn');
+  if(specAdd) specAdd.addEventListener('click', ()=> resOpenSpecialManualModal(null));
 
   main.querySelectorAll('[data-resrec]').forEach(btn => btn.addEventListener('click', ()=>{
-    toggleSchedReceived(tab, btn.dataset.resrec);
+    if(isSpec){
+      const e = schedList('special').find(x => x.id === btn.dataset.resrec);
+      if(!e) return;
+      if(e.received){ e.received = false; e.receivedDate = null; }
+      else { e.received = true; e.receivedDate = new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
+      save(); renderResultsTab();
+    } else {
+      toggleSchedReceived(tab, btn.dataset.resrec);
+    }
+  }));
+
+  main.querySelectorAll('[data-reseditsp]').forEach(btn => btn.addEventListener('click', ()=>{
+    resOpenSpecialManualModal(btn.dataset.reseditsp);
+  }));
+  main.querySelectorAll('[data-resdelsp]').forEach(btn => btn.addEventListener('click', ()=>{
+    state.special = (state.special || []).filter(x => x.id !== btn.dataset.resdelsp);
+    save();
+    renderResultsTab();
   }));
 
   main.querySelectorAll('[data-resta]').forEach(btn => btn.addEventListener('click', ()=>{
@@ -5097,9 +5293,15 @@ function renderResultsTab(){
   if(!isAllView){
     html += `<input type="file" id="resFileInput" accept=".xlsx,.xls,.xlsm,.csv" multiple class="hidden">
     <div class="res-ingest">
-      <button type="button" class="res-btn" id="resDropZone">Upload</button>
-      <div class="res-paste" id="resPasteBox" tabindex="0">Paste</div>
-      <button type="button" class="res-btn" id="resManualBtn">Manual</button>
+      <button type="button" class="res-btn" id="resDropZone" title="Upload SIS Adverse Notification (.xlsx)" aria-label="Upload">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </button>
+      <div class="res-paste" id="resPasteBox" tabindex="0" title="Click and press Ctrl+V to paste SIS Adverse Notification" aria-label="Paste">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+      </div>
+      <button type="button" class="res-btn" id="resManualBtn" title="Add manually" aria-label="Manual">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      </button>
     </div>`;
     if(grnN > 0 || resShowAll){
       html += `<div class="res-bar">
@@ -5114,7 +5316,9 @@ function renderResultsTab(){
       <span class="res-bar-meta">2-month rolling · <span class="cnt-r">${redN} pending</span> · <span class="cnt-g">${grnN} rechecked</span></span>
       <div class="res-bar-acts">
         <button type="button" class="res-tog-btn${resShowAll ? ' on' : ''}" id="resShowAllBtn">${resShowAll ? 'Red only' : `Show all (${pool.length})`}</button>
-        <button type="button" class="res-tog-btn" id="resManualBtn">Manual</button>
+        <button type="button" class="res-tog-btn" id="resManualBtn" title="Add manually" aria-label="Manual" style="display:inline-flex;align-items:center;padding:4px 8px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </button>
       </div>
     </div>`;
   }
@@ -5256,6 +5460,122 @@ function taskPositionFmtBar(){
   bar.style.left = left + 'px';
   bar.style.top  = top + 'px';
 }
+function taskClearHiliteInSelection(ed){
+  const sel = window.getSelection();
+  if(!sel || !sel.rangeCount) return false;
+  const range = sel.getRangeAt(0);
+  const isHi = el => {
+    if(!el || el.nodeType !== 1 || el === ed) return false;
+    if(el.tagName === 'MARK') return true;
+    const bg = (el.style && el.style.backgroundColor || '').trim().toLowerCase();
+    return !!(bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'inherit' && bg !== 'initial');
+  };
+  const unwrapIfBare = el => {
+    if(!el || !el.parentNode || el === ed) return;
+    if(el.tagName === 'MARK' || (el.tagName === 'SPAN' && !el.getAttribute('style') && !el.className)){
+      const p = el.parentNode;
+      while(el.firstChild) p.insertBefore(el.firstChild, el);
+      p.removeChild(el);
+    }
+  };
+  const stripBg = el => {
+    if(el.style) el.style.removeProperty('background-color');
+    if(el.getAttribute && el.getAttribute('style') !== null && !el.getAttribute('style').trim()){
+      el.removeAttribute('style');
+    }
+    unwrapIfBare(el);
+  };
+  const findHiAnc = node => {
+    let n = node && node.nodeType === 3 ? node.parentNode : node;
+    while(n && n !== ed){
+      if(isHi(n)) return n;
+      n = n.parentNode;
+    }
+    return null;
+  };
+  const hiStart = findHiAnc(range.startContainer);
+  const hiEnd   = findHiAnc(range.endContainer);
+  const desc = [];
+  const walker = document.createTreeWalker(ed, NodeFilter.SHOW_ELEMENT);
+  let cur;
+  while((cur = walker.nextNode())){
+    if(isHi(cur) && (range.collapsed ? cur.contains(range.startContainer) : sel.containsNode(cur, true))){
+      desc.push(cur);
+    }
+  }
+  if(!hiStart && !hiEnd && !desc.length) return false;
+
+  if(range.collapsed){
+    if(hiStart) stripBg(hiStart);
+    return true;
+  }
+
+  // Selection strictly inside a single highlighted element: split cleanly preserving other inline styles
+  if(hiStart && hiStart === hiEnd){
+    const beforeRange = document.createRange();
+    beforeRange.setStart(hiStart, 0);
+    beforeRange.setEnd(range.startContainer, range.startOffset);
+    const afterRange = document.createRange();
+    afterRange.setStart(range.endContainer, range.endOffset);
+    afterRange.setEnd(hiStart, hiStart.childNodes.length);
+
+    const beforeFrag = beforeRange.cloneContents();
+    const midFrag    = range.cloneContents();
+    const afterFrag  = afterRange.cloneContents();
+
+    const tmp = document.createElement('span');
+    tmp.appendChild(midFrag);
+    tmp.querySelectorAll('*').forEach(ch => { if(isHi(ch)) stripBg(ch); });
+
+    const parent = hiStart.parentNode;
+    const ref = hiStart.nextSibling;
+    const makeClone = frag => {
+      if(!frag.textContent && !frag.querySelector('br,img')) return null;
+      const c = hiStart.cloneNode(false);
+      c.appendChild(frag);
+      return c;
+    };
+    const bEl = makeClone(beforeFrag);
+    const aEl = makeClone(afterFrag);
+    const midWrap = document.createElement('span');
+    if(hiStart.tagName !== 'MARK' && hiStart.getAttribute('style')){
+      midWrap.setAttribute('style', hiStart.getAttribute('style'));
+      midWrap.style.removeProperty('background-color');
+      if(!midWrap.getAttribute('style').trim()) midWrap.removeAttribute('style');
+    }
+    while(tmp.firstChild) midWrap.appendChild(tmp.firstChild);
+
+    parent.removeChild(hiStart);
+    if(bEl) parent.insertBefore(bEl, ref);
+    const newRange = document.createRange();
+    if(midWrap.getAttribute('style')){
+      parent.insertBefore(midWrap, ref);
+      newRange.selectNodeContents(midWrap);
+    } else {
+      const firstMid = midWrap.firstChild;
+      const lastMid = midWrap.lastChild;
+      while(midWrap.firstChild) parent.insertBefore(midWrap.firstChild, ref);
+      if(firstMid && lastMid){
+        newRange.setStartBefore(firstMid);
+        newRange.setEndAfter(lastMid);
+      }
+    }
+    if(aEl) parent.insertBefore(aEl, ref);
+    sel.removeAllRanges();
+    sel.addRange(newRange);
+    return true;
+  }
+
+  desc.forEach(stripBg);
+  if(hiStart && ed.contains(hiStart)) stripBg(hiStart);
+  if(hiEnd && hiEnd !== hiStart && ed.contains(hiEnd)) stripBg(hiEnd);
+  return true;
+}
+function taskNeedsSpringOnionRemind(){
+  const dow = new Date().getDay(); // 1=Mon, 2=Tue, 5=Fri
+  if(dow !== 1 && dow !== 2 && dow !== 5) return false;
+  return state.springOnionDoneDay !== resTodayIso();
+}
 function taskExecFmt(cmd){
   const ed = taskGetActiveEditor();
   if(!ed) return;
@@ -5265,9 +5585,9 @@ function taskExecFmt(cmd){
     const next = (cur === 'h1') ? 'h2' : (cur === 'h2') ? 'div' : 'h1';
     document.execCommand('formatBlock', false, next);
   } else if(cmd === 'hilite'){
-    const cur = document.queryCommandValue('hiliteColor') || '';
-    const hasHi = cur && cur !== 'transparent' && cur !== 'rgba(0, 0, 0, 0)' && cur !== 'rgb(25, 25, 25)';
-    document.execCommand('hiliteColor', false, hasHi ? 'transparent' : 'rgba(250, 204, 21, 0.28)');
+    if(!taskClearHiliteInSelection(ed)){
+      document.execCommand('hiliteColor', false, 'rgba(250, 204, 21, 0.28)');
+    }
   } else {
     document.execCommand(cmd, false, null);
   }
@@ -5285,8 +5605,11 @@ function renderTaskTab(){
     if(document.activeElement !== existingR && typeof state.taskHtmlRight === 'string' && existingR.innerHTML !== state.taskHtmlRight){
       existingR.innerHTML = state.taskHtmlRight;
     }
+    const remEl = document.getElementById('taskSpringRemind');
+    if(remEl) remEl.classList.toggle('hidden', !taskNeedsSpringOnionRemind());
     return;
   }
+  const showSO = taskNeedsSpringOnionRemind();
   main.innerHTML = `<div class="task-shell">
     <button type="button" class="task-fmt-toggle${taskBarPinned?' on':''}" id="taskFmtToggle" title="Formatting toolbar">Aa</button>
     <div class="task-fmt-bar${taskBarPinned?' pinned':' hidden'}" id="taskFmtBar">
@@ -5296,9 +5619,13 @@ function renderTaskTab(){
       <button type="button" class="task-fmt-btn" data-tcmd="italic" title="Italic"><i>I</i></button>
       <button type="button" class="task-fmt-btn" data-tcmd="strikeThrough" title="Strikethrough"><s>S</s></button>
       <button type="button" class="task-fmt-btn" data-tcmd="underline" title="Underline"><u>U</u></button>
-      <button type="button" class="task-fmt-btn" data-tcmd="hilite" title="Highlight">🖍</button>
+      <button type="button" class="task-fmt-btn" data-tcmd="hilite" title="Highlight / Unhighlight">🖍</button>
       <span class="task-fmt-sep"></span>
       <button type="button" class="task-fmt-btn" data-tcmd="insertUnorderedList" title="Bullet list">•</button>
+    </div>
+    <div id="taskSpringRemind" class="task-remind${showSO ? '' : ' hidden'}">
+      <span>🧅 <b>Spring Onions 3mm</b> — send today</span>
+      <button type="button" id="taskSpringDoneBtn">Done</button>
     </div>
     <div class="task-split">
       <div class="task-col left">
@@ -5313,6 +5640,15 @@ function renderTaskTab(){
   const edR = document.getElementById('taskEditorRight');
   edL.innerHTML = state.taskHtml || '';
   edR.innerHTML = state.taskHtmlRight || '';
+  const soBtn = document.getElementById('taskSpringDoneBtn');
+  if(soBtn){
+    soBtn.addEventListener('click', ()=>{
+      state.springOnionDoneDay = resTodayIso();
+      save();
+      const remEl = document.getElementById('taskSpringRemind');
+      if(remEl) remEl.classList.add('hidden');
+    });
+  }
   [edL, edR].forEach(ed=>{
     ed.addEventListener('focus', ()=>{ taskActiveEditorId = ed.id; });
     ed.addEventListener('input', taskScheduleSave);
@@ -5757,7 +6093,7 @@ let entryMims = JSON.parse(localStorage.getItem(LS_ENTRY_MIMS) || 'null')
 // entryMims — the merge/heal steps above only ADD rows / fill blanks. One-time refresh from the
 // baked seed (runs BEFORE the bracket patch below so its placeholders are re-applied on top).
 (function entryRefreshMimsFromSeedV44(){
-  const FLAG='unified.mimsSeedRefresh.v66b'; // v66b: Spring Onions 3mm moved to unique MIMS_1010 (fixed MIMS_1008 collision) // v66: Intentionally Open Packed + Raw Portions Investigation Product + Ext/Int Intake 2SP002
+  const FLAG='unified.mimsSeedRefresh.v89'; // v89: External Bulk 2SP149 (£15.37) + Lairage Dolav Investigation Swab
   try{ if(localStorage.getItem(FLAG)) return; }catch(_e){ return; }
   if(typeof MIMS_SEED==='undefined' || !Array.isArray(MIMS_SEED)) return;
   entryMims = MIMS_SEED.map(m=>({...m}));
@@ -6377,13 +6713,140 @@ function entryJumpConsume(){
     document.getElementById('entryNextNum').textContent = entryNextNumber();
   }catch(_e){}
 }
+let specialMode = false;
+let entryKnownRecKeys = new Set((typeof entryRecords !== 'undefined' && Array.isArray(entryRecords)) ? entryRecords.map(r => `${r.num}|${r.time||''}`) : []);
+let entrySubHistTimer = null;
+(function bindHdrSpecialBtn(){
+  const btn = document.getElementById('hdrSpecialBtn');
+  if(!btn) return;
+  btn.addEventListener('click', ()=>{
+    specialMode = !specialMode;
+    btn.classList.toggle('on', specialMode);
+    if(specialMode && typeof entryRecords !== 'undefined' && Array.isArray(entryRecords)){
+      entryRecords.forEach(r => entryKnownRecKeys.add(`${r.num}|${r.time||''}`));
+    }
+    try{ entryFlashToast(specialMode ? 'Special mode ON — next entries tracked in Results → Special' : 'Special mode OFF'); }catch(_e){}
+  });
+})();
+function entryLocalDateIso(dt){
+  const d = (dt instanceof Date && !isNaN(dt.getTime())) ? dt : new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function entrySnapshotSubHistory(recsOverride, dayKeyOverride){
+  try{
+    if(typeof state === 'undefined' || !state) return;
+    if(!state.subHistory || typeof state.subHistory !== 'object') state.subHistory = {};
+    const src = Array.isArray(recsOverride) ? recsOverride : entryRecords;
+    const byDay = new Map();
+    for(const rec of src){
+      const m = (typeof entryMimsRowFor === 'function') ? entryMimsRowFor(rec.mimsBarcode || rec.barcode) : null;
+      const prodType = String((m && m.product) || '').trim().toLowerCase();
+      if(prodType === 'swab' || prodType === 'water' || prodType === 'air') continue;
+      const dk = dayKeyOverride || (rec.time ? entryLocalDateIso(new Date(rec.time)) : entryLocalDateIso(new Date()));
+      const b = String(rec.barcode || (m && !entryIsSyntheticBarcode(m.barcode) ? m.barcode : '') || '').trim();
+      const d = String(rec.desc || (m && m.descrptn) || '').trim();
+      const r = String((rec.manualCellOverrides && rec.manualCellOverrides.RETAILER) || (m && m.retailer) || '').trim();
+      const k = rec.kdate ? String(rec.kdate).slice(0,10) : '';
+      const rm = String((m && m.other_id) || '').trim();
+      if(!b && !d) continue;
+      if(!byDay.has(dk)) byDay.set(dk, new Map());
+      const dedupKey = (b ? ('b:' + b) : ('d:' + r.toLowerCase() + '|' + d.toLowerCase())) + '|' + k;
+      byDay.get(dk).set(dedupKey, { d, r, b, k, rm });
+    }
+    const todayKey = entryLocalDateIso(new Date());
+    let changed = false;
+    for(const [dk, map] of byDay.entries()){
+      const arr = Array.from(map.values());
+      if(!arr.length) continue;
+      if(dk === todayKey && !recsOverride){
+        const prevStr = JSON.stringify(state.subHistory[dk] || []);
+        const nextStr = JSON.stringify(arr);
+        if(prevStr !== nextStr){ state.subHistory[dk] = arr; changed = true; }
+      } else {
+        const existing = Array.isArray(state.subHistory[dk]) ? state.subHistory[dk] : [];
+        const merged = new Map();
+        existing.forEach(x => {
+          const mk = (x.b ? ('b:' + x.b) : ('d:' + String(x.r||'').toLowerCase() + '|' + String(x.d||'').toLowerCase())) + '|' + (x.k || '');
+          merged.set(mk, x);
+        });
+        arr.forEach(x => {
+          const mk = (x.b ? ('b:' + x.b) : ('d:' + String(x.r||'').toLowerCase() + '|' + String(x.d||'').toLowerCase())) + '|' + (x.k || '');
+          merged.set(mk, x);
+        });
+        const nextArr = Array.from(merged.values());
+        if(JSON.stringify(existing) !== JSON.stringify(nextArr)){
+          state.subHistory[dk] = nextArr;
+          changed = true;
+        }
+      }
+    }
+    const cutMs = Date.now() - 8 * 86400000;
+    for(const dk of Object.keys(state.subHistory)){
+      const dt = Date.parse(dk + 'T12:00:00Z');
+      if(isNaN(dt) || dt < cutMs){ delete state.subHistory[dk]; changed = true; }
+    }
+    if(changed && typeof save === 'function') save();
+  }catch(_e){}
+}
+function entryCaptureSpecialNewRecords(){
+  try{
+    if(entryKnownRecKeys === null){
+      entryKnownRecKeys = new Set(entryRecords.map(r => `${r.num}|${r.time||''}`));
+      return;
+    }
+    let addedSpecial = false;
+    const now = new Date();
+    const ukDate = now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    for(const rec of entryRecords){
+      const key = `${rec.num}|${rec.time||''}`;
+      if(entryKnownRecKeys.has(key)) continue;
+      entryKnownRecKeys.add(key);
+      if(specialMode && !rec._specialLogged){
+        rec.isSpecial = true;
+        rec._specialLogged = true;
+        const m = (typeof entryMimsRowFor === 'function') ? entryMimsRowFor(rec.mimsBarcode || rec.barcode) : null;
+        const name = String(rec.desc || (m && m.descrptn) || 'Special Sample').trim();
+        const ret = String((rec.manualCellOverrides && rec.manualCellOverrides.RETAILER) || (m && m.retailer) || '').trim();
+        const room = String((rec.manualCellOverrides && rec.manualCellOverrides.OTHER_ID) || (m && m.other_id) || '').trim();
+        const place = (ret && ret.toLowerCase() !== '2sisters') ? ret : room;
+        const kdIso = rec.kdate ? String(rec.kdate).slice(0,10) : resTodayIso();
+        const list = (state.special ||= []);
+        const normN = name.toLowerCase();
+        const dup = list.find(x => !x.received && String(x.name||'').trim().toLowerCase() === normN && (x.killDateIso || '') === kdIso);
+        if(!dup){
+          list.push({
+            id: 'sp_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+            name,
+            customer: place || 'Other',
+            room: place,
+            month: now.getMonth(),
+            doneYear: now.getFullYear(),
+            doneDate: ukDate,
+            killDateIso: kdIso,
+            estDateIso: resAddWorkingDaysIso(kdIso, 10),
+            received: false,
+            fromSpecialBtn: true
+          });
+          addedSpecial = true;
+        }
+      }
+    }
+    if(addedSpecial){
+      if(typeof save === 'function') save();
+      if(typeof currentTab !== 'undefined' && currentTab === 'results' && resultsSubTab === 'special') renderResultsTab();
+    }
+  }catch(_e){}
+}
 function entrySaveLocal(){
   try{ entryJumpConsume(); }catch(_e){}
   try{ entryStampEdits(); }catch(_e){}
+  try{ entryCaptureSpecialNewRecords(); }catch(_e){}
   localStorage.setItem(LS_ENTRY_RECORDS, JSON.stringify(entryRecords));
   localStorage.setItem(LS_ENTRY_TICKS, JSON.stringify(entryTicks));
   localStorage.setItem(LS_ENTRY_DELETED, JSON.stringify(entryDeleted));
   entrySyncScheduleWrite();
+  clearTimeout(entrySubHistTimer);
+  entrySubHistTimer = setTimeout(()=>{ entrySnapshotSubHistory(); }, 1200);
 }
 function entrySaveMims(){ localStorage.setItem(LS_ENTRY_MIMS, JSON.stringify(entryMims)); entryMimsSyncScheduleWrite(); }
 function entrySaveLookup(){
@@ -7802,6 +8265,7 @@ const RAW_PORTIONS_ITEMS = [
 ];
 let entryRpAddedThisSession = new Map();
 let entryRpUndoStack = [];   // V66: { num, barcode, item, wasExt }
+let entryRpForceRaw = false; // V89: Monday override — forces Raw Portions without ticking External Bulk
 
 function entryRawPortionsRoutineId(item){
   if(!item) return null;
@@ -7813,8 +8277,9 @@ function entryRawPortionsRoutineId(item){
 function entryRawPortionsBtnHtml(item){
   const rid = entryRawPortionsRoutineId(item);
   const ticked = rid ? isDone(rid, 'weekly') : false;
-  const tag = ticked ? '<span style="color:var(--done);font-size:10px;margin-left:4px;">RAW</span>'
-                     : '<span style="color:#a855f7;font-size:10px;margin-left:4px;">EXT</span>';
+  const isRaw = ticked || entryRpForceRaw;
+  const tag = isRaw ? '<span style="color:var(--done);font-size:10px;margin-left:4px;">RAW</span>'
+                    : '<span style="color:#a855f7;font-size:10px;margin-left:4px;">EXT</span>';
   const mine = entryRpUndoStack.filter(x => x.barcode === item.barcode);
   const extN = mine.filter(x => x.wasExt).length;
   const rawN = mine.length - extN;
@@ -7825,17 +8290,20 @@ function entryRawPortionsBtnHtml(item){
   if(extN) parts.push(`+${extN} ext`);
   if(rawN) parts.push(`+${rawN} raw`);
   const subTxt = parts.join(', ');
-  return `<button type="button" class="entry-picker-btn" data-rp-barcode="${esc(item.barcode)}" data-rp-label="${esc(item.label)}" style="border-left:3px solid ${ticked?'var(--done)':'#a855f7'};${bg}">` +
+  return `<button type="button" class="entry-picker-btn" data-rp-barcode="${esc(item.barcode)}" data-rp-label="${esc(item.label)}" style="border-left:3px solid ${isRaw?'var(--done)':'#a855f7'};${bg}">` +
     `${esc(item.label)}${tag}<span class="sub" data-rp-count="${esc(item.barcode)}">${esc(subTxt)}</span>` +
   `</button>`;
 }
 function entryRawPortionsRenderGrid(){
   const grid = document.getElementById('entryRawPortionsGrid');
   grid.innerHTML = RAW_PORTIONS_ITEMS.map(entryRawPortionsBtnHtml).join('');
+  const fb = document.getElementById('entryRpForceBtn');
+  if(fb) fb.classList.toggle('on', entryRpForceRaw);
 }
 function entryRawPortionsOpen(){
   entryRpAddedThisSession = new Map();
   entryRpUndoStack = [];
+  entryRpForceRaw = false;
   entryRawPortionsRenderGrid();
   document.getElementById('entryRawPortionsCard').classList.remove('hidden');
   document.getElementById('entryRawPortionsCard').scrollIntoView({behavior:'smooth', block:'end'});
@@ -7849,14 +8317,15 @@ function entryRawPortionsClose(){
 function entryRawPortionsAdd(barcode, item){
   const portionLabel = item ? item.label : '';
   const routineId = entryRawPortionsRoutineId(item);
-  // Routine tick check: if this week's External Bulk is already ticked → Raw Portions.
-  // Otherwise → External Bulk (first send of the week). Either way tick it.
+  // Routine tick check: if this week's External Bulk is already ticked OR Force Raw is ON → Raw Portions.
+  // Otherwise → External Bulk (first send of the week) and tick it.
   const extAlreadySent = routineId ? isDone(routineId, 'weekly') : false;
+  const useRaw = extAlreadySent || entryRpForceRaw;
   const rawMims = entryMimsRowFor(barcode);
   const extMims = entryMimsRowFor('MIMS_0019');
-  const useMims = extAlreadySent ? rawMims : (extMims || rawMims);
-  const source = extAlreadySent ? 'raw-portions' : 'external-bulk';
-  const entryDesc = extAlreadySent ? portionLabel || 'Raw Portions' : 'External Bulk';
+  const useMims = useRaw ? rawMims : (extMims || rawMims);
+  const source = useRaw ? 'raw-portions' : 'external-bulk';
+  const entryDesc = useRaw ? portionLabel || 'Raw Portions' : 'External Bulk';
   if(!useMims) return;
   const num = entryNextNumber();
   const now = new Date();
@@ -7877,7 +8346,7 @@ function entryRawPortionsAdd(barcode, item){
   const presetTime = (typeof rapidActivePresetTime === 'function') ? rapidActivePresetTime() : null;
   if(presetTime) rec.timeOverride = presetTime;
   // Record External Bulk routine tick ownership so undo / delete unticks it cleanly.
-  if(routineId && !extAlreadySent){
+  if(routineId && !useRaw){
     const k = tickKey(routineId, 'weekly');
     const period = weekKey();
     const prev = state.ticks[k] == null ? null : state.ticks[k];
@@ -7885,15 +8354,22 @@ function entryRawPortionsAdd(barcode, item){
     rec.autoTicks = [{ k, period, owner: true, prev, prevDate, name: portionLabel || 'External Bulk' }];
   }
   entryRecords.push(rec);
-  if(routineId && !extAlreadySent){
+  if(routineId && !useRaw){
     toggleDone(routineId, 'weekly');
     try{ render(); }catch(_e){}
   }
-  entryRpUndoStack.push({ num, barcode, item, wasExt: !extAlreadySent });
+  entryRpUndoStack.push({ num, barcode, item, wasExt: !useRaw });
   entryRpAddedThisSession.set(barcode, (entryRpAddedThisSession.get(barcode)||0)+1);
   entrySaveLocal();
   renderEntryAll();
   entryRawPortionsRenderGrid();
+}
+const _rpForceBtn = document.getElementById('entryRpForceBtn');
+if(_rpForceBtn){
+  _rpForceBtn.addEventListener('click', ()=>{
+    entryRpForceRaw = !entryRpForceRaw;
+    entryRawPortionsRenderGrid();
+  });
 }
 document.getElementById('entryRawPortionsGrid').addEventListener('click', e=>{
   const btn = e.target.closest('[data-rp-barcode]'); if(!btn) return;
@@ -7925,12 +8401,16 @@ document.getElementById('entryRawPortionsUndo').addEventListener('click', ()=>{
 });
 document.getElementById('entryRawPortionsClose').addEventListener('click', entryRawPortionsClose);
 
-// V66: Spring Onions 3mm — 1 tap adds 1 entry with today's kill & pack date.
+// V66/V89: Spring Onions 3mm — 1 tap adds 1 entry with today's kill & pack date & clears Mon/Tue/Fri Tasks reminder.
 function entrySpringOnionsAdd(){
   const m = rapidFindMims(r => rapidNorm(r.descrptn) === 'spring onions 3mm') || entryMimsRowFor('MIMS_1010');
   if(!m){ alert('Spring Onions 3mm not found in MIMS.'); return; }
   const t = rapidToday();
   rapidAddRecs([{ mims: m, kdate: t, pdate: t }], 'Spring Onions 3mm');
+  state.springOnionDoneDay = t;
+  save();
+  const remEl = document.getElementById('taskSpringRemind');
+  if(remEl) remEl.classList.add('hidden');
 }
 
 // V76: Salmonella Testing widget — prompts Product + Kill Date, adds 5 entries
@@ -11485,11 +11965,11 @@ function entryRebindPromptLoopHandlers(){
     if(e.key === 'Enter'){ e.preventDefault(); entryPromptLoopCommit(true); }
   });
 }
-function entryPromptLoopCommit(save){
+function entryPromptLoopCommit(doSave){
   if(!entryPromptLoop) return;
   const st = entryPromptLoop;
   const num = st.nums[st.idx];
-  if(save){
+  if(doSave){
     const v = document.getElementById('entryPromptLoopInput').value.trim();
     if(v){
       const rec = entryRecords.find(x => x.num === num);
@@ -11498,7 +11978,21 @@ function entryPromptLoopCommit(save){
         rec.manualCellOverrides[st.config.column] = v;
         // Description column also updates the record's desc field so the
         // Simplified table shows the renamed value, not "Control Swab".
-        if(st.config.column === 'DESCRIPTN') rec.desc = v;
+        if(st.config.column === 'DESCRIPTN'){
+          rec.desc = v;
+          // V89: Remember renamed Control Swab names so Results tab tracks them under Control Swabs
+          const isCtrl = rec.mimsBarcode === 'MIMS_0361' || rec.mimsBarcode === 'MIMS_0059' || rec.mimsBarcode === 'MIMS_0042' ||
+                         String((st.config && st.config.hint) || '').toLowerCase().includes('control swab');
+          if(isCtrl && typeof state !== 'undefined'){
+            if(!Array.isArray(state.controlSwabNames)) state.controlSwabNames = [];
+            const normV = v.trim().toLowerCase().replace(/\s+/g,' ');
+            if(normV && !state.controlSwabNames.some(n => String(n||'').trim().toLowerCase().replace(/\s+/g,' ') === normV)){
+              state.controlSwabNames.unshift(v.trim());
+              if(state.controlSwabNames.length > 100) state.controlSwabNames.length = 100;
+              if(typeof save === 'function') save();
+            }
+          }
+        }
       }
     }
   }
@@ -12667,6 +13161,7 @@ function entryDayCheck(forceOffline){
   const old = entryRecords.filter(r => new Date(r.time || 0).getTime() < startOfToday);
   const numberedOld = old.filter(r => !r.noSampCount && r.num != null && r.num > 0);
   if(numberedOld.length > 50){
+    try{ entrySnapshotSubHistory(old, last); }catch(_e){}
     try{ localStorage.setItem(LS_ENTRY_DAYARCHIVE, JSON.stringify({ day: last, at: new Date().toISOString(), records: old, ticks: entryTicks })); }catch(_e){}
     // V54/V69: date each clear-tombstone just after that record's own timestamp
     // (capped just before midnight), so it can never hide newer pre-entered
@@ -15904,6 +16399,7 @@ const barcodeSearch = document.getElementById('barcodeSearch');
 const barcodeShowDelisted = document.getElementById('barcodeShowDelisted');
 
 const ROOM_LABEL = { fp1:'FP1', fp2:'FP2', cut:'Cutting', deb:'Deboning', none:'—' };
+const ROOM_COLOR = { fp1:'var(--room-fp1)', fp2:'var(--room-fp2)', cut:'var(--room-cut)', deb:'var(--room-deb)', none:'var(--ink-dim)' };
 
 function renderBarcodesList(){
   const q = (barcodeSearch.value||'').trim().toLowerCase();
@@ -15926,7 +16422,11 @@ function renderBarcodesList(){
   const parts = [];
   for(const cust of custOrder){
     if(!buckets[cust]) continue;
-    parts.push(`<div style="margin-top:14px; font-weight:700; font-size:14px; color:var(--fg, #111);">${esc(cust)}</div>`);
+    const custCls = (typeof entryRetailerColorClass === 'function') ? entryRetailerColorClass(cust) : (typeof lineCustomerColorClass === 'function' ? lineCustomerColorClass(cust) : '');
+    const custHtml = custCls
+      ? `<span class="${custCls === 'line-cust-color-ms' ? custCls : ('line-cust-badge ' + custCls)}" style="font-size:13px;font-weight:700;">${esc(cust)}</span>`
+      : `<span style="color:var(--ink);font-size:14px;font-weight:700;">${esc(cust)}</span>`;
+    parts.push(`<div style="margin-top:16px;padding-bottom:4px;border-bottom:1px solid var(--line);">${custHtml}</div>`);
     // room order: fp1, fp2, cut, deb, none, then any others
     const roomKeys = Object.keys(buckets[cust]);
     const preferred = ['fp1','fp2','cut','deb','none'];
@@ -15935,13 +16435,14 @@ function renderBarcodesList(){
       return (ia<0?99:ia) - (ib<0?99:ib);
     });
     for(const room of roomKeys){
-      parts.push(`<div style="margin:6px 0 2px; font-size:12px; color:#666;">${esc(ROOM_LABEL[room]||room)}</div>`);
+      const rCol = ROOM_COLOR[room] || 'var(--ink-dim)';
+      parts.push(`<div style="margin:8px 0 3px; font-size:12px; font-weight:700; color:${rCol}; letter-spacing:.02em;">${esc(ROOM_LABEL[room]||room)}</div>`);
       for(const p of buckets[cust][room]){
         const val = esc(p.barcode||'');
-        const delTag = p.delisted ? ' <span style="color:#a00; font-size:11px;">(delisted)</span>' : '';
+        const delTag = p.delisted ? ' <span style="color:var(--danger); font-size:11px;">(delisted)</span>' : '';
         parts.push(
           `<div style="display:flex; gap:8px; align-items:center; padding:4px 0;">`+
-          `<div style="flex:1; font-size:14px;">${esc(p.name)}${delTag}</div>`+
+          `<div style="flex:1; font-size:14px; color:var(--ink);">${esc(p.name)}${delTag}</div>`+
           `<input class="bc-input" data-pid="${esc(p.id)}" value="${val}" placeholder="barcode" `+
           `style="width:140px; font-family:monospace; padding:6px 8px;" `+
           `autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">`+
@@ -15950,7 +16451,7 @@ function renderBarcodesList(){
       }
     }
   }
-  if(!parts.length) parts.push('<div style="padding:20px; text-align:center; color:#888;">No products match.</div>');
+  if(!parts.length) parts.push('<div style="padding:20px; text-align:center; color:var(--ink-dim);">No products match.</div>');
   barcodesList.innerHTML = parts.join('');
 }
 
@@ -16887,6 +17388,237 @@ function lineRenderWeeklyReport(){
   return html;
 }
 
+// V89: Missed Samples check — upload previous day's (or week's) Foreign Body .xlsx
+// export(s) and compare against the 7-day rolling submission archive (state.subHistory)
+// + live entryRecords to list products that RAN but were NOT sent.
+let lineMissedReport = null; // { fileCount, dates:[], ranProducts:[], missed:[], sentCount:0 }
+let lineMissedScope  = 'matched'; // 'matched' (uploaded day + next day + killDate) | 'week' (all 7 days)
+
+function lineExtractDateFromFilename(fname){
+  const s = String(fname || '');
+  let m = s.match(/(20\d{2})[-_./]?(\d{2})[-_./]?(\d{2})/);
+  if(m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = s.match(/(\d{2})[-_./](\d{2})[-_./](20\d{2})/);
+  if(m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return '';
+}
+function lineCollectRanWithDates(wb, fileName){
+  const ran = [];
+  const dates = new Set();
+  const addTs = ts => {
+    if(ts instanceof Date && !isNaN(ts.getTime())){
+      dates.add(entryLocalDateIso(ts));
+    }
+  };
+  const fbSheetNames = lineFindAllSheetNames(wb,['foreign body','metal','detecto']);
+  if(fbSheetNames.length){
+    const rows = lineReadRowsAcrossSheets(wb, fbSheetNames);
+    lineParseForeignBodySheet(rows).forEach(r=>{
+      addTs(r.ts);
+      if(!r.down && r.product) ran.push({ roomKey:r.roomKey==='kfc'?'kfc':r.roomKey, product:r.product, customer:r.customer||'' });
+    });
+    ran.push(...lineCollectKfcRanEvidence(rows));
+    ran.push(...lineCollectBoothRanEvidence(rows));
+  }
+  const kfcSheetNames = lineFindAllSheetNames(wb,['kfc']);
+  if(kfcSheetNames.length){
+    const rows = lineReadRowsAcrossSheets(wb, kfcSheetNames);
+    lineParseKfcSheet(rows).forEach(ev=>{
+      addTs(ev.ts);
+      if(ev.productType) ran.push({ roomKey:'kfc', product:ev.productType, customer:'KFC' });
+    });
+  }
+  if(!dates.size && fileName){
+    const fd = lineExtractDateFromFilename(fileName);
+    if(fd) dates.add(fd);
+  }
+  return { ran, dates: Array.from(dates).sort() };
+}
+function lineAllTrackableRoutineProducts(){
+  const out = [];
+  const seen = new Set();
+  state.customers.forEach(c=>{
+    if(c.other) return;
+    activeProducts(c.name).forEach(p=>{
+      rowsForProduct(p,c).forEach(r=>{
+        const key = r.name+'__'+c.name+'__'+r.room;
+        if(seen.has(key)) return;
+        seen.add(key);
+        out.push({ name:r.name, customer:c.name, roomKey:r.room, barcode:String(p.barcode||'').trim() });
+      });
+    });
+  });
+  return out;
+}
+function lineGatherSubmissions(dates, scope){
+  // Combine saved 7-day rolling archive with live entryRecords (so brand-new entries count immediately)
+  const hist = (state.subHistory && typeof state.subHistory === 'object') ? state.subHistory : {};
+  const allByDay = {};
+  Object.keys(hist).forEach(dk => {
+    if(Array.isArray(hist[dk])) allByDay[dk] = hist[dk].slice();
+  });
+  if(typeof entryRecords !== 'undefined' && Array.isArray(entryRecords)){
+    for(const rec of entryRecords){
+      const m = (typeof entryMimsRowFor === 'function') ? entryMimsRowFor(rec.mimsBarcode || rec.barcode) : null;
+      const prodType = String((m && m.product) || '').trim().toLowerCase();
+      if(prodType === 'swab' || prodType === 'water' || prodType === 'air') continue;
+      const dk = rec.time ? entryLocalDateIso(new Date(rec.time)) : entryLocalDateIso(new Date());
+      const b = String(rec.barcode || (m && !entryIsSyntheticBarcode(m.barcode) ? m.barcode : '') || '').trim();
+      const d = String(rec.desc || (m && m.descrptn) || '').trim();
+      const r = String((rec.manualCellOverrides && rec.manualCellOverrides.RETAILER) || (m && m.retailer) || '').trim();
+      const k = rec.kdate ? String(rec.kdate).slice(0,10) : '';
+      const rm = String((m && m.other_id) || '').trim();
+      if(!b && !d) continue;
+      if(!allByDay[dk]) allByDay[dk] = [];
+      allByDay[dk].push({ d, r, b, k, rm });
+    }
+  }
+  const subs = [];
+  if(scope === 'week' || !dates || !dates.length){
+    Object.values(allByDay).forEach(arr => subs.push(...arr));
+    return { subs, archivedDays: Object.keys(allByDay).sort() };
+  }
+  const dateSet = new Set(dates);
+  const nextDaySet = new Set();
+  dates.forEach(dk => {
+    const dt = new Date(dk + 'T12:00:00');
+    if(!isNaN(dt.getTime())){
+      dt.setDate(dt.getDate() + 1);
+      nextDaySet.add(entryLocalDateIso(dt));
+    }
+  });
+  for(const [dk, arr] of Object.entries(allByDay)){
+    if(dateSet.has(dk) || nextDaySet.has(dk)){
+      subs.push(...arr);
+    } else {
+      // Also catch e.g. Monday morning sending Saturday's killDate
+      arr.forEach(s => { if(s.k && dateSet.has(s.k)) subs.push(s); });
+    }
+  }
+  return { subs, archivedDays: Object.keys(allByDay).sort() };
+}
+function lineProductWasSubmitted(p, subs){
+  const pCustNorm = lineNormalizeCustomerName(p.customer);
+  const pBc = String(p.barcode || '').trim();
+  for(const s of subs){
+    const sBc = String(s.b || '').trim();
+    if(pBc && sBc){
+      if(pBc === sBc) return true;
+      if(pBc.length >= 10 && sBc.length >= 10 && pBc.slice(0,10) === sBc.slice(0,10)) return true;
+    }
+    const sCustNorm = lineNormalizeCustomerName(s.r || '');
+    const sDesc = String(s.d || '');
+    const custMatches = (sCustNorm && sCustNorm === pCustNorm) ||
+      sDesc.toLowerCase().includes(p.customer.toLowerCase()) ||
+      (p.customer === 'Co-op' && sDesc.toLowerCase().includes('coop'));
+    if(!custMatches) continue;
+    if(p.customer === 'Booth'){
+      const pId = lineBoothIdentity(p.name), sId = lineBoothIdentity(sDesc);
+      if(pId && sId && pId === sId) return true;
+    }
+    const matches = lineMatchRemaining(p.roomKey, sDesc, [{ name:p.name, source:'Routine', roomKey:p.roomKey }]);
+    if(matches.length > 0) return true;
+  }
+  return false;
+}
+function lineRecomputeMissed(){
+  if(!lineMissedReport) return;
+  const { subs, archivedDays } = lineGatherSubmissions(lineMissedReport.dates, lineMissedScope);
+  const missed = lineMissedReport.ranProducts.filter(p => !lineProductWasSubmitted(p, subs));
+  lineMissedReport.missed = missed;
+  lineMissedReport.sentCount = lineMissedReport.ranProducts.length - missed.length;
+  lineMissedReport.archivedDays = archivedDays;
+}
+function lineHandleMissedFiles(files){
+  let ranAll = [];
+  const dateSet = new Set();
+  const readers = files.map(file => new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try{
+        const wb = XLSX.read(e.target.result, { type:'array', cellDates:true });
+        resolve(lineCollectRanWithDates(wb, file.name));
+      }catch(err){ resolve({ ran:[], dates:[] }); }
+    };
+    reader.onerror = () => resolve({ ran:[], dates:[] });
+    reader.readAsArrayBuffer(file);
+  }));
+  Promise.all(readers).then(results => {
+    results.forEach(r => {
+      ranAll.push(...r.ran);
+      r.dates.forEach(d => dateSet.add(d));
+    });
+    const routineProducts = lineAllTrackableRoutineProducts();
+    const ranProducts = routineProducts.filter(p => {
+      const custRan = ranAll.filter(r => lineNormalizeCustomerName(r.customer) === lineNormalizeCustomerName(p.customer) || r.customer === p.customer);
+      const acceptableRooms = [p.roomKey, ...lineCrossRoomsFor(p.customer, p.name)];
+      const roomRan = custRan.filter(r => acceptableRooms.includes(r.roomKey) || (p.roomKey === 'kfc' && r.roomKey === 'kfc'));
+      for(const r of roomRan){
+        if(p.customer === 'Booth'){
+          const pId = lineBoothIdentity(p.name), rId = lineBoothIdentity(r.product);
+          if(pId && rId && pId === rId) return true;
+          continue;
+        }
+        const matches = lineMatchRemaining(r.roomKey, r.product, [{ name:p.name, source:'Routine', roomKey:r.roomKey }]);
+        if(matches.length > 0) return true;
+      }
+      return false;
+    });
+    lineMissedReport = {
+      fileCount: files.length,
+      dates: Array.from(dateSet).sort(),
+      ranProducts,
+      missed: [],
+      sentCount: 0,
+      archivedDays: []
+    };
+    lineRecomputeMissed();
+    lineViewMode = 'missed';
+    render();
+  });
+}
+function lineRenderMissedReport(){
+  if(!lineMissedReport) return '';
+  lineRecomputeMissed();
+  const { dates, ranProducts, missed, sentCount, archivedDays } = lineMissedReport;
+  const dateLabel = dates.length ? dates.map(d => resIsoToShortUk(d)).join(', ') : 'Uploaded export';
+  const scopeLabel = lineMissedScope === 'week' ? 'Full 7 days' : 'Matched day (+next)';
+  const archInfo = archivedDays.length ? `${archivedDays.length}d saved` : 'no saved days yet';
+
+  let html = `<div class="line-weekly-report">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <div class="line-weekly-title" style="margin:0;">Missed samples · ${esc(dateLabel)}</div>
+      <button type="button" class="res-tog-btn${lineMissedScope==='week'?' on':''}" id="lineMissedScopeBtn" title="Switch comparison window">${scopeLabel}</button>
+    </div>
+    <div class="line-weekly-sub">${missed.length} not sent · ${sentCount}/${ranProducts.length} ran &amp; sent · ${archInfo}</div>`;
+
+  if(!ranProducts.length){
+    html += `<div class="empty" style="padding:14px 0;">No tracked products found in the uploaded file.</div></div>`;
+    return html;
+  }
+  if(!missed.length){
+    html += `<div class="empty" style="padding:14px 0;">All ${ranProducts.length} products that ran were sent. 🎉</div></div>`;
+    return html;
+  }
+
+  const byCustomer = {};
+  missed.forEach(p => {
+    if(!byCustomer[p.customer]) byCustomer[p.customer] = [];
+    byCustomer[p.customer].push(p);
+  });
+  Object.keys(byCustomer).sort((a,b)=>lineCustomerSortIndex(a)-lineCustomerSortIndex(b)||a.localeCompare(b)).forEach(customer => {
+    const custCls = lineCustomerColorClass(customer);
+    html += `<div class="line-weekly-cust">
+      <div class="line-weekly-cust-name ${custCls}">${esc(customer)}</div>`;
+    byCustomer[customer].forEach(p => {
+      html += `<div class="line-weekly-item">${esc(p.name)}</div>`;
+    });
+    html += `</div>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
 // Attaches "likely due" suggestions to the CURRENT run of every line in Rooms &
 // Lines too (not just By Customer) — so a missed product is visible right where
 // you'd notice it while walking the floor, not just when checking by customer.
@@ -16998,18 +17730,23 @@ function renderLineTab(){
 
   let html = `<div class="line-upload-row">
     <div class="line-upload-zone ${lineViewMode==='daily'?'line-upload-active':''}" id="lineUploadZone">
-      <div class="line-upload-title">${hasData?"Today's export":"Load the day's .xlsx export"}</div>
-      <div class="line-upload-sub">${hasData?'Tap to view · tap button to refresh':'Full-day export · replaces current view'}</div>
-      <button class="btn primary line-upload-btn" id="lineUploadBtn2">Upload file</button>
+      <div class="line-upload-title">Today</div>
+      <div class="line-upload-sub">${hasData?'Running lines':'Daily export'}</div>
+      <button class="btn primary line-upload-btn" id="lineUploadBtn2">Upload</button>
       ${hasData?`<button class="btn ghost line-clear-btn" id="lineClearBtn">Clear</button>`:''}
-      ${lineData.fileName?`<div class="line-filename">${lineData.fileName}</div>`:''}
+      ${lineData.fileName?`<div class="line-filename">${esc(lineData.fileName)}</div>`:''}
     </div>
     <div class="line-upload-zone line-upload-zone-alt ${lineViewMode==='weekly'?'line-upload-active':''}" id="lineWeeklyZone">
-      <div class="line-upload-title">${lineWeeklyReport?'Weekly report':'Upload weekly report'}</div>
-      <div class="line-upload-sub">${lineWeeklyReport?'Tap to view · tap button to reload':"One or more days' exports · shows what never ran"}</div>
-      <button class="btn line-upload-btn" id="lineWeeklyBtn2">Upload files</button>
+      <div class="line-upload-title">Weekly</div>
+      <div class="line-upload-sub">${lineWeeklyReport?`${lineWeeklyReport.fileCount} file${lineWeeklyReport.fileCount>1?'s':''}`:'Never ran'}</div>
+      <button class="btn line-upload-btn" id="lineWeeklyBtn2">Upload</button>
       ${lineWeeklyReport?`<button class="btn ghost line-clear-btn" id="lineWeeklyClearBtn">Clear</button>`:''}
-      ${lineWeeklyReport?`<div class="line-filename">${lineWeeklyReport.fileCount} file${lineWeeklyReport.fileCount>1?'s':''} loaded</div>`:''}
+    </div>
+    <div class="line-upload-zone line-upload-zone-missed ${lineViewMode==='missed'?'line-upload-active':''}" id="lineMissedZone">
+      <div class="line-upload-title">Missed</div>
+      <div class="line-upload-sub">${lineMissedReport?`${lineMissedReport.missed.length} not sent`:'Ran, not sent'}</div>
+      <button class="btn line-upload-btn" id="lineMissedBtn2">Upload</button>
+      ${lineMissedReport?`<button class="btn ghost line-clear-btn" id="lineMissedClearBtn">Clear</button>`:''}
     </div>
   </div>`;
 
@@ -17022,6 +17759,17 @@ function renderLineTab(){
       html += lineRenderWeeklyReport();
     } else {
       html += `<div class="empty">Upload one or more days' exports to see what never ran.</div>`;
+    }
+    main.innerHTML = html;
+    wireLineUpload();
+    return;
+  }
+
+  if(lineViewMode==='missed'){
+    if(lineMissedReport){
+      html += lineRenderMissedReport();
+    } else {
+      html += `<div class="empty">Upload a Foreign Body export to compare what ran against saved submissions.</div>`;
     }
     main.innerHTML = html;
     wireLineUpload();
@@ -17261,6 +18009,20 @@ function wireLineUpload(){
     if(lineWeeklyReport){ lineViewMode='weekly'; render(); }
     else document.getElementById('lineWeeklyImportFile').click();
   });
+  const mZone=document.getElementById('lineMissedZone');
+  const mBtn=document.getElementById('lineMissedBtn2');
+  const mClearBtn=document.getElementById('lineMissedClearBtn');
+  const mScopeBtn=document.getElementById('lineMissedScopeBtn');
+  if(mBtn) mBtn.addEventListener('click',(e)=>{ e.stopPropagation(); document.getElementById('lineMissedImportFile').click(); });
+  if(mClearBtn) mClearBtn.addEventListener('click',(e)=>{ e.stopPropagation(); lineMissedReport=null; lineViewMode='daily'; render(); });
+  if(mZone) mZone.addEventListener('click',()=>{
+    if(lineMissedReport){ lineViewMode='missed'; render(); }
+    else document.getElementById('lineMissedImportFile').click();
+  });
+  if(mScopeBtn) mScopeBtn.addEventListener('click',()=>{
+    lineMissedScope = (lineMissedScope === 'matched') ? 'week' : 'matched';
+    render();
+  });
 }
 function wireLineInteractions(){
   main.querySelectorAll('[data-lineroom]').forEach(el=>el.addEventListener('click',()=>{
@@ -17324,6 +18086,10 @@ document.getElementById('lineExpandCollapseAll').addEventListener('click', ()=>{
 document.getElementById('lineWeeklyImportFile').addEventListener('change', e=>{
   const files=Array.from(e.target.files||[]); if(files.length===0) return;
   lineHandleWeeklyFiles(files); e.target.value='';
+});
+document.getElementById('lineMissedImportFile').addEventListener('change', e=>{
+  const files=Array.from(e.target.files||[]); if(files.length===0) return;
+  lineHandleMissedFiles(files); e.target.value='';
 });
 
 render();
