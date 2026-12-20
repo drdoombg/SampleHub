@@ -1206,7 +1206,7 @@
   .res-ctrl-sub { margin-top:10px; padding-top:8px; border-top:1px dashed rgba(255,255,255,.12); }
   .res-ctrl-hd { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:#a78bfa; margin:0 0 5px; }
 
-  /* V89: Tasks Mon/Tue/Fri Spring Onion 3mm reminder banner */
+  /* V89: Tasks Mon/Wed/Fri Spring Onion 3mm reminder banner */
   .task-remind { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 11px;
     margin:0 4px 8px; border-radius:9px; background:rgba(242,160,61,.12); border:1px solid rgba(242,160,61,.4);
     color:#fbbf24; font-size:12.5px; font-weight:700; }
@@ -5572,8 +5572,8 @@ function taskClearHiliteInSelection(ed){
   return true;
 }
 function taskNeedsSpringOnionRemind(){
-  const dow = new Date().getDay(); // 1=Mon, 2=Tue, 5=Fri
-  if(dow !== 1 && dow !== 2 && dow !== 5) return false;
+  const dow = new Date().getDay(); // 1=Mon, 3=Wed, 5=Fri
+  if(dow !== 1 && dow !== 3 && dow !== 5) return false;
   return state.springOnionDoneDay !== resTodayIso();
 }
 function taskExecFmt(cmd){
@@ -8401,7 +8401,7 @@ document.getElementById('entryRawPortionsUndo').addEventListener('click', ()=>{
 });
 document.getElementById('entryRawPortionsClose').addEventListener('click', entryRawPortionsClose);
 
-// V66/V89: Spring Onions 3mm — 1 tap adds 1 entry with today's kill & pack date & clears Mon/Tue/Fri Tasks reminder.
+// V66/V89: Spring Onions 3mm — 1 tap adds 1 entry with today's kill & pack date & clears Mon/Wed/Fri Tasks reminder.
 function entrySpringOnionsAdd(){
   const m = rapidFindMims(r => rapidNorm(r.descrptn) === 'spring onions 3mm') || entryMimsRowFor('MIMS_1010');
   if(!m){ alert('Spring Onions 3mm not found in MIMS.'); return; }
