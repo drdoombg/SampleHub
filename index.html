@@ -1093,7 +1093,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v84</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v85</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -12241,41 +12241,359 @@ function entryIsCaecaNeck(r){
   const u = entryRecordUnit(r).toLowerCase();
   return u==='caeca' || u==='neck';
 }
-/* Column widths measured directly from MIMS_SAVE_FILE.xls (in character units,
-   the same unit XLSX.js's `wch` expects — xls internal width / 256). Keeping
-   them exact makes the export a visual clone of the reference file, so the
-   compact one-glance layout Birat's used to looking at is preserved.
-   Order matches ENTRY_SIS_HEADERS one-to-one. */
-const ENTRY_SIS_COL_WIDTHS = [
-  7.89, 15.44, 7.44, 15.33, 43.33, 9.11, 8.55, 9.66,
-  4.55, 13.11, 7.44, 6.55, 12.11, 8.66, 8.89, 9.33,
-  8.66, 3.89, 11.33, 7.66, 26.00, 6.00, 10.11, 8.66,
-  9.89, 8.11, 11.33, 7.89, 6.89, 9.11, 10.44, 8.11,
-  5.89, 10.00, 23.89, 6.11, 17.44
+/* V85: Exact BIFF8 COLINFO widths (in 1/256 character units, 0.0 rounding error)
+   extracted directly from SIS_Micro_Sub_191220261400.xlsm (converted from original .xls).
+   Order matches ENTRY_SIS_HEADERS (37 columns A..AK) one-to-one. */
+const ENTRY_SIS_COL_WIDTHS_256 = [
+  2019, 3953, 1905, 3953, 8334, 2332, 2190, 2474,
+  1109, 6172, 1905, 1678, 3100, 2218, 2275, 2389,
+  2218,  995, 4835, 1962, 6144, 2190, 2588, 2218,
+  2531, 2076, 2730, 2019, 1763, 2332, 2673, 2076,
+  1507, 2560, 5745, 1564, 2474
 ];
+const ENTRY_SIS_COL_WIDTHS = ENTRY_SIS_COL_WIDTHS_256.map(w => w / 256);
 
-// Shared styler for both SIS exports (today's sequence + full MIMS catalogue).
-// aoa[0] is the header row, aoa[1..] are data rows. Applies Arial 8pt with
-// borders on every cell, freeze pane on the header row, and MIMS_SAVE_FILE's
-// exact column widths.
-function entryStyleAndWriteSisSheet(aoa, filename){
+// V85: Pure-JS Microsoft BIFF8 (.xls) Compound Binary File writer.
+// Produces a 100% native Excel 97-2003 .xls file matching SIS_Micro_Sub_191220261400:
+//   • Sheet: "Submission"
+//   • Default font (index 0): Calibri 11pt (preserves exact COLINFO char widths)
+//   • Cell font (index 5): Arial 8pt regular black on all cells
+//   • Header row: solid #FFFF99 fill (BIFF8 palette 43), left / v-center, no borders
+//   • Data rows: no fill, no borders, left / v-center (incl. PRICE), 10.2pt row height
+//   • PRICE col: real numeric cell, \£0.00 format, left-aligned
+//   • Optional total row: =SUM(L2:L{n}) in PRICE col formatted \£0.00
+//   • [...] placeholders (if any remain): bright yellow #FFFF00 fill (palette 13)
+//   • Page setup: A4 landscape, fit-to-page, exact margins & header/footer
+function entryBuildBiff8Xls(aoa, opts){
+  opts = opts || {};
+  const sheetName = opts.sheetName || 'Submission';
+  const colWidths256 = opts.colWidths256 || ENTRY_SIS_COL_WIDTHS_256;
+  const includeTotal = !!opts.includeTotal;
+  const headerRow = aoa[0] || [];
+  const priceCol = headerRow.indexOf('PRICE');
+  const otherIdCol = headerRow.indexOf('OTHER_ID');
+  const dateCols = new Set(['KILLDATE','PACKDATE','USE_BY','SAMDATE'].map(h => headerRow.indexOf(h)).filter(i => i >= 0));
+
+  const u16 = v => [v & 0xFF, (v >> 8) & 0xFF];
+  const u32 = v => [v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, (v >>> 24) & 0xFF];
+  const f64 = v => {
+    const ab = new ArrayBuffer(8);
+    new DataView(ab).setFloat64(0, v, true);
+    return Array.from(new Uint8Array(ab));
+  };
+  const rec = (id, data) => [...u16(id), ...u16(data.length), ...data];
+
+  function encStr(str, is16Len){
+    const s = String(str);
+    let high = false;
+    for(let i = 0; i < s.length; i++){ if(s.charCodeAt(i) > 255){ high = true; break; } }
+    const out = is16Len ? u16(s.length) : [s.length & 0xFF];
+    out.push(high ? 1 : 0);
+    if(high){
+      for(let i = 0; i < s.length; i++){
+        const c = s.charCodeAt(i);
+        out.push(c & 0xFF, (c >> 8) & 0xFF);
+      }
+    } else {
+      for(let i = 0; i < s.length; i++) out.push(s.charCodeAt(i) & 0xFF);
+    }
+    return out;
+  }
+
+  const sstMap = new Map();
+  const sstList = [];
+  let sstTotal = 0;
+  function addSst(str){
+    const s = String(str);
+    sstTotal++;
+    if(sstMap.has(s)) return sstMap.get(s);
+    const idx = sstList.length;
+    sstMap.set(s, idx);
+    sstList.push(s);
+    return idx;
+  }
+
+  const numRows = aoa.length;
+  const numCols = Math.max(headerRow.length, colWidths256.length, 1);
+  const grid = [];
+  let priceSum = 0, priceCount = 0;
+  for(let r = 0; r < numRows; r++){
+    const rowArr = aoa[r] || [];
+    const outRow = [];
+    for(let c = 0; c < numCols; c++){
+      let raw = rowArr[c];
+      if(raw === null || raw === undefined) raw = '';
+      if(r === 0){
+        outRow.push({ kind:'str', sst: addSst(String(raw)), xf: 16 });
+        continue;
+      }
+      if(c === priceCol && raw !== ''){
+        const num = parseFloat(String(raw).replace(/[£,\s]/g, ''));
+        if(!Number.isNaN(num)){
+          priceSum += num;
+          priceCount++;
+          outRow.push({ kind:'num', val: num, xf: 17 });
+          continue;
+        }
+      }
+      const sv = String(raw);
+      const isPh = /\[[^\]]+\]/.test(sv);
+      const xf = isPh ? 20 : ((c === otherIdCol || c === priceCol) ? 17 : (dateCols.has(c) ? 19 : 18));
+      if(sv === '') outRow.push({ kind:'blank', xf });
+      else outRow.push({ kind:'str', sst: addSst(sv), xf });
+    }
+    grid.push(outRow);
+  }
+  const hasTotalRow = includeTotal && priceCol >= 0 && numRows > 1 && priceCount > 0;
+  const totalRowCount = numRows + (hasTotalRow ? 1 : 0);
+
+  function fontRec(name, pt, colorIdx){
+    return rec(0x0031, [
+      ...u16(Math.round(pt * 20)), ...u16(0), ...u16(colorIdx), ...u16(400),
+      ...u16(0), 0, 2, 0, 0, ...encStr(name, false)
+    ]);
+  }
+
+  // BIFF8 20-byte XF record
+  function xfRec(o){
+    const isStyle = !!o.isStyle;
+    const typeProt = isStyle ? 0xFFF5 : ((o.parent || 0) << 4);
+    const align = (o.hor || 0) | ((o.wrap ? 1 : 0) << 3) | ((o.vert != null ? o.vert : 2) << 4);
+    const atr = isStyle ? 0 : (o.atr != null ? o.atr : 0x1C);
+    const fls = o.fls || 0;
+    const bdr3 = (fls & 0x3F) << 26;
+    const icvFore = o.fg != null ? o.fg : 64;
+    const icvBack = o.bg != null ? o.bg : 65;
+    const fillWord = (icvFore & 0x7F) | ((icvBack & 0x7F) << 7);
+    return rec(0x00E0, [
+      ...u16(o.font || 0), ...u16(o.fmt || 0), ...u16(typeProt),
+      align & 0xFF, 0, 0, atr & 0xFF,
+      ...u16(0), ...u16(0), ...u32(bdr3), ...u16(fillWord)
+    ]);
+  }
+
+  // ---- Workbook Globals Substream ----
+  const globals = [];
+  globals.push(...rec(0x0809, [...u16(0x0600), ...u16(0x0005), ...u16(0x0DBB), ...u16(0x07CC), ...u32(0x00000041), ...u32(0x00000006)]));
+  globals.push(...rec(0x0042, u16(0x04B0))); // CODEPAGE UTF-16
+  globals.push(...rec(0x003D, [...u16(0), ...u16(0), ...u16(23256), ...u16(12456), ...u16(0x0038), ...u16(0), ...u16(0), ...u16(1), ...u16(600)])); // WINDOW1
+  globals.push(...rec(0x0022, u16(0))); // DATEMODE 1900
+  globals.push(...rec(0x000E, u16(1))); // PRECISION
+  globals.push(...rec(0x00DA, u16(0))); // BOOKBOOL
+  // 4 default Calibri 11pt fonts (indices 0..3; index 4 is reserved/skipped by BIFF8) + Font 5 = Arial 8pt
+  for(let i = 0; i < 4; i++) globals.push(...fontRec('Calibri', 11, 0x7FFF));
+  globals.push(...fontRec('Arial', 8, 0x0008));
+  // Custom format 164: \£0.00
+  globals.push(...rec(0x041E, [...u16(164), ...encStr('\\\u00a30.00', true)]));
+  // 15 Style XFs (0..14) + default Cell XF (15)
+  for(let i = 0; i < 15; i++) globals.push(...xfRec({ isStyle: true, font: 0, fmt: 0 }));
+  globals.push(...xfRec({ font: 0, fmt: 0, hor: 0, vert: 2, atr: 0 }));
+  // XF 16: Header (Arial 8pt, #FFFF99 solid fill, left/v-center, no border, fmt 164)
+  globals.push(...xfRec({ font: 5, fmt: 164, hor: 1, vert: 1, fls: 1, fg: 43, bg: 64, atr: 0x5C }));
+  // XF 17: PRICE / OTHER_ID / Total (Arial 8pt, \£0.00, left/v-center, no fill/border)
+  globals.push(...xfRec({ font: 5, fmt: 164, hor: 1, vert: 1, fls: 0, fg: 64, bg: 65, atr: 0x1C }));
+  // XF 18: Text data cell (Arial 8pt, @ Text, left/v-center, no fill/border)
+  globals.push(...xfRec({ font: 5, fmt: 49, hor: 1, vert: 1, fls: 0, fg: 64, bg: 65, atr: 0x1C }));
+  // XF 19: Date data cell (Arial 8pt, short date fmt 14, left/v-center, no fill/border)
+  globals.push(...xfRec({ font: 5, fmt: 14, hor: 1, vert: 1, fls: 0, fg: 64, bg: 65, atr: 0x1C }));
+  // XF 20: Unfilled [...] placeholder (Arial 8pt, @ Text, #FFFF00 bright yellow fill)
+  globals.push(...xfRec({ font: 5, fmt: 49, hor: 1, vert: 1, fls: 1, fg: 13, bg: 64, atr: 0x5C }));
+  // Built-in Normal STYLE
+  globals.push(...rec(0x0293, [...u16(0x8000), 0x00, 0xFF]));
+  // COUNTRY (UK = 44)
+  globals.push(...rec(0x008C, [...u16(44), ...u16(44)]));
+
+  // BOUNDSHEET (lbPlyPos patched once globals finishes)
+  const bsOffsetPos = globals.length + 4;
+  globals.push(...rec(0x0085, [...u32(0), ...u16(0x0000), ...encStr(sheetName, false)]));
+
+  // SST + CONTINUE (break cleanly between whole strings)
+  let curChunk = [...u32(sstTotal), ...u32(sstList.length)];
+  let isFirstSst = true;
+  for(let i = 0; i < sstList.length; i++){
+    const encoded = encStr(sstList[i], true);
+    if(curChunk.length + encoded.length > 8200 && curChunk.length > 8){
+      globals.push(...rec(isFirstSst ? 0x00FC : 0x003C, curChunk));
+      isFirstSst = false;
+      curChunk = [];
+    }
+    curChunk.push(...encoded);
+  }
+  globals.push(...rec(isFirstSst ? 0x00FC : 0x003C, curChunk));
+  globals.push(...rec(0x000A, [])); // EOF Globals
+
+  // Patch BOUNDSHEET offset
+  const ssBytes = u32(globals.length);
+  for(let i = 0; i < 4; i++) globals[bsOffsetPos + i] = ssBytes[i];
+
+  // ---- Worksheet Substream ----
+  const ws = [];
+  ws.push(...rec(0x0809, [...u16(0x0600), ...u16(0x0010), ...u16(0x0DBB), ...u16(0x07CC), ...u32(0x00000041), ...u32(0x00000006)]));
+  ws.push(...rec(0x000D, u16(1)));          // CALCMODE auto
+  ws.push(...rec(0x000C, u16(100)));        // CALCCOUNT
+  ws.push(...rec(0x000F, u16(1)));          // REFMODE A1
+  ws.push(...rec(0x0011, u16(0)));          // ITERATION off
+  ws.push(...rec(0x0010, f64(0.001)));      // DELTA
+  ws.push(...rec(0x005F, u16(1)));          // SAVERECALC
+  ws.push(...rec(0x0081, u16(0x05C1)));     // WSBOOL (fitToPage)
+  ws.push(...rec(0x0014, encStr('&C&12SIS &A', true)));
+  ws.push(...rec(0x0015, encStr('&L&10&D &T&R&10&F &P of &N', true)));
+  ws.push(...rec(0x0026, f64(0.25)));       // LEFTMARGIN
+  ws.push(...rec(0x0027, f64(0.25)));       // RIGHTMARGIN
+  ws.push(...rec(0x0028, f64(0.6)));        // TOPMARGIN
+  ws.push(...rec(0x0029, f64(0.6)));        // BOTTOMMARGIN
+  ws.push(...rec(0x00A1, [                  // SETUP (A4 landscape, hdr/ftr 0.3in)
+    ...u16(9), ...u16(100), ...u16(1), ...u16(1), ...u16(0), ...u16(0x0000),
+    ...u16(300), ...u16(300), ...f64(0.3), ...f64(0.3), ...u16(1)
+  ]));
+  ws.push(...rec(0x0055, u16(8)));                        // DEFCOLWIDTH
+  ws.push(...rec(0x0225, [...u16(0x0001), ...u16(204)])); // DEFAULTROWHEIGHT 10.2pt
+
+  // COLINFO (exact 37 column widths + default trailing cols)
+  for(let c = 0; c < numCols; c++){
+    const w256 = colWidths256[c] || 2332;
+    const colXf = (c === otherIdCol || c === priceCol) ? 17 : (dateCols.has(c) ? 19 : 18);
+    ws.push(...rec(0x007D, [...u16(c), ...u16(c), ...u16(w256), ...u16(colXf), ...u16(0x0006), ...u16(0)]));
+  }
+  if(numCols < 256){
+    ws.push(...rec(0x007D, [...u16(numCols), ...u16(255), ...u16(2332), ...u16(18), ...u16(0x0000), ...u16(0)]));
+  }
+
+  // DIMENSIONS & ROW records (10.2pt = 204 twips, explicit height)
+  ws.push(...rec(0x0200, [...u32(0), ...u32(totalRowCount), ...u16(0), ...u16(numCols), ...u16(0)]));
+  for(let r = 0; r < numRows; r++){
+    ws.push(...rec(0x0208, [...u16(r), ...u16(0), ...u16(numCols), ...u16(204), ...u16(0), ...u16(0), ...u16(0x0140), ...u16(0x000F)]));
+  }
+  if(hasTotalRow){
+    ws.push(...rec(0x0208, [...u16(numRows), ...u16(priceCol), ...u16(priceCol + 1), ...u16(204), ...u16(0), ...u16(0), ...u16(0x0140), ...u16(0x000F)]));
+  }
+
+  // Cell records
+  for(let r = 0; r < numRows; r++){
+    const rowCells = grid[r];
+    for(let c = 0; c < numCols; c++){
+      const cell = rowCells[c];
+      if(cell.kind === 'num'){
+        ws.push(...rec(0x0203, [...u16(r), ...u16(c), ...u16(cell.xf), ...f64(cell.val)]));
+      } else if(cell.kind === 'str'){
+        ws.push(...rec(0x00FD, [...u16(r), ...u16(c), ...u16(cell.xf), ...u32(cell.sst)]));
+      } else {
+        ws.push(...rec(0x0201, [...u16(r), ...u16(c), ...u16(cell.xf)]));
+      }
+    }
+  }
+
+  // Bottom total row: L{numRows+1} = SUM(L2:L{numRows})
+  if(hasTotalRow){
+    const r = numRows, c = priceCol;
+    const colRel = (c & 0x3FFF) | 0xC000;
+    const rgce = [
+      0x25,                   // PtgArea (Reference class)
+      ...u16(1),              // rwFirst = row 2 (0-based 1)
+      ...u16(numRows - 1),    // rwLast = last data row
+      ...u16(colRel),         // colFirst = relative L
+      ...u16(colRel),         // colLast = relative L
+      0x42,                   // PtgFuncVar (Value class)
+      1,                      // cparams = 1
+      ...u16(4)               // SUM (built-in index 4)
+    ];
+    const roundedSum = Math.round(priceSum * 100) / 100;
+    ws.push(...rec(0x0006, [
+      ...u16(r), ...u16(c), ...u16(17),
+      ...f64(roundedSum), ...u16(0x0000), ...u32(0), ...u16(rgce.length), ...rgce
+    ]));
+  }
+
+  ws.push(...rec(0x023E, [...u16(0x06B6), ...u16(0), ...u16(0), ...u16(0x0040), ...u16(0), ...u16(0), ...u16(0), ...u32(0)])); // WINDOW2
+  ws.push(...rec(0x001D, [3, ...u16(0), ...u16(0), ...u16(0), ...u16(1), ...u16(0), ...u16(0), 0, 0])); // SELECTION A1
+  ws.push(...rec(0x000A, [])); // EOF Sheet
+
+  // ---- Wrap in OLE2 Compound Binary File (CFB v3, 512-byte sectors) ----
+  const rawLen = globals.length + ws.length;
+  const streamLen = Math.max(4096, rawLen); // >= 4096 bytes avoids MiniFAT completely
+  const wbSects = Math.ceil(streamLen / 512);
+  const dirSect = wbSects;
+  let fatSects = 1;
+  while((wbSects + 1 + fatSects) > fatSects * 128) fatSects++;
+  const totalSects = wbSects + 1 + fatSects;
+
+  const file = new Uint8Array((1 + totalSects) * 512);
+  const dv = new DataView(file.buffer);
+  const magic = [0xD0,0xCF,0x11,0xE0,0xA1,0xB1,0x1A,0xE1];
+  for(let i = 0; i < 8; i++) file[i] = magic[i];
+  dv.setUint16(0x18, 0x003E, true);
+  dv.setUint16(0x1A, 0x0003, true);
+  dv.setUint16(0x1C, 0xFFFE, true);
+  dv.setUint16(0x1E, 9, true);
+  dv.setUint16(0x20, 6, true);
+  dv.setUint32(0x2C, fatSects, true);
+  dv.setUint32(0x30, dirSect, true);
+  dv.setUint32(0x38, 4096, true);
+  dv.setUint32(0x3C, 0xFFFFFFFE, true);
+  dv.setUint32(0x40, 0, true);
+  dv.setUint32(0x44, 0xFFFFFFFE, true);
+  dv.setUint32(0x48, 0, true);
+  for(let i = 0; i < 109; i++){
+    dv.setUint32(0x4C + i * 4, i < fatSects ? (dirSect + 1 + i) : 0xFFFFFFFF, true);
+  }
+  file.set(globals, 512);
+  file.set(ws, 512 + globals.length);
+
+  const dirOff = (1 + dirSect) * 512;
+  function writeDirEntry(slot, name, type, left, right, child, startSect, size){
+    const o = dirOff + slot * 128;
+    for(let i = 0; i < name.length; i++) dv.setUint16(o + i * 2, name.charCodeAt(i), true);
+    dv.setUint16(o + name.length * 2, 0, true);
+    dv.setUint16(o + 0x40, (name.length + 1) * 2, true);
+    file[o + 0x42] = type;
+    file[o + 0x43] = 1;
+    dv.setInt32(o + 0x44, left, true);
+    dv.setInt32(o + 0x48, right, true);
+    dv.setInt32(o + 0x4C, child, true);
+    dv.setUint32(o + 0x74, startSect >>> 0, true);
+    dv.setUint32(o + 0x78, size >>> 0, true);
+  }
+  writeDirEntry(0, 'Root Entry', 5, -1, -1, 1, 0xFFFFFFFE, 0);
+  writeDirEntry(1, 'Workbook', 2, -1, -1, -1, 0, streamLen);
+  for(let s = 2; s < 4; s++){
+    const o = dirOff + s * 128;
+    dv.setInt32(o + 0x44, -1, true);
+    dv.setInt32(o + 0x48, -1, true);
+    dv.setInt32(o + 0x4C, -1, true);
+  }
+
+  const fatOff = (1 + dirSect + 1) * 512;
+  for(let i = 0; i < fatSects * 128; i++) dv.setUint32(fatOff + i * 4, 0xFFFFFFFF, true);
+  for(let i = 0; i < wbSects; i++) dv.setUint32(fatOff + i * 4, i < wbSects - 1 ? (i + 1) : 0xFFFFFFFE, true);
+  dv.setUint32(fatOff + dirSect * 4, 0xFFFFFFFE, true);
+  for(let i = 0; i < fatSects; i++) dv.setUint32(fatOff + (dirSect + 1 + i) * 4, 0xFFFFFFFD, true);
+  return file;
+}
+
+// Shared exporter for SIS submissions (.xls native BIFF8) and MIMS catalogue (.xlsx).
+function entryStyleAndWriteSisSheet(aoa, filename, opts){
+  opts = opts || {};
+  if(String(filename || '').toLowerCase().endsWith('.xls')){
+    const bytes = entryBuildBiff8Xls(aoa, {
+      sheetName: 'Submission',
+      colWidths256: ENTRY_SIS_COL_WIDTHS_256,
+      includeTotal: !!opts.includeTotal
+    });
+    const blob = new Blob([bytes], { type: 'application/vnd.ms-excel' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
+    return;
+  }
   const ws=XLSX.utils.aoa_to_sheet(aoa);
   const range=XLSX.utils.decode_range(ws['!ref']);
   const FONT = {name:'Arial', sz:8};
-  // xlsx-js-style rejects fills without patternType — Excel then flags the
-  // file as corrupt and strips ALL styling on repair (that's the "Repaired
-  // Records: Cell information from /xl/worksheets/sheet1.xml" dialog that
-  // was killing the yellow placeholder highlight). Every fill below is
-  // solid, so it's explicit here.
   const HEADER_FILL = {patternType:'solid', fgColor:{rgb:'FFFF99'}};
-  const PLACEHOLDER_FILL = {patternType:'solid', fgColor:{rgb:'FFFF00'}};  // bright yellow for [...] cells
-  const BORDER_SIDE = {style:'thin', color:{rgb:'000000'}};
-  const BORDER_ALL  = {top:BORDER_SIDE, bottom:BORDER_SIDE, left:BORDER_SIDE, right:BORDER_SIDE};
-  // V34: PRICE column is emitted as a real numeric cell (t:'n') with a
-  // 0.00 number format so Excel and downstream SIS ingestion both treat it
-  // as a number. No £ prefix, no TOTAL row — SIS was rejecting rows because
-  // the currency-formatted string wasn't parseable as a number, and the
-  // trailing TOTAL row confused the import.
+  const PLACEHOLDER_FILL = {patternType:'solid', fgColor:{rgb:'FFFF00'}};
   const headerRow = aoa[0] || [];
   const priceCol = headerRow.indexOf('PRICE');
   for(let R=0; R<=range.e.r; R++){
@@ -12283,28 +12601,22 @@ function entryStyleAndWriteSisSheet(aoa, filename){
       const addr=XLSX.utils.encode_cell({r:R,c:C});
       let cell=ws[addr];
       if(!cell){ cell = {t:'s', v:''}; ws[addr] = cell; }
-      // PRICE cells become numeric — strip any legacy £ / commas / spaces.
       if(R > 0 && C === priceCol && cell.v !== ''){
         const num = parseFloat(String(cell.v).replace(/[£,\s]/g,''));
         if(!Number.isNaN(num)){
           cell.t = 'n';
           cell.v = num;
-          cell.z = '0.00';
+          cell.z = '\\£0.00';
         } else if(typeof cell.v === 'number'){
           cell.t = 's'; cell.v = String(cell.v);
         }
       } else if(cell.v!=='' && typeof cell.v==='number'){
         cell.t='s'; cell.v=String(cell.v);
       }
-      // Detect [...] placeholder in cell value for yellow fill (string cells only).
       const isPh = R > 0 && typeof cell.v === 'string' && /\[[^\]]+\]/.test(cell.v);
-      // Build style. Never pass fill:undefined — that alone is what makes
-      // Excel repair the workbook and drop every other cell style with it.
-      const baseStyle = { font:FONT, alignment:{vertical:'center', horizontal:'left'}, border:BORDER_ALL };
+      const baseStyle = { font:FONT, alignment:{vertical:'center', horizontal:'left'} };
       if(R===0) baseStyle.fill = HEADER_FILL;
       else if(isPh) baseStyle.fill = PLACEHOLDER_FILL;
-      // Right-align numeric PRICE cells so they read like numbers.
-      if(cell.t === 'n') baseStyle.alignment = {vertical:'center', horizontal:'right'};
       cell.s = baseStyle;
     }
   }
@@ -12312,8 +12624,6 @@ function entryStyleAndWriteSisSheet(aoa, filename){
   const rowHeights = [];
   for(let r=0; r<=range.e.r; r++) rowHeights.push({hpt:10.2});
   ws['!rows'] = rowHeights;
-  ws['!freeze'] = { xSplit:0, ySplit:1 };
-  ws['!views'] = [{ state:'normal', ySplit:1, topLeftCell:'A2', activePane:'bottomLeft' }];
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,ws,'Submission');
   XLSX.writeFile(wb, filename, {bookType:'xlsx'});
@@ -12329,8 +12639,8 @@ function entryExportSis(){
   const rows=sorted.map(entryBuildSisRow);
   const aoa=[ENTRY_SIS_HEADERS, ...rows.map(r=>ENTRY_SIS_HEADERS.map(h=>r[h]))];
   const isTraced = (typeof entryTraceMode !== 'undefined' && entryTraceMode === 'traced' && traceData && traceData.lbi && traceData.lbi.length > 0);
-  const fname = isTraced ? `SIS_Micro_Sub_Traced_${entryExportStamp()}.xlsx` : `SIS_Micro_Sub_${entryExportStamp()}.xlsx`;
-  entryStyleAndWriteSisSheet(aoa, fname);
+  const fname = isTraced ? `SIS_Micro_Sub_Traced_${entryExportStamp()}.xls` : `SIS_Micro_Sub_${entryExportStamp()}.xls`;
+  entryStyleAndWriteSisSheet(aoa, fname, { includeTotal: true });
 }
 
 /* ============================================================
