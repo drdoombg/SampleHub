@@ -191,13 +191,14 @@
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { overflow-y:scroll; scrollbar-gutter:stable; }
   body { margin:0; background:var(--bg); color:var(--ink);
     padding-bottom:env(safe-area-inset-bottom); min-height:100vh; }
 
   header { position:sticky; top:0; z-index:20;
     background:linear-gradient(180deg,var(--bg) 78%,transparent);
     padding:calc(env(safe-area-inset-top) + 14px) 16px 10px; }
-  .title-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .title-row { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:36px; }
   h1 { font-size:19px; margin:0; letter-spacing:.2px; font-weight:650; }
   .period-note { font-size:12px; color:var(--ink-dim); margin-top:2px; }
   .icon-btn { background:var(--panel); border:1px solid var(--line); color:var(--ink);
@@ -1009,11 +1010,11 @@
     text-align:center; cursor:pointer; transition:border-color .15s, background .15s; background:var(--panel-2); }
   .trace-dropzone:hover, .trace-dropzone.dragover { border-color:var(--done); background:rgba(56,191,138,.09); }
   .trace-drop-title { font-size:13px; font-weight:600; color:var(--ink); display:flex; align-items:center; justify-content:center; gap:6px; }
-  .trace-status-bar { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-top:8px; }
-  .trace-badges { display:flex; align-items:center; gap:5px; flex-wrap:nowrap; overflow-x:auto; max-width:100%; scrollbar-width:none; }
+  .trace-status-bar { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:nowrap; margin-top:8px; min-height:28px; }
+  .trace-badges { display:flex; align-items:center; gap:5px; flex-wrap:nowrap; overflow-x:auto; min-width:0; flex:1; scrollbar-width:none; }
   .trace-badges::-webkit-scrollbar { display:none; }
   .trace-badge { font-size:11px; font-weight:600; padding:3px 7px; border-radius:999px; border:1px solid var(--line);
-    background:var(--panel-2); color:var(--ink-dim); display:inline-flex; align-items:center; gap:4px; white-space:nowrap; flex-shrink:0; }
+    background:var(--panel-2); color:var(--ink-dim); display:inline-flex; align-items:center; gap:4px; white-space:nowrap; flex-shrink:0; line-height:1.2; }
   .trace-badge.ok { border-color:rgba(56,191,138,.45); background:rgba(56,191,138,.12); color:var(--done); }
   .trace-badge.warn { border-color:rgba(245,158,11,.45); background:rgba(245,158,11,.13); color:#fbbf24; }
   .trace-badge.err { border-color:rgba(239,68,68,.45); background:rgba(239,68,68,.13); color:#f87171; }
@@ -1023,29 +1024,33 @@
   .trace-mini-btn:hover { border-color:rgba(255,255,255,.3); }
   .trace-mini-btn.danger { color:#ff9b9b; }
   .trace-msg { font-size:11.5px; color:#fbbf24; margin-top:6px; }
-  .trace-review-wrap { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; max-height:340px; overflow:auto; }
-  .trace-review-row { display:flex; flex-direction:column; gap:5px; padding:7px 9px; border-radius:8px;
-    background:var(--panel-2); border:1px solid var(--line); margin-bottom:6px; min-height:58px; box-sizing:border-box; }
+  .trace-msg.is-err { color:#f87171; font-weight:600; }
+  .trace-review-wrap { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; max-height:340px; overflow-y:scroll; scrollbar-gutter:stable; }
+  .trace-review-row { display:flex; flex-direction:column; justify-content:space-between; gap:4px; padding:7px 9px; border-radius:8px;
+    background:var(--panel-2); border:1px solid var(--line); margin-bottom:6px; height:60px; overflow:hidden; box-sizing:border-box; }
   .trace-review-row.is-adjusted { border-color:rgba(245,158,11,.45); }
   .trace-review-row.is-unmatched { border-color:rgba(239,68,68,.5); }
-  .trace-review-top { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:nowrap; font-size:11.5px; }
-  .trace-review-meta { display:flex; align-items:center; gap:6px; flex-wrap:nowrap; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
-  .trace-review-farm { font-size:11.5px; font-weight:600; color:var(--ink); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:nowrap; }
+  .trace-review-top { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:nowrap; font-size:11.5px; height:20px; }
+  .trace-review-meta { display:flex; align-items:center; gap:6px; flex-wrap:nowrap; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; flex:1; }
+  .trace-review-farm { font-size:11.5px; font-weight:600; color:var(--ink); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:nowrap; height:24px; }
   .trace-review-farm-text { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
   .trace-review-ctrl { display:flex; align-items:center; gap:4px; flex-wrap:nowrap; flex-shrink:0; }
   .trace-adj-btn { border:1px solid var(--line); background:var(--panel); color:var(--ink); font-family:inherit;
-    font-size:11px; font-weight:600; padding:3px 7px; border-radius:6px; cursor:pointer; line-height:1.2; white-space:nowrap; }
+    font-size:11px; font-weight:600; height:24px; min-width:28px; padding:0 6px; border-radius:6px; cursor:pointer;
+    line-height:1; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; }
+  .trace-adj-btn[data-tact="m1"], .trace-adj-btn[data-tact="p1"] { width:36px; }
+  .trace-adj-btn[data-tact="prev"], .trace-adj-btn[data-tact="next"], .trace-adj-btn[data-tact="reset"] { width:28px; padding:0; }
   .trace-adj-btn:active { background:rgba(255,255,255,.12); }
   .trace-adj-btn.is-ghost { visibility:hidden; pointer-events:none; }
   .trace-sub { font-size:10.5px; color:var(--done); margin-top:2px; font-weight:500; line-height:1.25; }
   .trace-sub.adj { color:#fbbf24; }
   .trace-sub.miss { color:#f87171; }
 
-  /* V76: Task free-writing pad (charcoal #191919 canvas matching reference) */
+  /* V76/V86: Task free-writing pad (charcoal #191919, compact lines, 2-column left/right split) */
   body.task-on { --bg:#191919; --panel:#191919; --panel-2:#252525; --line:#2a2a2a; background:#191919; }
   body.task-on header { background:#191919; border-bottom-color:#262626; }
   body.task-on .bottom-nav { background:#191919; border-top-color:#262626; }
-  .task-shell { position:relative; min-height:calc(100vh - 135px); padding:4px 6px 40px; }
+  .task-shell { position:relative; min-height:calc(100vh - 135px); padding:2px 2px 40px; }
   .task-fmt-toggle { position:fixed; right:14px; top:60px; z-index:20; width:30px; height:30px;
     border-radius:8px; border:1px solid #2e2e2e; background:#222; color:#9a9a9a; cursor:pointer;
     display:grid; place-items:center; font-size:13px; font-weight:700; opacity:.72; }
@@ -1053,30 +1058,112 @@
   .task-fmt-bar { position:fixed; z-index:45; display:inline-flex; align-items:center; gap:2px;
     background:#242424; border:1px solid #3a3a3a; border-radius:10px; padding:4px 6px;
     box-shadow:0 8px 24px rgba(0,0,0,.55); }
-  .task-fmt-bar.pinned { position:sticky; top:60px; left:auto; margin-bottom:10px; }
+  .task-fmt-bar.pinned { position:sticky; top:60px; left:auto; margin-bottom:8px; }
   .task-fmt-btn { border:none; background:transparent; color:#e5e5e5; font-family:inherit; font-size:13.5px;
     min-width:28px; height:28px; padding:0 6px; border-radius:6px; cursor:pointer; display:inline-flex;
     align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent; }
   .task-fmt-btn:hover { background:#353535; }
   .task-fmt-btn.on { background:#3c3c3c; color:#fff; }
   .task-fmt-sep { width:1px; height:16px; background:#3a3a3a; margin:0 3px; }
-  .task-editor { width:100%; min-height:calc(100vh - 155px); outline:none; border:none; background:transparent;
-    color:#ececec; font-family:inherit; font-size:15px; line-height:1.65; padding:6px 4px 80px;
+  .task-split { display:grid; grid-template-columns:1fr 1fr; gap:0; min-height:calc(100vh - 145px); }
+  .task-col { min-width:0; }
+  .task-col.left { border-right:1px solid #2f2f2f; padding-right:14px; }
+  .task-col.right { padding-left:14px; }
+  .task-editor { width:100%; min-height:calc(100vh - 150px); outline:none; border:none; background:transparent;
+    color:#ececec; font-family:inherit; font-size:14px; line-height:1.38; padding:4px 2px 80px;
     caret-color:#fff; white-space:pre-wrap; word-break:break-word; }
-  .task-editor h1 { font-size:24px; font-weight:800; line-height:1.3; margin:6px 0 8px; }
-  .task-editor h2 { font-size:19px; font-weight:700; line-height:1.35; margin:6px 0 6px; }
-  .task-editor ul { padding-left:22px; margin:4px 0; }
+  .task-editor p, .task-editor div { margin:0; padding:0; }
+  .task-editor h1 { font-size:19px; font-weight:800; line-height:1.25; margin:4px 0; }
+  .task-editor h2 { font-size:16px; font-weight:700; line-height:1.3; margin:3px 0; }
+  .task-editor ul { padding-left:20px; margin:2px 0; }
+  .task-editor li { margin:0; }
   .task-editor mark { background:rgba(250,204,21,.28); color:#fef08a; border-radius:3px; padding:0 2px; }
 
-  /* V78: Routine sub-tab color coding (Yellow / Blue / Green / Red) */
-  #routineSubbar [data-rsub="routine"] { color:#e2b66d; border-color:rgba(242,160,61,.26); }
-  #routineSubbar [data-rsub="routine"].on { background:rgba(242,160,61,.18); color:#f7b955; border-color:rgba(242,160,61,.7); }
-  #routineSubbar [data-rsub="nutri"]   { color:#7eb9ff; border-color:rgba(74,163,255,.26); }
-  #routineSubbar [data-rsub="nutri"].on   { background:rgba(74,163,255,.18); color:#66b2ff; border-color:rgba(74,163,255,.7); }
-  #routineSubbar [data-rsub="shelf"]   { color:#6fd6a7; border-color:rgba(62,201,138,.26); }
-  #routineSubbar [data-rsub="shelf"].on   { background:rgba(62,201,138,.18); color:#3ec98a; border-color:rgba(62,201,138,.7); }
-  #routineSubbar [data-rsub="special"] { color:#f29191; border-color:rgba(248,113,113,.26); }
-  #routineSubbar [data-rsub="special"].on { background:rgba(248,113,113,.18); color:#f87171; border-color:rgba(248,113,113,.7); }
+  /* V78/V86: Routine & Results sub-tab color coding (All / Yellow / Blue / Green / Red) */
+  #routineSubbar [data-rsub="routine"], #resultsSubbar [data-ressub="daily"] { color:#e2b66d; border-color:rgba(242,160,61,.26); }
+  #routineSubbar [data-rsub="routine"].on, #resultsSubbar [data-ressub="daily"].on { background:rgba(242,160,61,.18); color:#f7b955; border-color:rgba(242,160,61,.7); }
+  #routineSubbar [data-rsub="nutri"], #resultsSubbar [data-ressub="nutri"]   { color:#7eb9ff; border-color:rgba(74,163,255,.26); }
+  #routineSubbar [data-rsub="nutri"].on, #resultsSubbar [data-ressub="nutri"].on   { background:rgba(74,163,255,.18); color:#66b2ff; border-color:rgba(74,163,255,.7); }
+  #routineSubbar [data-rsub="shelf"], #resultsSubbar [data-ressub="shelf"]   { color:#6fd6a7; border-color:rgba(62,201,138,.26); }
+  #routineSubbar [data-rsub="shelf"].on, #resultsSubbar [data-ressub="shelf"].on   { background:rgba(62,201,138,.18); color:#3ec98a; border-color:rgba(62,201,138,.7); }
+  #routineSubbar [data-rsub="special"], #resultsSubbar [data-ressub="special"] { color:#f29191; border-color:rgba(248,113,113,.26); }
+  #routineSubbar [data-rsub="special"].on, #resultsSubbar [data-ressub="special"].on { background:rgba(248,113,113,.18); color:#f87171; border-color:rgba(248,113,113,.7); }
+  #resultsSubbar [data-ressub="all"] { color:#cbd5e1; border-color:rgba(148,163,184,.32); }
+  #resultsSubbar [data-ressub="all"].on { background:rgba(148,163,184,.2); color:#fff; border-color:rgba(203,213,225,.7); }
+  #resultsSubbar button { padding:8px 4px; font-size:12.5px; }
+
+  /* V86: Results Daily — Adverse Notification Analyser & Recheck Tracker (SampleHub native style) */
+  .res-ingest { display:grid; grid-template-columns:130px 1fr; gap:8px; margin-bottom:10px; }
+  @media (max-width:480px){ .res-ingest { grid-template-columns:104px 1fr; } }
+  .res-drop { background:var(--panel); border:1.5px dashed rgba(255,255,255,.2); border-radius:12px;
+    padding:10px 8px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+    cursor:pointer; text-align:center; color:var(--ink-dim); font-size:11.5px; font-weight:600; min-height:68px; }
+  .res-drop:hover, .res-drop.dragover { border-color:var(--weekly); color:var(--ink); background:rgba(242,160,61,.08); }
+  .res-paste { background:var(--panel); border:1.5px dashed rgba(242,160,61,.35); border-radius:12px;
+    padding:10px 12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    cursor:text; text-align:center; outline:none; min-height:68px; color:var(--ink); }
+  .res-paste:focus { border-style:solid; border-color:var(--weekly); background:rgba(242,160,61,.07); }
+  .res-paste-title { font-size:12.5px; font-weight:700; color:#f7b955; }
+  .res-paste-hint { font-size:11px; color:var(--ink-dim); }
+  .res-toast { font-size:11.5px; font-weight:600; padding:6px 10px; border-radius:8px; margin-bottom:10px;
+    background:rgba(62,201,138,.12); border:1px solid rgba(62,201,138,.35); color:var(--done); }
+  .res-toast.warn { background:rgba(242,160,61,.12); border-color:rgba(242,160,61,.4); color:#f7b955; }
+  .res-summary-strip { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:10px; }
+  .res-stat-box { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:7px 6px;
+    text-align:center; cursor:pointer; }
+  .res-stat-box.on { border-color:rgba(255,255,255,.45); background:var(--panel-2); }
+  .res-stat-num { font-size:16px; font-weight:800; line-height:1.1; font-family:monospace; }
+  .res-stat-lbl { font-size:10px; font-weight:700; color:var(--ink-dim); text-transform:uppercase; letter-spacing:.04em; margin-top:2px; }
+  .res-filter-row { display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-bottom:8px; }
+  .res-pill { border:1px solid var(--line); background:var(--panel); color:var(--ink-dim); font-family:inherit;
+    font-size:11.5px; font-weight:600; padding:4px 10px; border-radius:999px; cursor:pointer; white-space:nowrap; }
+  .res-pill.on { background:var(--panel-2); color:var(--ink); border-color:rgba(255,255,255,.42); }
+  .res-pill.danger { color:#f87171; border-color:rgba(248,113,113,.35); }
+  .res-pill.danger.on { background:rgba(248,113,113,.16); border-color:#f87171; }
+  .res-search { width:100%; background:var(--panel); border:1px solid var(--line); color:var(--ink);
+    border-radius:10px; padding:7px 11px; font-size:13px; margin-bottom:10px; outline:none; }
+  .res-search:focus { border-color:rgba(242,160,61,.6); }
+  .res-card { background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--line);
+    border-radius:11px; margin-bottom:8px; overflow:hidden; }
+  .res-card.sev-CRITICAL { border-left-color:#ff3b5c; background:rgba(255,59,92,.06); }
+  .res-card.sev-FAIL     { border-left-color:#f97316; }
+  .res-card.sev-WARN     { border-left-color:#f2a03d; }
+  .res-card.sev-CAUTION  { border-left-color:#eab308; }
+  .res-card.sev-INFO     { border-left-color:#64748b; }
+  .res-card.st-done      { opacity:.62; border-left-color:var(--done); }
+  .res-card-head { padding:9px 11px; display:flex; flex-direction:column; gap:5px; cursor:pointer; }
+  .res-card-top { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .res-sev-tag { font-size:9.5px; font-weight:800; padding:2px 6px; border-radius:5px; letter-spacing:.04em; text-transform:uppercase; }
+  .res-sev-tag.CRITICAL { background:rgba(255,59,92,.2); color:#ff5c77; }
+  .res-sev-tag.FAIL     { background:rgba(249,115,22,.2); color:#fb923c; }
+  .res-sev-tag.WARN     { background:rgba(242,160,61,.2); color:#fbbf24; }
+  .res-sev-tag.CAUTION  { background:rgba(234,179,8,.18); color:#fde047; }
+  .res-sev-tag.INFO     { background:rgba(148,163,184,.16); color:#94a3b8; }
+  .res-cat-tag { font-size:10px; font-weight:700; padding:2px 6px; border-radius:5px; background:var(--panel-2); color:var(--ink-dim); }
+  .res-card-name { font-size:13.5px; font-weight:700; color:var(--ink); flex:1; min-width:140px; }
+  .res-card-num { font-size:11px; font-family:monospace; color:var(--ink-dim); }
+  .res-flags { display:flex; flex-wrap:wrap; gap:4px; }
+  .res-flag-chip { font-size:11px; font-weight:600; padding:2px 7px; border-radius:6px; background:var(--panel-2); color:#fbbf24; }
+  .res-flag-chip.CRITICAL { background:rgba(255,59,92,.16); color:#ff6b81; }
+  .res-flag-chip.FAIL { background:rgba(249,115,22,.15); color:#fb923c; }
+  .res-card-foot { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:6px 11px 8px;
+    border-top:1px solid rgba(255,255,255,.05); flex-wrap:wrap; }
+  .res-meta-txt { font-size:11px; color:var(--ink-dim); }
+  .res-act-grp { display:flex; align-items:center; gap:5px; }
+  .res-act-btn { border:1px solid var(--line); background:var(--panel-2); color:var(--ink-dim); font-family:inherit;
+    font-size:11px; font-weight:700; padding:4px 9px; border-radius:7px; cursor:pointer; }
+  .res-act-btn.on-sent { background:rgba(242,160,61,.2); color:#fbbf24; border-color:rgba(242,160,61,.65); }
+  .res-act-btn.on-done { background:rgba(62,201,138,.2); color:var(--done); border-color:rgba(62,201,138,.65); }
+  .res-act-btn.del { color:#f87171; padding:4px 7px; }
+  .res-detail { padding:8px 11px 10px; border-top:1px solid var(--line); background:rgba(0,0,0,.14); font-size:12px; }
+  .res-detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  @media (max-width:520px){ .res-detail-grid { grid-template-columns:1fr; } }
+  .res-detail-tbl { width:100%; border-collapse:collapse; font-size:11.5px; }
+  .res-detail-tbl td { padding:2px 4px; border-bottom:1px solid rgba(255,255,255,.05); }
+  .res-detail-tbl td:first-child { color:var(--ink-dim); }
+  .res-detail-tbl td:last-child { text-align:right; font-family:monospace; font-weight:600; }
+  .res-note-inp { width:100%; background:var(--bg); border:1px solid var(--line); color:var(--ink);
+    border-radius:7px; padding:6px 8px; font-size:12px; font-family:inherit; }
 
   /* V78: Inline results received (left, green) & pending (right, amber) inside month button */
   #monthLabel { position:relative; display:flex; align-items:center; justify-content:center; padding:0 12px; }
@@ -1093,7 +1180,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v85</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v86</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -1109,6 +1196,13 @@
     <button id="routineSubNutri" data-rsub="nutri">Nutritional</button>
     <button id="routineSubShelf" data-rsub="shelf">Shelf-Life</button>
     <button id="routineSubSpecial" data-rsub="special">Special</button>
+  </div>
+  <div class="toolbar hidden" id="resultsSubbar">
+    <button data-ressub="all">All</button>
+    <button class="on" data-ressub="daily">Daily</button>
+    <button data-ressub="nutri">Nutritional</button>
+    <button data-ressub="shelf">Shelf-Life</button>
+    <button data-ressub="special">Special</button>
   </div>
   <div class="toolbar hidden" id="testToolbar">
     <button id="monthPrev">‹</button>
@@ -1130,13 +1224,13 @@
 
 <nav class="bottom-nav">
   <button class="mtab" data-tab="routine" title="Routine" aria-label="Routine">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.2"></rect><path d="M8 12.5l2.7 2.7L16.2 9"></path></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.2v5l3.2 3.2"></path></svg>
   </button>
   <button class="mtab" data-tab="results" title="Results" aria-label="Results">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5v15.5h17"></path><path d="M6 14.5l4.2-4.2 3.3 3.3 5.5-5.8"></path><path d="M15.2 7.8H19v3.8"></path></svg>
   </button>
   <button class="mtab" data-tab="task" title="Tasks" aria-label="Tasks">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16.5" rx="2.2"></rect><path d="M9 4.5V3.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"></path><path d="M8.5 10l1.2 1.2 2-2.2M13.5 10h2.5M8.5 14l1.2 1.2 2-2.2M13.5 14h2.5M8.5 18l1.2 1.2 2-2.2M13.5 18h2.5"></path></svg>
+    <svg viewBox="0 0 24 24"><defs><mask id="taskTickMask"><rect width="24" height="24" fill="#fff"></rect><path d="M7.6 12.3l2.9 3 5.9-6.2" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></mask></defs><circle cx="12" cy="12" r="9.5" fill="currentColor" mask="url(#taskTickMask)"></circle></svg>
   </button>
   <button class="mtab" data-tab="line" title="Line Timeline" aria-label="Line Timeline">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6h17M3.5 12h17M3.5 18h10"></path><circle cx="16" cy="6" r="1.8" fill="currentColor" stroke="none"></circle><circle cx="9" cy="12" r="1.8" fill="currentColor" stroke="none"></circle><circle cx="19" cy="18" r="1.8" fill="currentColor" stroke="none"></circle></svg>
@@ -3177,7 +3271,8 @@ function defaultState(){
     products: SEED_ROUTINE_PRODUCTS.map(p=>({...p})), ticks:{}, tickDates:{},
     // schedule entries: { id, pid?, name, customer, month:0-11, doneYear?, doneDate? }
     nutri:[], shelf:[], special:[],
-    taskHtml:''
+    taskHtml:'', taskHtmlRight:'',
+    resultsDaily:[]
   };
 }
 // Names of the built-in customers whose STRUCTURE (frequencies, flags) the app owns.
@@ -3193,6 +3288,8 @@ function load(){
       if(!s.special) s.special=[];
       if(!s.tickDates) s.tickDates={};
       if(typeof s.taskHtml !== 'string') s.taskHtml='';
+      if(typeof s.taskHtmlRight !== 'string') s.taskHtmlRight='';
+      if(!Array.isArray(s.resultsDaily)) s.resultsDaily=[];
       // One-time backfill: any Routine tick that predates this feature has no
       // recorded date. Rather than fabricate a false history, show today's date
       // as an honest placeholder — this only fills gaps, never overwrites a real
@@ -3243,7 +3340,9 @@ function mergeImport(data){
     nutri: Array.isArray(data.nutri) ? data.nutri : [],
     shelf: Array.isArray(data.shelf) ? data.shelf : [],
     special: Array.isArray(data.special) ? data.special : [],
-    taskHtml: typeof data.taskHtml === 'string' ? data.taskHtml : ''
+    taskHtml: typeof data.taskHtml === 'string' ? data.taskHtml : '',
+    taskHtmlRight: typeof data.taskHtmlRight === 'string' ? data.taskHtmlRight : '',
+    resultsDaily: Array.isArray(data.resultsDaily) ? data.resultsDaily : []
   };
   // carry over any custom (non-built-in) customers the user added in the backup
   if(Array.isArray(data.customers)){
@@ -3889,14 +3988,22 @@ function render(){
   document.body.classList.toggle('sorting', sorting);
   document.body.classList.toggle('task-on', currentTab==='task');
 
-  // toolbar + FAB label depend on tab + Routine sub-tab
+  // toolbar + FAB label depend on tab + Routine/Results sub-tab
   const inRoutine = currentTab==='routine';
+  const inResults = currentTab==='results';
   const activeSub = inRoutine ? routineSubTab : null;
   const isTest = activeSub==='nutri' || activeSub==='shelf' || activeSub==='special';
   document.getElementById('routineSubbar').classList.toggle('hidden', !inRoutine);
   document.querySelectorAll('#routineSubbar [data-rsub]').forEach(b=>{
     b.classList.toggle('on', b.getAttribute('data-rsub')===routineSubTab);
   });
+  const resBar = document.getElementById('resultsSubbar');
+  if(resBar){
+    resBar.classList.toggle('hidden', !inResults);
+    resBar.querySelectorAll('[data-ressub]').forEach(b=>{
+      b.classList.toggle('on', b.getAttribute('data-ressub')===resultsSubTab);
+    });
+  }
   document.getElementById('testToolbar').classList.toggle('hidden', !isTest);
   document.getElementById('lineToolbar').classList.toggle('hidden', currentTab!=='line' || lineViewMode!=='daily');
   document.getElementById('lineToolbar2').classList.toggle('hidden', currentTab!=='line' || lineViewMode!=='daily' || lineSubtab!=='rooms');
@@ -3929,35 +4036,734 @@ function render(){
     if(activeSub==='routine') renderRoutine();
     else renderTestTab(activeSub); // 'nutri' | 'shelf' | 'special'
   }
-  else if (currentTab==='results') renderResultsTab();
+  else if (inResults) renderResultsTab();
   else if (currentTab==='task') renderTaskTab();
   else if (currentTab==='line') renderLineTab();
   else if (currentTab==='entry') renderEntry();
 }
 
-function renderResultsTab(){
-  main.innerHTML = `<div class="empty"><b>Results</b><br><br>Space ready for results tracking, failures &amp; rechecks.</div>`;
+// ============================================================
+// V86 — RESULTS TAB (All | Daily | Nutritional | Shelf-Life | Special)
+// Daily ingests mailed SIS Adverse Notification (.xlsx upload OR Excel Ctrl+V paste)
+// using Standards V9 detection rules and persists fails & rechecks in state.resultsDaily.
+// ============================================================
+let resultsSubTab = 'daily';       // 'all' | 'daily' | 'nutri' | 'shelf' | 'special'
+let resStatusFilter = 'active';    // 'active' (pending+sent) | 'pending' | 'sent' | 'done' | 'all'
+let resCatFilter = 'ALL';          // 'ALL' | 'Salmonella' | 'Swab' | 'Water' | 'Product' | 'Neck Skin' | 'Caeca'
+let resSearchQ = '';
+let resExpandedSet = new Set();
+let resLastToast = '';
+let resLastToastWarn = false;
+
+const RES_SEV_ORDER = { CRITICAL:0, FAIL:1, WARN:2, CAUTION:3, INFO:4 };
+const RES_COP = {
+  'Aldi':    { spPsF52c:{sol:5000,eol:1e7,lbl:'Ps'}, PsFc:{sol:5000,eol:1e7,lbl:'Ps'}, EcF:{sol:100,eol:500,lbl:'E.coli'}, Campy1Fc:{sol:500,eol:1000,lbl:'Campy'} },
+  'CO-OP':   { spPsF52c:{unaccp:1e7,lbl:'Ps'}, PsFc:{unaccp:1e7,lbl:'Ps'}, EcF:{unaccp:500,lbl:'E.coli'}, SaFc:{unaccp:100,lbl:'Staph'}, Campy1Fc:{tgt:600,unaccp:1000,lbl:'Campy'} },
+  'Tesco':   { TVCF:{rpt:1e6,lbl:'TVC'}, spTVCF50:{rpt:1e6,lbl:'TVC'}, PsFc:{rpt:5e5,lbl:'Ps'}, spPsF52c:{rpt:5e5,lbl:'Ps'}, EcF:{rpt:500,lbl:'E.coli'} },
+  'M&S':     { PsFc:{tgt:1e4,rpt:1e7,lbl:'Ps'}, spPsF52c:{tgt:1e4,rpt:1e7,lbl:'Ps'}, Campy1Fc:{tgt:1000,rpt:10000,lbl:'Campy'} },
+  'Iceland': { PsFc:{tgt:1e4,oos:1e6,lbl:'Ps'}, spPsF52c:{tgt:1e4,oos:1e6,lbl:'Ps'}, EcF:{tgt:100,oos:1000,lbl:'E.coli'}, Campy1Fc:{tgt:10,oos:1000,lbl:'Campy'} },
+  'Ocado':   { PsFc:{tgt:1e5,act:1e7,lbl:'Ps'}, spPsF52c:{tgt:1e5,act:1e7,lbl:'Ps'}, Campy1Fc:{tgt:1000,act:1000,lbl:'Campy'} },
+  'KFC':     { TVCF:{tgt:5e5,usl:1e6,lbl:'TVC'}, spTVCF50:{tgt:5e5,usl:1e6,lbl:'TVC'}, EntF:{tgt:1e4,usl:1e4,lbl:'Enterobact'}, PsFc:{tgt:5000,usl:1e7,lbl:'Ps'}, spPsF52c:{tgt:5000,usl:1e7,lbl:'Ps'}, EcF:{tgt:500,usl:500,lbl:'E.coli'}, Campy1Fc:{tgt:1000,usl:1000,lbl:'Campy'} },
+  'ASDA':    { PsFc:{tgt:1e4,rpt:1e6,lbl:'Ps'}, spPsF52c:{tgt:1e4,rpt:1e6,lbl:'Ps'}, EcF:{tgt:100,rpt:1000,lbl:'E.coli'}, SaFc:{tgt:20,rpt:1000,lbl:'Staph'}, Campy1Fc:{tgt:10,rpt:1000,lbl:'Campy'} }
+};
+const RES_HEADER_HINTS = ['SAMPNUM','STARTDATE','MATERIAL','DESCRIPTN','RETAILER','PRODUCT','DETTYPE','SUITE'];
+
+function resSci(v){
+  if(v === null || v === undefined || isNaN(v)) return String(v ?? '');
+  if(v < 100) return v.toLocaleString();
+  const exp = Math.floor(Math.log10(v));
+  const coeff = v / Math.pow(10, exp);
+  const coeffStr = coeff % 1 === 0 ? coeff.toFixed(0) : coeff.toPrecision(2).replace(/\.?0+$/, '');
+  const supMap = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+  const sup = String(exp).split('').map(c => supMap[c] || c).join('');
+  return coeffStr === '1' ? `10${sup}` : `${coeffStr}×10${sup}`;
+}
+function resVal(v){
+  if(v === null || v === undefined || v === '.' || v === '') return null;
+  if(typeof v === 'number') return v;
+  const s = String(v).trim();
+  if(['T.F','N/D','I/S'].includes(s)) return s;
+  if(s === 'Pos' || s === 'Positive') return 'Pos';
+  if(s === 'Hold') return 'Hold';
+  if(s.startsWith('>') && !isNaN(s.slice(1).replace(/,/g,''))) return parseFloat(s.slice(1).replace(/,/g,'')) * 1.01;
+  if(s.startsWith('<') && !isNaN(s.slice(1).replace(/,/g,''))) return parseFloat(s.slice(1).replace(/,/g,'')) * 0.99;
+  if(!isNaN(s.replace(/,/g,''))) return parseFloat(s.replace(/,/g,''));
+  return s;
+}
+const resNum = v => typeof v === 'number';
+function resFmtDateVal(v){
+  if(v === null || v === undefined || v === '.' || v === '') return '';
+  if(v instanceof Date && !isNaN(v)) return v.toLocaleDateString('en-GB');
+  if(typeof v === 'number' && v > 20000 && v < 80000){
+    const d = new Date(Math.round((v - 25569) * 86400000));
+    if(!isNaN(d)) return d.toLocaleDateString('en-GB');
+  }
+  const s = String(v).trim();
+  if(/^\d{5}(\.\d+)?$/.test(s)){
+    const n = parseFloat(s);
+    if(n > 20000 && n < 80000){
+      const d = new Date(Math.round((n - 25569) * 86400000));
+      if(!isNaN(d)) return d.toLocaleDateString('en-GB');
+    }
+  }
+  return s;
+}
+function resCopFlags(retailer, col, val, eol){
+  const f = []; const cop = RES_COP[retailer]; if(!cop || !cop[col] || !resNum(val)) return f;
+  const l = cop[col];
+  if(l.unaccp !== undefined && val > l.unaccp) f.push({sev:'FAIL', msg:`${retailer} COP ${l.lbl} ${resSci(val)} — >${resSci(l.unaccp)} Fail`});
+  else if(l.usl !== undefined && val >= l.usl) f.push({sev:'FAIL', msg:`${retailer} COP ${l.lbl} ${resSci(val)} — ≥USL ${resSci(l.usl)}`});
+  else if(l.rpt !== undefined && val > l.rpt)  f.push({sev:'FAIL', msg:`${retailer} COP ${l.lbl} ${resSci(val)} — >${resSci(l.rpt)} (report)`});
+  else if(l.oos !== undefined && val >= l.oos) f.push({sev:'FAIL', msg:`${retailer} COP ${l.lbl} ${resSci(val)} — ≥OOS ${resSci(l.oos)}`});
+  else if(l.act !== undefined && val >= l.act) f.push({sev:'FAIL', msg:`${retailer} COP ${l.lbl} ${resSci(val)} — ≥action ${resSci(l.act)}`});
+  else if(l.eol !== undefined && eol && val > l.eol) f.push({sev:'FAIL', msg:`${retailer} COP ${l.lbl} EOL ${resSci(val)} — >${resSci(l.eol)}`});
+  else if(l.sol !== undefined && !eol && val > l.sol) f.push({sev:'WARN', msg:`${retailer} COP ${l.lbl} SOL ${resSci(val)} — >target ${resSci(l.sol)}`});
+  else if(l.tgt !== undefined && val > l.tgt)  f.push({sev:'WARN', msg:`${retailer} COP ${l.lbl} ${resSci(val)} — >target ${resSci(l.tgt)}`});
+  return f;
+}
+function resCategory(row){
+  const unit = (row.UNIT||'').toLowerCase(), det = (row.DETTYPE||'').toLowerCase(),
+        desc = (row.DESCRIPTN||'').toLowerCase(), mat = (row.MATERIAL||'').toLowerCase();
+  if(det==='caeca' || unit==='caeca') return 'Caeca';
+  if(det==='water' || mat.includes('water')) return 'Water';
+  if(unit==='neck' || desc.includes('neck skin')) return 'Neck Skin';
+  if(det==='swab' || mat.includes('swab')) return 'Swab';
+  return 'Product';
+}
+function resProductName(row){
+  const retailer = String(row.RETAILER||'').trim(), desc = String(row.DESCRIPTN||'').trim();
+  let base = (!retailer || retailer.toLowerCase()==='2sisters') ? desc : `${retailer} — ${desc}`;
+  const extras = [];
+  const suppress = /^(2037|scunthorpe|2037,\s*scunthorpe|batch info|\.|n\/a|-|fresh pack)$/i;
+  [row.OTHER_ID, row.BATCH, row.COMMS].forEach(v=>{
+    if(!v || v==='.' || v==='') return;
+    const s = String(v).trim();
+    if(!s || s==='.' || suppress.test(s) || s.toLowerCase()===retailer.toLowerCase() || s.length>80) return;
+    if(!extras.includes(s)) extras.push(s);
+  });
+  if(extras.length) base += ' · ' + extras.join(' · ');
+  return base || 'Unnamed sample';
+}
+function resAnalyseRow(row){
+  const flags = [];
+  const det   = String(row.DETTYPE||'').toLowerCase();
+  const desc  = String(row.DESCRIPTN||'').toLowerCase();
+  const unit  = String(row.UNIT||'').toLowerCase();
+  const mat   = String(row.MATERIAL||'').toLowerCase();
+  const retailer = String(row.RETAILER||'').trim();
+  const eol   = row.EOL === true || row.EOL === 1 || String(row.EOL).toLowerCase() === 'true' || String(row.EOL) === '1' || String(row.EOL).toUpperCase() === 'Y';
+
+  const isSwab  = det==='swab' || mat.includes('swab');
+  const isCaeca = det==='caeca' || unit==='caeca';
+  const isNeck  = unit==='neck' || desc.includes('neck skin');
+  const isWater = det==='water' || mat.includes('water');
+  const isProd  = !isSwab && !isCaeca && !isNeck && !isWater;
+
+  // Catch Salmonella Positive on ANY sample type (Neck, Product, Swab, Water, Intake)
+  const salm = resVal(row['SOB-25c'] ?? row['SOB-25']);
+  const ss = String(salm||'').toLowerCase();
+  if(ss==='pos' || ss==='hold' || ss.includes('pos')){
+    flags.push({sev:'CRITICAL', msg:`Salmonella POSITIVE (${salm}) — hold & escalate`});
+  }
+
+  if(isWater){
+    const t22=resVal(row.TVC22), t37=resVal(row.TVC37), coli=resVal(row.ColiW),
+          coliF=resVal(row.ColiW44), ecw=resVal(row.EcW), ent=resVal(row.EntWc), src=resVal(row.SRClW);
+    if(resNum(t37) && t37>=1)    flags.push({sev:'WARN',     msg:`TVC 37°C ${resSci(t37)} cfu/ml ≥1 — re-sample`});
+    if(resNum(t22) && t22>100)   flags.push({sev:'WARN',     msg:`TVC 22°C ${resSci(t22)} cfu/ml >100 — re-sample`});
+    if(resNum(coli) && coli>=1)  flags.push({sev:'FAIL',     msg:`Coliforms ${resSci(coli)} MPN/100ml — quarantine & recheck`});
+    if(resNum(coliF) && coliF>=1)flags.push({sev:'FAIL',     msg:`Faecal coliforms ${resSci(coliF)} MPN/100ml — fail`});
+    if(resNum(ecw) && ecw>0)     flags.push({sev:'CRITICAL', msg:`E. coli ${resSci(ecw)} MPN/100ml — stop use, notify QA`});
+    if(resNum(ent) && ent>0)     flags.push({sev:'CRITICAL', msg:`Enterococci ${resSci(ent)} cfu/100ml — stop use, notify QA`});
+    if(resNum(src) && src>0)     flags.push({sev:'WARN',     msg:`SR Clostridia ${resSci(src)} cfu/100ml — re-sample`});
+  }
+
+  if(isCaeca){
+    const cv = resVal(row.CampyFnc ?? row.Campy1Fc);
+    const cs = String(row.CampyFnc ?? row.Campy1Fc ?? '');
+    if(cs.includes('>150000000') || cs.includes('>1.5e9')) flags.push({sev:'FAIL', msg:`Campy >1.5×10⁸ cfu/g — extreme risk flock`});
+    else if(resNum(cv)){
+      if(cv >= 5e8)      flags.push({sev:'FAIL', msg:`Campy ${resSci(cv)} cfu/g — extreme risk`});
+      else if(cv >= 1e8) flags.push({sev:'WARN', msg:`Campy ${resSci(cv)} cfu/g — high risk`});
+      else if(cv >= 1e7) flags.push({sev:'INFO', msg:`Campy ${resSci(cv)} cfu/g — elevated`});
+    }
+  }
+
+  if(isNeck){
+    const cv = resVal(row.Campy1Fc ?? row.CampyFnc);
+    const cs = String(row.Campy1Fc ?? row.CampyFnc ?? '');
+    if(cs.startsWith('>')){
+      const n = parseFloat(cs.slice(1).replace(/,/g,''));
+      if(!isNaN(n) && n > 1000) flags.push({sev:'FAIL', msg:`Campy >${resSci(n)} cfu/g — >10³ (Table 8 Fail)`});
+    } else if(resNum(cv) && cv > 1000) flags.push({sev:'FAIL', msg:`Campy ${resSci(cv)} cfu/g — >10³ (Table 8 Fail)`});
+    else if(resNum(cv) && cv > 0)      flags.push({sev:'INFO', msg:`Campy ${resSci(cv)} cfu/g (limit >10³)`});
+  }
+
+  if(isSwab){
+    const isHand = mat.includes('hand') || desc.includes('hand') || desc.includes('glove') || desc.includes('ppe');
+    const tvcs=resVal(row.TVCS), ents=resVal(row.EntS), pss=resVal(row.PsSc);
+    const saf=resVal(row.SaFc), ecf=resVal(row.EcF ?? row.EcS ?? null);
+    if(resNum(tvcs) && tvcs > 1000) flags.push({sev:'FAIL', msg:`Swab TVC ${resSci(tvcs)} — >10³ cfu/swab`});
+    if(resNum(ents) && ents > 100)  flags.push({sev:'FAIL', msg:`Swab Enterobact ${resSci(ents)} — >100 cfu/swab`});
+    if(resNum(pss)  && pss > 1000)  flags.push({sev:'FAIL', msg:`Swab Ps ${resSci(pss)} — >10³ cfu/swab`});
+    if(isHand){
+      if(resNum(saf)){
+        if(saf > 100)      flags.push({sev:'FAIL',    msg:`Hand Staph ${resSci(saf)} — >100 cfu/swab`});
+        else if(saf >= 10) flags.push({sev:'CAUTION', msg:`Hand Staph ${resSci(saf)} — 10–100 cfu/swab`});
+      }
+      if(resNum(ecf)){
+        if(ecf > 100)      flags.push({sev:'FAIL',    msg:`Hand E.coli ${resSci(ecf)} — >100 cfu/swab`});
+        else if(ecf >= 10) flags.push({sev:'CAUTION', msg:`Hand E.coli ${resSci(ecf)} — 10–100 cfu/swab`});
+      }
+    }
+    const cswab = resVal(row.CampySSc ?? row.Campy1Fc);
+    if(resNum(cswab) && cswab > 1000) flags.push({sev:'FAIL', msg:`Campy ${resSci(cswab)} cfu/swab — >10³`});
+  }
+
+  if(isProd){
+    const isMince    = desc.includes('mince') || unit.includes('mince');
+    const isMeatPrep = desc.includes('trim') || desc.includes('preparation') || desc.includes('back strip');
+    const ecfN = resVal(row.EcF), ecpfN = resVal(row.EcPF);
+    const ecf = resNum(ecfN) && resNum(ecpfN) ? Math.max(ecfN,ecpfN) : resNum(ecfN) ? ecfN : resNum(ecpfN) ? ecpfN : null;
+    const ecfLbl = resNum(ecpfN) && (!resNum(ecfN) || ecpfN >= ecfN) ? 'E.coli/EcPF' : 'E.coli';
+
+    const psCols = [row.PsFc, row.spPsF50c, row.spPsF52c, row.spPsF53c];
+    const psNums = psCols.map(resVal).filter(resNum);
+    const ps = psNums.length ? Math.max(...psNums) : null;
+    psCols.forEach(pv=>{
+      const pvs = String(pv ?? '');
+      if(pvs.startsWith('>')){
+        const pvn = parseFloat(pvs.replace('>','').replace(/,/g,''));
+        if(!isNaN(pvn) && pvn >= 1e7) flags.push({sev:'FAIL', msg:`Ps >${resSci(pvn)} cfu/g — COP exceedance`});
+        else if(!isNaN(pvn) && pvn >= 1e6) flags.push({sev:'WARN', msg:`Ps >${resSci(pvn)} cfu/g — elevated`});
+      }
+    });
+
+    const tvcRaw = row.TVCF ?? row.spTVCF50 ?? '';
+    const tvcStr = String(tvcRaw);
+    const tvc = resVal(tvcRaw);
+    if(tvcStr.startsWith('>')){
+      const tvn = parseFloat(tvcStr.replace('>','').replace(/,/g,''));
+      if(!isNaN(tvn)){
+        if(tvn >= 5e6)      flags.push({sev:'FAIL', msg:`TVC >${resSci(tvn)} cfu/g — very high`});
+        else if(tvn >= 1e5) flags.push({sev:'WARN', msg:`TVC >${resSci(tvn)} cfu/g — elevated`});
+      }
+    }
+
+    const campy = resVal(row.Campy1Fc);
+    const campyS = String(row.Campy1Fc ?? row.CampyFnc ?? '');
+    const ent   = resVal(row.EntF);
+    const saf   = resVal(row.SaFc);
+    const coli  = resVal(row.ColiF);
+
+    if(isMince && resNum(ecf)){
+      if(ecf > 500)      flags.push({sev:'FAIL', msg:`Legal Minced Meat ${ecfLbl} ${resSci(ecf)} — >M 500`});
+      else if(ecf > 50)  flags.push({sev:'WARN', msg:`Legal Minced Meat ${ecfLbl} ${resSci(ecf)} — 50–500`});
+    }
+    if(isMince && resNum(tvc) && tvc > 5e6) flags.push({sev:'FAIL', msg:`Legal Minced Meat TVC ${resSci(tvc)} — >5×10⁶`});
+    if(isMeatPrep && resNum(ecf)){
+      if(ecf > 5000)     flags.push({sev:'FAIL', msg:`Legal Meat Prep ${ecfLbl} ${resSci(ecf)} — >M 5×10³`});
+      else if(ecf > 500) flags.push({sev:'WARN', msg:`Legal Meat Prep ${ecfLbl} ${resSci(ecf)} — 500–5000`});
+    }
+    if(!isMince && !isMeatPrep && resNum(ecf)){
+      if(ecf > 5000)     flags.push({sev:'FAIL', msg:`${ecfLbl} ${resSci(ecf)} cfu/g — >5×10³ Fail`});
+      else if(ecf > 1000)flags.push({sev:'WARN', msg:`${ecfLbl} ${resSci(ecf)} cfu/g — elevated`});
+    }
+    if(campyS.startsWith('>')){
+      const cn = parseFloat(campyS.slice(1).replace(/,/g,''));
+      if(!isNaN(cn) && cn > 1000) flags.push({sev:'FAIL', msg:`Campy >${resSci(cn)} cfu/g — >10³`});
+    } else if(resNum(campy)){
+      if(campy > 1000)     flags.push({sev:'FAIL', msg:`Campy ${resSci(campy)} cfu/g — >10³ (COP)`});
+      else if(campy > 600) flags.push({sev:'WARN', msg:`Campy ${resSci(campy)} cfu/g — >600`});
+    }
+    if(resNum(ent)){
+      if(ent >= 1e4)     flags.push({sev:'FAIL', msg:`Enterobact ${resSci(ent)} cfu/g — ≥10⁴`});
+      else if(ent >= 1e3)flags.push({sev:'WARN', msg:`Enterobact ${resSci(ent)} cfu/g — elevated`});
+    }
+    if(resNum(saf)){
+      if(saf > 100)      flags.push({sev:'FAIL', msg:`Staph ${resSci(saf)} cfu/g — >100`});
+      else if(saf > 20)  flags.push({sev:'WARN', msg:`Staph ${resSci(saf)} cfu/g — >20`});
+    }
+    if(resNum(coli)){
+      if(coli > 5000)    flags.push({sev:'FAIL', msg:`Coliforms ${resSci(coli)} cfu/g — very high`});
+      else if(coli > 1000)flags.push({sev:'WARN',msg:`Coliforms ${resSci(coli)} cfu/g — elevated`});
+    }
+    if(eol){
+      if(resNum(ps) && ps >= 1e7)       flags.push({sev:'FAIL',     msg:`EOL Ps ${resSci(ps)} cfu/g — ≥10⁷`});
+      if(resNum(tvc) && tvc >= 1e7)     flags.push({sev:'FAIL',     msg:`EOL TVC ${resSci(tvc)} cfu/g — ≥10⁷`});
+      if(resNum(campy) && campy >= 1e7) flags.push({sev:'CRITICAL', msg:`EOL Campy ${resSci(campy)} cfu/g — ≥10⁷`});
+    }
+    if(RES_COP[retailer]){
+      const cols = { PsFc:ps, spPsF52c:ps, TVCF:tvc, spTVCF50:tvc, EntF:ent, SaFc:saf, Campy1Fc:campy, EcF:ecf };
+      Object.entries(cols).forEach(([col, val])=>{
+        if(resNum(val)) flags.push(...resCopFlags(retailer, col, val, eol));
+      });
+    }
+  }
+
+  const seen = new Set();
+  return flags.filter(f=>{ const k = f.sev + '|' + f.msg; if(seen.has(k)) return false; seen.add(k); return true; });
 }
 
-// V76: Task free-writing rich-text pad (no title, no checkboxes, pure canvas)
+function resNormalizeRawRow(obj){
+  if(!obj.spPsF50c  && obj.spPsF50)  obj.spPsF50c  = obj.spPsF50;
+  if(!obj.spPsF52c  && obj.spPsF52)  obj.spPsF52c  = obj.spPsF52;
+  if(!obj.SaFc      && obj.SaF)      obj.SaFc      = obj.SaF;
+  if(!obj.PsFc      && obj.PsF)      obj.PsFc      = obj.PsF;
+  if(!obj.Campy1Fc  && obj.Campy1F)  obj.Campy1Fc  = obj.Campy1F;
+  if(!obj['SOB-25c']&& obj['SOB-25'])obj['SOB-25c']= obj['SOB-25'];
+  if(!obj.EntWc     && obj.EntW)     obj.EntWc     = obj.EntW;
+  if(!obj.ColiW     && obj.ColiW44)  obj.ColiW     = obj.ColiW44;
+  return obj;
+}
+
+function resParseTSVSmart(text){
+  const src = String(text||'').replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  const lines = [];
+  let row = [], cell = '', inQ = false;
+  for(let i = 0; i < src.length; i++){
+    const ch = src[i];
+    if(inQ){
+      if(ch === '"'){
+        if(src[i+1] === '"'){ cell += '"'; i++; }
+        else inQ = false;
+      } else {
+        cell += ch;
+      }
+    } else {
+      if(ch === '"' && !cell){ inQ = true; }
+      else if(ch === '\t'){ row.push(cell.trim()); cell = ''; }
+      else if(ch === '\n'){ row.push(cell.trim()); if(row.some(c => c)) lines.push(row); row = []; cell = ''; }
+      else { cell += ch; }
+    }
+  }
+  row.push(cell.trim());
+  if(row.some(c => c)) lines.push(row);
+  let headerIdx = -1;
+  for(let i = 0; i < Math.min(lines.length, 8); i++){
+    if(RES_HEADER_HINTS.filter(h => lines[i].includes(h)).length >= 3){ headerIdx = i; break; }
+  }
+  const colMap = {};
+  let dataStart = 0;
+  if(headerIdx >= 0){
+    lines[headerIdx].forEach((col, i)=>{ if(col && col !== '.') colMap[col] = i; });
+    dataStart = headerIdx + 1;
+    while(dataStart < lines.length){
+      const first = lines[dataStart][0] || '';
+      if(first === '.' || (isNaN(first) && !/^\d{7,}/.test(first))) dataStart++;
+      else break;
+    }
+  }
+  const rows = [];
+  for(let i = dataStart; i < lines.length; i++){
+    const cells = lines[i];
+    const sampNum = Object.keys(colMap).length ? (cells[colMap['SAMPNUM']]||'') : (cells[0]||'');
+    if(!/^\d{7,}/.test(sampNum)) continue;
+    const obj = { _source: 'paste' };
+    Object.entries(colMap).forEach(([col, idx])=>{ obj[col] = cells[idx] !== undefined ? cells[idx] : '.'; });
+    rows.push(resNormalizeRawRow(obj));
+  }
+  return rows;
+}
+
+function resParseXlsxBuffer(buf, fname){
+  const wb = XLSX.read(new Uint8Array(buf), { type:'array', cellDates:true });
+  let sheetName = wb.SheetNames.find(n => n.toLowerCase() === 'adverse');
+  if(!sheetName){
+    for(const sn of wb.SheetNames){
+      const probe = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header:1, defval:'.' });
+      if(probe.slice(0, 6).some(r => Array.isArray(r) && r.includes('SAMPNUM'))){ sheetName = sn; break; }
+    }
+  }
+  if(!sheetName) throw new Error(`No Adverse/SAMPNUM sheet in ${fname}`);
+  const raw = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header:1, defval:'.' });
+  let headerIdx = 0;
+  for(let i = 0; i < Math.min(6, raw.length); i++){
+    if(Array.isArray(raw[i]) && RES_HEADER_HINTS.filter(h => raw[i].includes(h)).length >= 3){ headerIdx = i; break; }
+  }
+  const codes = raw[headerIdx] || [];
+  let dataStart = headerIdx + 1;
+  while(dataStart < raw.length){
+    const first = String((raw[dataStart] && raw[dataStart][0]) ?? '').trim();
+    if(first === '.' || !/^\d{7,}/.test(first)) dataStart++;
+    else break;
+  }
+  const rows = [];
+  for(let i = dataStart; i < raw.length; i++){
+    const r = raw[i];
+    if(!r || !/^\d{7,}/.test(String(r[0] ?? '').trim())) continue;
+    const obj = { _source: fname };
+    codes.forEach((col, idx)=>{ if(col && col !== '.') obj[col] = r[idx] !== undefined ? r[idx] : '.'; });
+    rows.push(resNormalizeRawRow(obj));
+  }
+  return rows;
+}
+
+function resExtractOrganisms(row){
+  const pick = [
+    ['Salmonella', row['SOB-25c']], ['TVC', row.TVCF ?? row.spTVCF50], ['Swab TVC', row.TVCS],
+    ['Enterobact', row.EntF ?? row.EntS], ['Pseudomonas', row.PsFc ?? row.spPsF52c ?? row.spPsF50c ?? row.PsSc],
+    ['E. coli', row.EcF ?? row.EcPF ?? row.EcW ?? row.EcS], ['Staph', row.SaFc],
+    ['Campy', row.Campy1Fc ?? row.CampyFnc ?? row.CampySSc], ['Coliforms', row.ColiW ?? row.ColiF],
+    ['TVC 37°C', row.TVC37], ['TVC 22°C', row.TVC22], ['Enterococci', row.EntWc]
+  ];
+  const out = [];
+  for(const [lbl, val] of pick){
+    if(val === null || val === undefined || val === '' || val === '.') continue;
+    const s = String(val).trim();
+    if(!s || s === '.') continue;
+    out.push([lbl, s]);
+  }
+  return out;
+}
+
+function resIngestRows(rawRows, label){
+  if(!Array.isArray(state.resultsDaily)) state.resultsDaily = [];
+  const byNum = new Map(state.resultsDaily.map(x => [String(x.sampnum), x]));
+  const todayStr = new Date().toLocaleDateString('en-GB', { day:'2-digit', month:'short' });
+  let added = 0, updated = 0, totalScanned = rawRows.length;
+
+  for(const row of rawRows){
+    const flags = resAnalyseRow(row);
+    if(!flags.length) continue;
+    const sampnum = String(row.SAMPNUM || '').trim();
+    if(!sampnum) continue;
+    const maxSev = flags.reduce((best, f)=> (RES_SEV_ORDER[f.sev] ?? 9) < (RES_SEV_ORDER[best] ?? 9) ? f.sev : best, 'INFO');
+    const salmPos = flags.some(f => f.msg.toLowerCase().includes('salmonella'));
+    const cat = resCategory(row);
+    const farm = [row.PEN_NO && row.PEN_NO !== '.' ? row.PEN_NO : '', row.LOAD_NO && row.LOAD_NO !== '.' ? row.LOAD_NO : ''].filter(Boolean).join(' · ');
+    const prev = byNum.get(sampnum);
+    const entry = {
+      sampnum,
+      cat,
+      sev: maxSev,
+      salmPos,
+      name: resProductName(row),
+      flags,
+      results: resExtractOrganisms(row),
+      killDate: resFmtDateVal(row.KILLDATE),
+      startDate: resFmtDateVal(row.STARTDATE),
+      useBy: resFmtDateVal(row.USE_BY),
+      suite: String(row.SUITE || '').replace(/^\.$/,''),
+      sampStatus: String(row.SAMPSTATUS || '').replace(/^\.$/,''),
+      shift: String(row.SHIFT || '').replace(/^\.$/,''),
+      farm,
+      addedDate: prev ? prev.addedDate : todayStr,
+      status: prev ? prev.status : 'pending',
+      sentDate: prev ? (prev.sentDate || '') : '',
+      doneDate: prev ? (prev.doneDate || '') : '',
+      note: prev ? (prev.note || '') : ''
+    };
+    if(prev){
+      const idx = state.resultsDaily.findIndex(x => String(x.sampnum) === sampnum);
+      if(idx >= 0) state.resultsDaily[idx] = entry;
+      updated++;
+    } else {
+      state.resultsDaily.unshift(entry);
+      byNum.set(sampnum, entry);
+      added++;
+    }
+  }
+  state.resultsDaily.sort((a,b)=>{
+    const stOrd = s => s === 'pending' ? 0 : (s === 'sent' ? 1 : 2);
+    return stOrd(a.status) - stOrd(b.status) || (RES_SEV_ORDER[a.sev]??9) - (RES_SEV_ORDER[b.sev]??9);
+  });
+  if(added || updated) save();
+  resLastToastWarn = (added === 0 && updated === 0);
+  resLastToast = totalScanned === 0
+    ? `No valid rows found in ${label} — include the header rows when copying`
+    : (added + updated === 0)
+      ? `Checked ${totalScanned} rows from ${label} — 0 adverse flags`
+      : `${label}: scanned ${totalScanned} rows · +${added} new${updated ? ` · ${updated} updated` : ''}`;
+  renderResultsTab();
+}
+
+function renderResultsTab(){
+  if(resultsSubTab === 'nutri' || resultsSubTab === 'shelf' || resultsSubTab === 'special'){
+    const titles = { nutri:'Nutritional Results', shelf:'Shelf-Life Results', special:'Special Results' };
+    main.innerHTML = `<div class="empty"><b>${titles[resultsSubTab]}</b><br><br>Space ready for ${titles[resultsSubTab].toLowerCase()}.</div>`;
+    return;
+  }
+
+  const allItems = Array.isArray(state.resultsDaily) ? state.resultsDaily : [];
+  const activeItems = allItems.filter(x => x.status !== 'done');
+  const cSalm  = activeItems.filter(x => x.salmPos).length;
+  const cSwab  = activeItems.filter(x => x.cat === 'Swab').length;
+  const cWater = activeItems.filter(x => x.cat === 'Water').length;
+  const cOther = activeItems.filter(x => !x.salmPos && x.cat !== 'Swab' && x.cat !== 'Water').length;
+
+  const filtered = allItems.filter(x=>{
+    if(resStatusFilter === 'active' && x.status === 'done') return false;
+    if(resStatusFilter === 'pending' && x.status !== 'pending') return false;
+    if(resStatusFilter === 'sent' && x.status !== 'sent') return false;
+    if(resStatusFilter === 'done' && x.status !== 'done') return false;
+    if(resCatFilter === 'Salmonella' && !x.salmPos) return false;
+    else if(resCatFilter !== 'ALL' && resCatFilter !== 'Salmonella' && x.cat !== resCatFilter) return false;
+    if(resSearchQ){
+      const q = resSearchQ.toLowerCase();
+      const hay = `${x.sampnum} ${x.name} ${x.cat} ${x.suite} ${x.farm} ${x.note} ${(x.flags||[]).map(f=>f.msg).join(' ')}`.toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const showIngest = (resultsSubTab === 'daily' || resultsSubTab === 'all');
+  let html = '';
+  if(showIngest){
+    html += `<input type="file" id="resFileInput" accept=".xlsx,.xls,.xlsm,.csv" multiple class="hidden">
+    <div class="res-ingest">
+      <div class="res-drop" id="resDropZone" role="button" tabindex="0">
+        <span style="font-size:18px;line-height:1;">📂</span>
+        <span>Upload .xlsx</span>
+      </div>
+      <div class="res-paste" id="resPasteBox" tabindex="0">
+        <span class="res-paste-title">Paste SIS Adverse Notification</span>
+        <span class="res-paste-hint">Click here then press Ctrl+V (copies from Excel)</span>
+      </div>
+    </div>`;
+  }
+  if(resLastToast){
+    html += `<div class="res-toast${resLastToastWarn?' warn':''}">${esc(resLastToast)}</div>`;
+  }
+
+  // Summary counters (tap to filter)
+  html += `<div class="res-summary-strip">
+    <div class="res-stat-box${resCatFilter==='Salmonella'?' on':''}" data-rescat="Salmonella">
+      <div class="res-stat-num" style="color:${cSalm?'#ff5c77':'var(--ink-dim)'};">${cSalm}</div>
+      <div class="res-stat-lbl">Salmonella</div>
+    </div>
+    <div class="res-stat-box${resCatFilter==='Swab'?' on':''}" data-rescat="Swab">
+      <div class="res-stat-num" style="color:${cSwab?'#f7b955':'var(--ink-dim)'};">${cSwab}</div>
+      <div class="res-stat-lbl">Swabs</div>
+    </div>
+    <div class="res-stat-box${resCatFilter==='Water'?' on':''}" data-rescat="Water">
+      <div class="res-stat-num" style="color:${cWater?'#5fd0e6':'var(--ink-dim)'};">${cWater}</div>
+      <div class="res-stat-lbl">Water</div>
+    </div>
+    <div class="res-stat-box${resCatFilter==='ALL'?' on':''}" data-rescat="ALL">
+      <div class="res-stat-num" style="color:${activeItems.length?'var(--ink)':'var(--ink-dim)'};">${activeItems.length}</div>
+      <div class="res-stat-lbl">Active</div>
+    </div>
+  </div>`;
+
+  // Status filter pills + Clear Resolved
+  const pendN = allItems.filter(x=>x.status==='pending').length;
+  const sentN = allItems.filter(x=>x.status==='sent').length;
+  const doneN = allItems.filter(x=>x.status==='done').length;
+  html += `<div class="res-filter-row">
+    <button type="button" class="res-pill${resStatusFilter==='active'?' on':''}" data-resst="active">Active (${pendN+sentN})</button>
+    <button type="button" class="res-pill${resStatusFilter==='pending'?' on':''}" data-resst="pending">Pending (${pendN})</button>
+    <button type="button" class="res-pill${resStatusFilter==='sent'?' on':''}" data-resst="sent">Sent (${sentN})</button>
+    <button type="button" class="res-pill${resStatusFilter==='done'?' on':''}" data-resst="done">Done (${doneN})</button>
+    <button type="button" class="res-pill${resStatusFilter==='all'?' on':''}" data-resst="all">All (${allItems.length})</button>
+    ${doneN ? `<button type="button" class="res-pill danger" id="resClearDone" style="margin-left:auto;">Clear Done</button>` : ''}
+  </div>`;
+
+  // Category filter pills
+  html += `<div class="res-filter-row">
+    ${['ALL','Salmonella','Swab','Water','Product','Neck Skin','Caeca'].map(c=>
+      `<button type="button" class="res-pill${resCatFilter===c?' on':''}${c==='Salmonella'?' danger':''}" data-rescat="${c}">${c==='ALL'?'All types':c}</button>`
+    ).join('')}
+  </div>`;
+
+  if(allItems.length){
+    html += `<input type="search" id="resSearchInp" class="res-search" placeholder="Search sample #, product, swab, farm, organism..." value="${esc(resSearchQ)}">`;
+  }
+
+  if(!filtered.length){
+    html += `<div class="empty">${allItems.length ? 'No items match this filter.' : 'Paste from SIS Adverse Notification Excel or upload the .xlsx file above.<br><br>Salmonella positives, swab fails, water fails &amp; product COP breaches are caught automatically.'}</div>`;
+  } else {
+    html += filtered.map(item=>{
+      const exp = resExpandedSet.has(item.sampnum);
+      const stCls = item.status === 'done' ? ' st-done' : '';
+      const metaBits = [
+        item.killDate ? `Kill ${item.killDate}` : '',
+        item.suite || '',
+        item.status === 'sent' && item.sentDate ? `Sent ${item.sentDate}` : '',
+        item.status === 'done' && item.doneDate ? `Done ${item.doneDate}` : ''
+      ].filter(Boolean).join(' · ');
+
+      let detailHtml = '';
+      if(exp){
+        const orgRows = (item.results || []).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('') || '<tr><td colspan="2">—</td></tr>';
+        const infoRows = [
+          ['Sample #', item.sampnum],
+          ['Kill Date', item.killDate || '—'],
+          ['Test Start', item.startDate || '—'],
+          ['Use By', item.useBy || '—'],
+          ['Suite', item.suite || '—'],
+          ['Status', item.sampStatus || '—'],
+          ['Farm / Load', item.farm || '—']
+        ].map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+        detailHtml = `<div class="res-detail">
+          <div class="res-detail-grid">
+            <table class="res-detail-tbl">${orgRows}</table>
+            <table class="res-detail-tbl">${infoRows}</table>
+          </div>
+          <input type="text" class="res-note-inp" data-resnote="${esc(item.sampnum)}" placeholder="Add recheck note..." value="${esc(item.note || '')}">
+        </div>`;
+      }
+
+      return `<div class="res-card sev-${esc(item.sev)}${stCls}" data-rescard="${esc(item.sampnum)}">
+        <div class="res-card-head" data-resexp="${esc(item.sampnum)}">
+          <div class="res-card-top">
+            <span class="res-sev-tag ${esc(item.sev)}">${esc(item.sev)}</span>
+            <span class="res-cat-tag">${esc(item.cat)}</span>
+            <span class="res-card-name">${esc(item.name)}</span>
+            <span class="res-card-num">#${esc(item.sampnum)}</span>
+          </div>
+          <div class="res-flags">
+            ${(item.flags||[]).map(f=>`<span class="res-flag-chip ${esc(f.sev)}">${esc(f.msg)}</span>`).join('')}
+          </div>
+        </div>
+        <div class="res-card-foot">
+          <span class="res-meta-txt">${esc(metaBits || item.addedDate || '')}${item.note && !exp ? ` · <i>${esc(item.note)}</i>` : ''}</span>
+          <div class="res-act-grp">
+            <button type="button" class="res-act-btn${item.status==='sent'?' on-sent':''}" data-resact="sent" data-resnum="${esc(item.sampnum)}">${item.status==='sent'?'Sent ✓':'Sent'}</button>
+            <button type="button" class="res-act-btn${item.status==='done'?' on-done':''}" data-resact="done" data-resnum="${esc(item.sampnum)}">${item.status==='done'?'Done ✓':'Done'}</button>
+            <button type="button" class="res-act-btn del" data-resact="del" data-resnum="${esc(item.sampnum)}" title="Remove">✕</button>
+          </div>
+        </div>
+        ${detailHtml}
+      </div>`;
+    }).join('');
+  }
+
+  main.innerHTML = html;
+
+  // Bind upload & paste controls
+  const fi = document.getElementById('resFileInput');
+  const dz = document.getElementById('resDropZone');
+  const pb = document.getElementById('resPasteBox');
+  const handleFiles = async fileList => {
+    const arr = Array.from(fileList || []);
+    if(!arr.length) return;
+    let combined = [];
+    const names = [];
+    for(const f of arr){
+      try{
+        const buf = await f.arrayBuffer();
+        combined = combined.concat(resParseXlsxBuffer(buf, f.name));
+        names.push(f.name);
+      }catch(err){
+        resLastToastWarn = true;
+        resLastToast = `${f.name}: ${err.message || err}`;
+        renderResultsTab();
+        return;
+      }
+    }
+    resIngestRows(combined, names.join(', '));
+  };
+  if(dz && fi){
+    dz.addEventListener('click', ()=> fi.click());
+    dz.addEventListener('dragover', e=>{ e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', ()=> dz.classList.remove('dragover'));
+    dz.addEventListener('drop', e=>{ e.preventDefault(); dz.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
+    fi.addEventListener('change', ()=>{ handleFiles(fi.files); fi.value = ''; });
+  }
+  if(pb){
+    pb.addEventListener('paste', e=>{
+      e.preventDefault();
+      const txt = (e.clipboardData || window.clipboardData).getData('text');
+      if(!txt || !txt.trim()) return;
+      const rows = resParseTSVSmart(txt);
+      resIngestRows(rows, 'Paste');
+    });
+  }
+  const srch = document.getElementById('resSearchInp');
+  if(srch){
+    srch.addEventListener('input', ()=>{
+      resSearchQ = srch.value;
+      const pos = srch.selectionStart;
+      renderResultsTab();
+      const s2 = document.getElementById('resSearchInp');
+      if(s2){ s2.focus(); try{ s2.setSelectionRange(pos, pos); }catch(_e){} }
+    });
+  }
+  const clrDone = document.getElementById('resClearDone');
+  if(clrDone){
+    clrDone.addEventListener('click', ()=>{
+      state.resultsDaily = (state.resultsDaily || []).filter(x => x.status !== 'done');
+      save();
+      renderResultsTab();
+    });
+  }
+  main.querySelectorAll('[data-resst]').forEach(b=> b.addEventListener('click', ()=>{
+    resStatusFilter = b.dataset.resst;
+    renderResultsTab();
+  }));
+  main.querySelectorAll('[data-rescat]').forEach(b=> b.addEventListener('click', ()=>{
+    const next = b.dataset.rescat;
+    resCatFilter = (resCatFilter === next && next !== 'ALL') ? 'ALL' : next;
+    renderResultsTab();
+  }));
+  main.querySelectorAll('[data-resexp]').forEach(h=> h.addEventListener('click', ()=>{
+    const num = h.dataset.resexp;
+    if(resExpandedSet.has(num)) resExpandedSet.delete(num); else resExpandedSet.add(num);
+    renderResultsTab();
+  }));
+  main.querySelectorAll('[data-resact]').forEach(btn=> btn.addEventListener('click', e=>{
+    e.stopPropagation();
+    const num = btn.dataset.resnum, act = btn.dataset.resact;
+    const list = state.resultsDaily || [];
+    const idx = list.findIndex(x => String(x.sampnum) === num);
+    if(idx < 0) return;
+    const todayStr = new Date().toLocaleDateString('en-GB', { day:'2-digit', month:'short' });
+    if(act === 'del'){
+      list.splice(idx, 1);
+    } else if(act === 'sent'){
+      const item = list[idx];
+      if(item.status === 'sent'){ item.status = 'pending'; item.sentDate = ''; }
+      else { item.status = 'sent'; item.sentDate = todayStr; item.doneDate = ''; }
+    } else if(act === 'done'){
+      const item = list[idx];
+      if(item.status === 'done'){ item.status = item.sentDate ? 'sent' : 'pending'; item.doneDate = ''; }
+      else { item.status = 'done'; item.doneDate = todayStr; }
+    }
+    save();
+    renderResultsTab();
+  }));
+  main.querySelectorAll('[data-resnote]').forEach(inp=> inp.addEventListener('change', ()=>{
+    const num = inp.dataset.resnote;
+    const item = (state.resultsDaily || []).find(x => String(x.sampnum) === num);
+    if(!item) return;
+    item.note = inp.value.trim();
+    save();
+  }));
+}
+
+// V76/V86: Task free-writing rich-text pad (compact lines, spellcheck off, 2-column left/right split)
 let taskSaveTimer = null;
 let taskBarPinned = false;
+let taskActiveEditorId = 'taskEditorLeft';
 function taskSaveNow(){
-  const ed = document.getElementById('taskEditor');
-  if(!ed) return;
-  const html = ed.innerHTML;
-  if(state.taskHtml === html) return;
-  state.taskHtml = html;
-  save();
+  const edL = document.getElementById('taskEditorLeft');
+  const edR = document.getElementById('taskEditorRight');
+  if(!edL && !edR) return;
+  let changed = false;
+  if(edL && state.taskHtml !== edL.innerHTML){ state.taskHtml = edL.innerHTML; changed = true; }
+  if(edR && state.taskHtmlRight !== edR.innerHTML){ state.taskHtmlRight = edR.innerHTML; changed = true; }
+  if(changed) save();
 }
 function taskScheduleSave(){
   clearTimeout(taskSaveTimer);
   taskSaveTimer = setTimeout(taskSaveNow, 450);
 }
+function taskGetActiveEditor(){
+  const sel = window.getSelection();
+  const edL = document.getElementById('taskEditorLeft');
+  const edR = document.getElementById('taskEditorRight');
+  if(sel && sel.anchorNode){
+    if(edR && edR.contains(sel.anchorNode)){ taskActiveEditorId = 'taskEditorRight'; return edR; }
+    if(edL && edL.contains(sel.anchorNode)){ taskActiveEditorId = 'taskEditorLeft'; return edL; }
+  }
+  return document.getElementById(taskActiveEditorId) || edL || edR;
+}
 function taskPositionFmtBar(){
   const bar = document.getElementById('taskFmtBar');
-  const ed  = document.getElementById('taskEditor');
-  if(!bar || !ed) return;
+  const edL = document.getElementById('taskEditorLeft');
+  const edR = document.getElementById('taskEditorRight');
+  if(!bar || (!edL && !edR)) return;
   if(taskBarPinned){
     bar.classList.remove('hidden');
     bar.classList.add('pinned');
@@ -3966,7 +4772,8 @@ function taskPositionFmtBar(){
   }
   bar.classList.remove('pinned');
   const sel = window.getSelection();
-  if(!sel || sel.isCollapsed || !sel.rangeCount || !ed.contains(sel.anchorNode)){
+  const inside = sel && !sel.isCollapsed && sel.rangeCount && ((edL && edL.contains(sel.anchorNode)) || (edR && edR.contains(sel.anchorNode)));
+  if(!inside){
     bar.classList.add('hidden');
     return;
   }
@@ -3980,7 +4787,7 @@ function taskPositionFmtBar(){
   bar.style.top  = top + 'px';
 }
 function taskExecFmt(cmd){
-  const ed = document.getElementById('taskEditor');
+  const ed = taskGetActiveEditor();
   if(!ed) return;
   ed.focus();
   if(cmd === 'heading'){
@@ -3998,11 +4805,15 @@ function taskExecFmt(cmd){
   setTimeout(taskPositionFmtBar, 20);
 }
 function renderTaskTab(){
-  const existing = document.getElementById('taskEditor');
-  if(existing){
+  const existingL = document.getElementById('taskEditorLeft');
+  const existingR = document.getElementById('taskEditorRight');
+  if(existingL && existingR){
     // Never clobber while typing; sync remote edits only when unfocused
-    if(document.activeElement !== existing && typeof state.taskHtml === 'string' && existing.innerHTML !== state.taskHtml){
-      existing.innerHTML = state.taskHtml;
+    if(document.activeElement !== existingL && typeof state.taskHtml === 'string' && existingL.innerHTML !== state.taskHtml){
+      existingL.innerHTML = state.taskHtml;
+    }
+    if(document.activeElement !== existingR && typeof state.taskHtmlRight === 'string' && existingR.innerHTML !== state.taskHtmlRight){
+      existingR.innerHTML = state.taskHtmlRight;
     }
     return;
   }
@@ -4019,14 +4830,34 @@ function renderTaskTab(){
       <span class="task-fmt-sep"></span>
       <button type="button" class="task-fmt-btn" data-tcmd="insertUnorderedList" title="Bullet list">•</button>
     </div>
-    <div id="taskEditor" class="task-editor" contenteditable="true" spellcheck="true"></div>
+    <div class="task-split">
+      <div class="task-col left">
+        <div id="taskEditorLeft" class="task-editor" contenteditable="true" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+      </div>
+      <div class="task-col right">
+        <div id="taskEditorRight" class="task-editor" contenteditable="true" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+      </div>
+    </div>
   </div>`;
-  const ed = document.getElementById('taskEditor');
-  ed.innerHTML = state.taskHtml || '';
-  ed.addEventListener('input', taskScheduleSave);
-  ed.addEventListener('blur', ()=>{ taskSaveNow(); setTimeout(()=>{ if(!taskBarPinned){ const b=document.getElementById('taskFmtBar'); if(b) b.classList.add('hidden'); } }, 120); });
+  const edL = document.getElementById('taskEditorLeft');
+  const edR = document.getElementById('taskEditorRight');
+  edL.innerHTML = state.taskHtml || '';
+  edR.innerHTML = state.taskHtmlRight || '';
+  [edL, edR].forEach(ed=>{
+    ed.addEventListener('focus', ()=>{ taskActiveEditorId = ed.id; });
+    ed.addEventListener('input', taskScheduleSave);
+    ed.addEventListener('blur', ()=>{
+      taskSaveNow();
+      setTimeout(()=>{
+        if(!taskBarPinned){
+          const b = document.getElementById('taskFmtBar');
+          if(b) b.classList.add('hidden');
+        }
+      }, 120);
+    });
+  });
   const bar = document.getElementById('taskFmtBar');
-  bar.addEventListener('mousedown', e=>{ e.preventDefault(); }); // preserve selection on desktop click
+  bar.addEventListener('mousedown', e=>{ e.preventDefault(); });
   bar.addEventListener('click', e=>{
     const btn = e.target.closest('[data-tcmd]');
     if(btn) taskExecFmt(btn.dataset.tcmd);
@@ -12638,8 +13469,7 @@ function entryExportSis(){
   const sorted = [...entryRecords];
   const rows=sorted.map(entryBuildSisRow);
   const aoa=[ENTRY_SIS_HEADERS, ...rows.map(r=>ENTRY_SIS_HEADERS.map(h=>r[h]))];
-  const isTraced = (typeof entryTraceMode !== 'undefined' && entryTraceMode === 'traced' && traceData && traceData.lbi && traceData.lbi.length > 0);
-  const fname = isTraced ? `SIS_Micro_Sub_Traced_${entryExportStamp()}.xls` : `SIS_Micro_Sub_${entryExportStamp()}.xls`;
+  const fname = `SIS_Micro_Sub_${entryExportStamp()}.xls`;
   entryStyleAndWriteSisSheet(aoa, fname, { includeTotal: true });
 }
 
@@ -12752,6 +13582,7 @@ let traceAdjust = (()=>{
 })();
 let traceReviewOpen = false;
 let traceLastMsg = '';
+let traceLastMsgIsErr = false;
 
 function traceSaveState(){
   try{
@@ -12875,10 +13706,9 @@ function traceCandidatesFor(lineNum, recKdateIso){
   const lineKey = 'L' + String(lineNum || '').replace(/^L/i, '').trim();
   const onLine = traceData.lbi.filter(x => x.line === lineKey && x.ks != null && x.kf != null);
   if(!onLine.length) return [];
-  if(recKdateIso && traceData.lbiDates && traceData.lbiDates.length > 1){
-    if(traceData.lbiDates.includes(recKdateIso)){
-      return onLine.filter(x => x.loadDateIso === recKdateIso);
-    }
+  // V86: Strictly match the record's Kill Date — never match an LBI from a different date
+  if(recKdateIso){
+    return onLine.filter(x => x.loadDateIso === recKdateIso);
   }
   return onLine;
 }
@@ -12896,13 +13726,14 @@ function traceResolveRecord(r){
   const nudgeMin = Number(adj.nudgeMin || 0);
 
   if(!line || recMin === null){
-    return { kind, line, recTimeStr, recMin, offset, nudgeMin, targetMin:null,
-      status:'missing', load:null, kd:null, candidates:[], idx:-1, autoDeltaMin:0, nearBoundary:false };
+    return { kind, line, recKdateIso, recTimeStr, recMin, offset, nudgeMin, targetMin:null,
+      status:'missing', load:null, kd:null, candidates:[], idx:-1, autoDeltaMin:0, nearBoundary:false, dateMismatch:false };
   }
   const candidates = traceCandidatesFor(line, recKdateIso);
   if(!candidates.length){
-    return { kind, line, recTimeStr, recMin, offset, nudgeMin, targetMin: recMin - offset + nudgeMin,
-      status:'unmatched', load:null, kd:null, candidates:[], idx:-1, autoDeltaMin:0, nearBoundary:false };
+    const dateMismatch = !!(recKdateIso && traceData.lbiDates && traceData.lbiDates.length && !traceData.lbiDates.includes(recKdateIso));
+    return { kind, line, recKdateIso, recTimeStr, recMin, offset, nudgeMin, targetMin: recMin - offset + nudgeMin,
+      status:'unmatched', load:null, kd:null, candidates:[], idx:-1, autoDeltaMin:0, nearBoundary:false, dateMismatch };
   }
 
   const targetMin = recMin - offset + nudgeMin;
@@ -12912,9 +13743,9 @@ function traceResolveRecord(r){
     const idx = candidates.findIndex(c => c.loadNo === adj.loadNo);
     if(idx !== -1){
       const load = candidates[idx];
-      return { kind, line, recTimeStr, recMin, offset, nudgeMin, targetMin,
+      return { kind, line, recKdateIso, recTimeStr, recMin, offset, nudgeMin, targetMin,
         status:'manual', load, kd: traceData.killMap[load.loadNo] || null,
-        candidates, idx, autoDeltaMin:0, nearBoundary:false };
+        candidates, idx, autoDeltaMin:0, nearBoundary:false, dateMismatch:false };
     }
   }
 
@@ -12923,10 +13754,10 @@ function traceResolveRecord(r){
     const c = candidates[i];
     if(c.ks <= targetMin && targetMin <= c.kf){
       const nearBoundary = (targetMin - c.ks <= 2) || (c.kf - targetMin <= 2);
-      return { kind, line, recTimeStr, recMin, offset, nudgeMin, targetMin,
+      return { kind, line, recKdateIso, recTimeStr, recMin, offset, nudgeMin, targetMin,
         status: nudgeMin !== 0 ? 'manual' : 'exact',
         load: c, kd: traceData.killMap[c.loadNo] || null,
-        candidates, idx: i, autoDeltaMin: 0, nearBoundary };
+        candidates, idx: i, autoDeltaMin: 0, nearBoundary, dateMismatch:false };
     }
   }
 
@@ -12945,14 +13776,14 @@ function traceResolveRecord(r){
   }
   const bestLoad = bestIdx >= 0 ? candidates[bestIdx] : null;
   if(bestLoad && Math.abs(bestDelta) <= TRACE_MAX_AUTO_SNAP_MIN){
-    return { kind, line, recTimeStr, recMin, offset, nudgeMin, targetMin,
+    return { kind, line, recKdateIso, recTimeStr, recMin, offset, nudgeMin, targetMin,
       status: nudgeMin !== 0 ? 'manual' : 'adjusted',
       load: bestLoad, kd: traceData.killMap[bestLoad.loadNo] || null,
-      candidates, idx: bestIdx, autoDeltaMin: bestDelta, nearBoundary: false };
+      candidates, idx: bestIdx, autoDeltaMin: bestDelta, nearBoundary: false, dateMismatch:false };
   }
-  return { kind, line, recTimeStr, recMin, offset, nudgeMin, targetMin,
+  return { kind, line, recKdateIso, recTimeStr, recMin, offset, nudgeMin, targetMin,
     status: 'unmatched', load: null, nearest: bestLoad, kd: null,
-    candidates, idx: bestIdx, autoDeltaMin: bestDelta, nearBoundary: false };
+    candidates, idx: bestIdx, autoDeltaMin: bestDelta, nearBoundary: false, dateMismatch:false };
 }
 
 function traceApplyToSisRow(r, row){
@@ -12960,6 +13791,9 @@ function traceApplyToSisRow(r, row){
   const res = traceResolveRecord(r);
   if(!res || !res.load) return;
   const L = res.load;
+  // V86: Defensive guard — never apply trace data or overwrite KILLDATE if dates do not match
+  const recKdateIso = traceParseDateIso(r.kdate || r.time);
+  if(recKdateIso && L.loadDateIso && L.loadDateIso !== recKdateIso) return;
   const K = res.kd;
   row.LINE = res.line;
   if(L.loadDateIso){
@@ -12999,7 +13833,9 @@ function traceBuildSubHtml(r){
   const res = traceResolveRecord(r);
   if(!res) return '';
   if(!res.load){
-    const why = res.status === 'missing' ? 'Missing line/time' : `No load within ±${TRACE_MAX_AUTO_SNAP_MIN}m`;
+    const why = res.status === 'missing'
+      ? 'Missing line/time'
+      : (res.dateMismatch ? `No LBI for ${entryFmtDateUK(res.recKdateIso)}` : `No load within ±${TRACE_MAX_AUTO_SNAP_MIN}m`);
     return `<div class="trace-sub miss">L${esc(res.line||'?')} · ${esc(why)}</div>`;
   }
   const L = res.load, K = res.kd;
@@ -13020,9 +13856,19 @@ async function traceHandleFiles(fileList){
   const files = Array.from(fileList || []);
   if(!files.length) return;
   const todayIso = (typeof rapidToday === 'function') ? rapidToday() : new Date().toISOString().slice(0,10);
+  // V86: Collect kill dates from current Neck/Caeca entries so mismatched files are rejected
+  const recKillDates = new Set(
+    entryRecords
+      .filter(r => traceRecordKind(r) !== null)
+      .map(r => traceParseDateIso(r.kdate || r.time))
+      .filter(Boolean)
+  );
+  const fmtDateList = set => Array.from(set).sort().map(entryFmtDateUK).join(', ');
+
   const notes = [];
   let loadedAny = false;
   let updatedFarms = false;
+  let hasRejection = false;
   const batchLbi = [];
   const batchLbiDates = new Set();
   const batchLbiNames = [];
@@ -13059,7 +13905,7 @@ async function traceHandleFiles(fileList){
         }
         if(hdrIdx >= 0) break;
       }
-      if(!rows.length){ notes.push(`${f.name}: no "Load Number" column found`); continue; }
+      if(!rows.length){ notes.push(`${f.name}: no "Load Number" column found`); hasRejection = true; continue; }
       const hdr = rows[hdrIdx].map(traceNormHeader);
       const col = name => hdr.indexOf(name);
       const iLoad = col('load number');
@@ -13070,7 +13916,8 @@ async function traceHandleFiles(fileList){
         const iDate = col('load date'), iFarm = col('farm'), iWelf = col('welfare type');
         const iH1 = col('1st house number'), iH2 = col('2nd house number'), iH3 = col('3rd house number');
         const iLine = col('line no'), iKs = col('kill start'), iKf = col('kill finish'), iStatus = col('status');
-        let addedFromFile = 0;
+        const fileRows = [];
+        const fileDates = new Set();
         for(let r = hdrIdx + 1; r < rows.length; r++){
           const row = rows[r];
           if(!row || !row.length) continue;
@@ -13083,8 +13930,8 @@ async function traceHandleFiles(fileList){
           const kf = traceParseTimeMin(row[iKf]);
           if(!loadNo || (line !== 'L1' && line !== 'L2') || ks === null || kf === null) continue;
           const loadDateIso = iDate >= 0 ? traceParseDateIso(row[iDate]) : '';
-          if(loadDateIso) batchLbiDates.add(loadDateIso);
-          batchLbi.push({
+          if(loadDateIso) fileDates.add(loadDateIso);
+          fileRows.push({
             loadNo,
             loadDateIso,
             farm: iFarm >= 0 ? String(row[iFarm] || '').trim() : '',
@@ -13092,15 +13939,30 @@ async function traceHandleFiles(fileList){
             h1: iH1 >= 0 ? traceCleanHouse(row[iH1]) : '',
             h2: iH2 >= 0 ? traceCleanHouse(row[iH2]) : '',
             h3: iH3 >= 0 ? traceCleanHouse(row[iH3]) : '',
-            line, ks, kf, _ord: batchLbi.length + 1
+            line, ks, kf, _ord: batchLbi.length + fileRows.length + 1
           });
-          addedFromFile++;
         }
-        if(addedFromFile > 0){
+        // V86: Reject LBI file if none of its dates match our Neck/Caeca entries' kill dates
+        let keptRows = fileRows;
+        if(fileRows.length > 0 && recKillDates.size > 0 && fileDates.size > 0){
+          const matchedDates = Array.from(fileDates).filter(d => recKillDates.has(d));
+          if(matchedDates.length === 0){
+            notes.push(`Rejected ${f.name}: LBI date (${fmtDateList(fileDates)}) does not match Neck/Caeca kill date (${fmtDateList(recKillDates)})`);
+            hasRejection = true;
+            continue;
+          }
+          keptRows = fileRows.filter(x => recKillDates.has(x.loadDateIso));
+        }
+        if(keptRows.length > 0){
+          keptRows.forEach(x => {
+            if(x.loadDateIso) batchLbiDates.add(x.loadDateIso);
+            batchLbi.push(x);
+          });
           batchLbiNames.push(f.name);
           loadedAny = true;
         }
       } else if(isKill){
+        const iDate = col('load date') >= 0 ? col('load date') : (col('kill date') >= 0 ? col('kill date') : col('date'));
         const iAge = col('bird age') >= 0 ? col('bird age') : col('1st house bird age');
         const iWelf = col('welfare type');
         const iFarm = col('farm name'), iH1 = col('1st house number'), iH2 = col('2nd house number'), iH3 = col('3rd house number');
@@ -13121,33 +13983,54 @@ async function traceHandleFiles(fileList){
             if(hits >= 1 && other === 0){ iDep = c; break; }
           }
         }
-        let addedFromFile = 0, depopFound = 0;
+        const fileKillRows = [];
+        const fileKillDates = new Set();
+        let depopFound = 0;
         for(let r = hdrIdx + 1; r < rows.length; r++){
           const row = rows[r];
           if(!row || !row.length) continue;
           const loadNo = String(row[iLoad] || '').trim();
           if(!loadNo) continue;
-          const prev = batchKillMap[loadNo] || {};
+          const loadDateIso = iDate >= 0 ? traceParseDateIso(row[iDate]) : '';
+          if(loadDateIso) fileKillDates.add(loadDateIso);
           const depVal = iDep >= 0 ? String(row[iDep] || '').trim() : '';
           if(depVal) depopFound++;
-          const ageVal = iAge >= 0 ? String(row[iAge] ?? '').trim() : '';
-          const welfVal = iWelf >= 0 ? String(row[iWelf] || '').trim() : '';
-          const farmVal = iFarm >= 0 ? String(row[iFarm] || '').trim() : '';
-          const h1Val = iH1 >= 0 ? traceCleanHouse(row[iH1]) : '';
-          const h2Val = iH2 >= 0 ? traceCleanHouse(row[iH2]) : '';
-          const h3Val = iH3 >= 0 ? traceCleanHouse(row[iH3]) : '';
-          batchKillMap[loadNo] = {
-            age: ageVal || prev.age || '',
-            depop: depVal || prev.depop || '',
-            welfare: welfVal || prev.welfare || '',
-            farmName: farmVal || prev.farmName || '',
-            h1: h1Val || prev.h1 || '',
-            h2: h2Val || prev.h2 || '',
-            h3: h3Val || prev.h3 || ''
-          };
-          addedFromFile++;
+          fileKillRows.push({
+            loadNo,
+            loadDateIso,
+            age: iAge >= 0 ? String(row[iAge] ?? '').trim() : '',
+            depop: depVal,
+            welfare: iWelf >= 0 ? String(row[iWelf] || '').trim() : '',
+            farmName: iFarm >= 0 ? String(row[iFarm] || '').trim() : '',
+            h1: iH1 >= 0 ? traceCleanHouse(row[iH1]) : '',
+            h2: iH2 >= 0 ? traceCleanHouse(row[iH2]) : '',
+            h3: iH3 >= 0 ? traceCleanHouse(row[iH3]) : ''
+          });
         }
-        if(addedFromFile > 0){
+        // V86: Reject Kill Data file if none of its dates match our Neck/Caeca entries' kill dates
+        let keptKillRows = fileKillRows;
+        if(fileKillRows.length > 0 && recKillDates.size > 0 && fileKillDates.size > 0){
+          const matchedDates = Array.from(fileKillDates).filter(d => recKillDates.has(d));
+          if(matchedDates.length === 0){
+            notes.push(`Rejected ${f.name}: Kill Data date (${fmtDateList(fileKillDates)}) does not match Neck/Caeca kill date (${fmtDateList(recKillDates)})`);
+            hasRejection = true;
+            continue;
+          }
+          keptKillRows = fileKillRows.filter(x => !x.loadDateIso || recKillDates.has(x.loadDateIso));
+        }
+        if(keptKillRows.length > 0){
+          keptKillRows.forEach(x => {
+            const prev = batchKillMap[x.loadNo] || {};
+            batchKillMap[x.loadNo] = {
+              age: x.age || prev.age || '',
+              depop: x.depop || prev.depop || '',
+              welfare: x.welfare || prev.welfare || '',
+              farmName: x.farmName || prev.farmName || '',
+              h1: x.h1 || prev.h1 || '',
+              h2: x.h2 || prev.h2 || '',
+              h3: x.h3 || prev.h3 || ''
+            };
+          });
           batchKillFound = true;
           batchKillNames.push(f.name);
           loadedAny = true;
@@ -13157,9 +14040,11 @@ async function traceHandleFiles(fileList){
         }
       } else {
         notes.push(`${f.name}: unrecognised format (expected LBI or Kill Data export)`);
+        hasRejection = true;
       }
     }catch(err){
       notes.push(`${f.name}: could not read (${err.message || err})`);
+      hasRejection = true;
     }
   }
 
@@ -13214,6 +14099,7 @@ async function traceHandleFiles(fileList){
     if(traceData.lbi.length > 0) entryTraceMode = 'traced';
   }
   traceLastMsg = notes.join(' · ');
+  traceLastMsgIsErr = hasRejection;
   if(loadedAny || updatedFarms) traceSaveState();
   renderEntryRecordsView();
 }
@@ -13222,6 +14108,7 @@ function traceSetMode(mode){
   if(mode === 'traced' && !traceData.lbi.length) return;
   entryTraceMode = mode === 'traced' ? 'traced' : 'time';
   traceLastMsg = '';
+  traceLastMsgIsErr = false;
   traceSaveState();
   renderEntryRecordsView();
 }
@@ -13252,6 +14139,7 @@ function traceRenderUI(){
   if(msgEl){
     msgEl.textContent = traceLastMsg || '';
     msgEl.classList.toggle('hidden', !traceLastMsg);
+    msgEl.classList.toggle('is-err', !!traceLastMsgIsErr);
   }
 
   if(!hasLbi && !hasKill){
@@ -13306,6 +14194,7 @@ function traceRenderUI(){
       revWrap.classList.add('hidden');
     } else {
       const multiDate = traceData.lbiDates && traceData.lbiDates.length > 1;
+      const prevScroll = revWrap.scrollTop;
       revWrap.classList.remove('hidden');
       revWrap.innerHTML = resolved.map(({ r, res }) => {
         const tag = res.kind === 'neck' ? 'Neck' : 'Caeca';
@@ -13313,7 +14202,10 @@ function traceRenderUI(){
         const rowCls = !L ? 'is-unmatched' : (res.status === 'adjusted' || res.status === 'manual' ? 'is-adjusted' : '');
         let pillHtml = '';
         if(!L){
-          pillHtml = `<span class="trace-badge err">${res.status==='missing'?'No line/time':'No match'}</span>`;
+          const errLabel = res.status === 'missing'
+            ? 'No line/time'
+            : (res.dateMismatch ? `No LBI ${shortUk(res.recKdateIso)}` : 'No match');
+          pillHtml = `<span class="trace-badge err">${esc(errLabel)}</span>`;
         } else if(res.status === 'exact'){
           pillHtml = `<span class="trace-badge ok">Exact${res.nearBoundary?' · edge':''}</span>`;
         } else if(res.status === 'adjusted'){
@@ -13332,7 +14224,9 @@ function traceRenderUI(){
         const farmLabel = farmNo ? `${farmNo} ${farmName}` : farmName;
         const farmLine = L
           ? `${esc(farmLabel)} · ${esc(traceFormatShed((K&&K.h1)||L.h1,(K&&K.h2)||L.h2,(K&&K.h3)||L.h3) || '—')} · Age ${esc((K&&K.age)||'—')} · ${esc(traceDepopLabel(K)||'—')} · ${esc(L.loadNo.slice(-8))} (${traceFmtMin(L.ks)}–${traceFmtMin(L.kf)})`
-          : (res.nearest ? `Nearest: ${esc(res.nearest.farm)} (${traceFmtMin(res.nearest.ks)}–${traceFmtMin(res.nearest.kf)})` : 'Check Line & Time');
+          : (res.dateMismatch
+              ? `No LBI uploaded for kill date ${esc(entryFmtDateUK(res.recKdateIso))}`
+              : (res.nearest ? `Nearest: ${esc(res.nearest.farm)} (${traceFmtMin(res.nearest.ks)}–${traceFmtMin(res.nearest.kf)})` : 'Check Line & Time'));
         const hasAdj = !!(traceAdjust[String(r.num)] && (traceAdjust[String(r.num)].nudgeMin || traceAdjust[String(r.num)].loadNo));
         return `<div class="trace-review-row ${rowCls}" data-tracenum="${r.num}">
           <div class="trace-review-top">
@@ -13355,6 +14249,7 @@ function traceRenderUI(){
           </div>
         </div>`;
       }).join('');
+      revWrap.scrollTop = prevScroll;
     }
   }
 }
@@ -13418,6 +14313,7 @@ function traceApplyAction(num, act){
     entryTraceMode = 'time';
     traceReviewOpen = false;
     traceLastMsg = '';
+    traceLastMsgIsErr = false;
     traceSaveState();
     renderEntryRecordsView();
   });
@@ -14178,6 +15074,14 @@ document.getElementById('routineSubbar').addEventListener('click', e=>{
   }
   routineSubTab = next;
   editing=false; sorting=false;
+  render();
+});
+// V86: Results sub-tabs (All | Daily | Nutritional | Shelf-Life | Special).
+document.getElementById('resultsSubbar').addEventListener('click', e=>{
+  const b = e.target.closest('[data-ressub]'); if(!b) return;
+  const next = b.getAttribute('data-ressub');
+  if(!next || next === resultsSubTab) return;
+  resultsSubTab = next;
   render();
 });
 // V76/V78: Header Remaining-only icon toggle (left of Menu button)
