@@ -1092,78 +1092,75 @@
   #resultsSubbar [data-ressub="all"].on { background:rgba(148,163,184,.2); color:#fff; border-color:rgba(203,213,225,.7); }
   #resultsSubbar button { padding:8px 4px; font-size:12.5px; }
 
-  /* V86: Results Daily — Adverse Notification Analyser & Recheck Tracker (SampleHub native style) */
-  .res-ingest { display:grid; grid-template-columns:130px 1fr; gap:8px; margin-bottom:10px; }
-  @media (max-width:480px){ .res-ingest { grid-template-columns:104px 1fr; } }
-  .res-drop { background:var(--panel); border:1.5px dashed rgba(255,255,255,.2); border-radius:12px;
-    padding:10px 8px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
-    cursor:pointer; text-align:center; color:var(--ink-dim); font-size:11.5px; font-weight:600; min-height:68px; }
-  .res-drop:hover, .res-drop.dragover { border-color:var(--weekly); color:var(--ink); background:rgba(242,160,61,.08); }
-  .res-paste { background:var(--panel); border:1.5px dashed rgba(242,160,61,.35); border-radius:12px;
-    padding:10px 12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
-    cursor:text; text-align:center; outline:none; min-height:68px; color:var(--ink); }
-  .res-paste:focus { border-style:solid; border-color:var(--weekly); background:rgba(242,160,61,.07); }
-  .res-paste-title { font-size:12.5px; font-weight:700; color:#f7b955; }
-  .res-paste-hint { font-size:11px; color:var(--ink-dim); }
+  /* V87: Results — Clean Upload/Paste/Manual bar, Underlined Swabs/Water/Salmonella lists & 2-month rolling trends */
+  .res-ingest { display:grid; grid-template-columns:88px 1fr 88px; gap:8px; margin-bottom:12px; }
+  @media (max-width:480px){ .res-ingest { grid-template-columns:76px 1fr 76px; gap:6px; } }
+  .res-btn { background:var(--panel); border:1.5px dashed rgba(255,255,255,.22); border-radius:11px;
+    height:46px; display:flex; align-items:center; justify-content:center; gap:5px;
+    cursor:pointer; color:var(--ink); font-family:inherit; font-size:13px; font-weight:700; padding:0 10px; }
+  .res-btn:hover, .res-btn.dragover { border-color:var(--weekly); background:rgba(242,160,61,.09); }
+  .res-paste { background:var(--panel); border:1.5px dashed rgba(242,160,61,.45); border-radius:11px;
+    height:46px; display:flex; align-items:center; justify-content:center;
+    cursor:text; outline:none; color:#f7b955; font-size:13.5px; font-weight:700; user-select:none; }
+  .res-paste:focus { border-style:solid; border-color:var(--weekly); background:rgba(242,160,61,.08); }
+  .res-all-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+  .res-all-meta { font-size:11.5px; color:var(--ink-dim); font-weight:600; }
+  .res-all-meta .cnt-r { color:#f87171; }
+  .res-all-meta .cnt-g { color:var(--done); }
   .res-toast { font-size:11.5px; font-weight:600; padding:6px 10px; border-radius:8px; margin-bottom:10px;
     background:rgba(62,201,138,.12); border:1px solid rgba(62,201,138,.35); color:var(--done); }
   .res-toast.warn { background:rgba(242,160,61,.12); border-color:rgba(242,160,61,.4); color:#f7b955; }
-  .res-summary-strip { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:10px; }
-  .res-stat-box { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:7px 6px;
-    text-align:center; cursor:pointer; }
-  .res-stat-box.on { border-color:rgba(255,255,255,.45); background:var(--panel-2); }
-  .res-stat-num { font-size:16px; font-weight:800; line-height:1.1; font-family:monospace; }
-  .res-stat-lbl { font-size:10px; font-weight:700; color:var(--ink-dim); text-transform:uppercase; letter-spacing:.04em; margin-top:2px; }
-  .res-filter-row { display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-bottom:8px; }
-  .res-pill { border:1px solid var(--line); background:var(--panel); color:var(--ink-dim); font-family:inherit;
-    font-size:11.5px; font-weight:600; padding:4px 10px; border-radius:999px; cursor:pointer; white-space:nowrap; }
-  .res-pill.on { background:var(--panel-2); color:var(--ink); border-color:rgba(255,255,255,.42); }
-  .res-pill.danger { color:#f87171; border-color:rgba(248,113,113,.35); }
-  .res-pill.danger.on { background:rgba(248,113,113,.16); border-color:#f87171; }
-  .res-search { width:100%; background:var(--panel); border:1px solid var(--line); color:var(--ink);
-    border-radius:10px; padding:7px 11px; font-size:13px; margin-bottom:10px; outline:none; }
-  .res-search:focus { border-color:rgba(242,160,61,.6); }
-  .res-card { background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--line);
-    border-radius:11px; margin-bottom:8px; overflow:hidden; }
-  .res-card.sev-CRITICAL { border-left-color:#ff3b5c; background:rgba(255,59,92,.06); }
-  .res-card.sev-FAIL     { border-left-color:#f97316; }
-  .res-card.sev-WARN     { border-left-color:#f2a03d; }
-  .res-card.sev-CAUTION  { border-left-color:#eab308; }
-  .res-card.sev-INFO     { border-left-color:#64748b; }
-  .res-card.st-done      { opacity:.62; border-left-color:var(--done); }
-  .res-card-head { padding:9px 11px; display:flex; flex-direction:column; gap:5px; cursor:pointer; }
-  .res-card-top { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-  .res-sev-tag { font-size:9.5px; font-weight:800; padding:2px 6px; border-radius:5px; letter-spacing:.04em; text-transform:uppercase; }
-  .res-sev-tag.CRITICAL { background:rgba(255,59,92,.2); color:#ff5c77; }
-  .res-sev-tag.FAIL     { background:rgba(249,115,22,.2); color:#fb923c; }
-  .res-sev-tag.WARN     { background:rgba(242,160,61,.2); color:#fbbf24; }
-  .res-sev-tag.CAUTION  { background:rgba(234,179,8,.18); color:#fde047; }
-  .res-sev-tag.INFO     { background:rgba(148,163,184,.16); color:#94a3b8; }
-  .res-cat-tag { font-size:10px; font-weight:700; padding:2px 6px; border-radius:5px; background:var(--panel-2); color:var(--ink-dim); }
-  .res-card-name { font-size:13.5px; font-weight:700; color:var(--ink); flex:1; min-width:140px; }
-  .res-card-num { font-size:11px; font-family:monospace; color:var(--ink-dim); }
-  .res-flags { display:flex; flex-wrap:wrap; gap:4px; }
-  .res-flag-chip { font-size:11px; font-weight:600; padding:2px 7px; border-radius:6px; background:var(--panel-2); color:#fbbf24; }
-  .res-flag-chip.CRITICAL { background:rgba(255,59,92,.16); color:#ff6b81; }
-  .res-flag-chip.FAIL { background:rgba(249,115,22,.15); color:#fb923c; }
-  .res-card-foot { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:6px 11px 8px;
-    border-top:1px solid rgba(255,255,255,.05); flex-wrap:wrap; }
-  .res-meta-txt { font-size:11px; color:var(--ink-dim); }
-  .res-act-grp { display:flex; align-items:center; gap:5px; }
-  .res-act-btn { border:1px solid var(--line); background:var(--panel-2); color:var(--ink-dim); font-family:inherit;
-    font-size:11px; font-weight:700; padding:4px 9px; border-radius:7px; cursor:pointer; }
-  .res-act-btn.on-sent { background:rgba(242,160,61,.2); color:#fbbf24; border-color:rgba(242,160,61,.65); }
-  .res-act-btn.on-done { background:rgba(62,201,138,.2); color:var(--done); border-color:rgba(62,201,138,.65); }
-  .res-act-btn.del { color:#f87171; padding:4px 7px; }
-  .res-detail { padding:8px 11px 10px; border-top:1px solid var(--line); background:rgba(0,0,0,.14); font-size:12px; }
-  .res-detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
-  @media (max-width:520px){ .res-detail-grid { grid-template-columns:1fr; } }
-  .res-detail-tbl { width:100%; border-collapse:collapse; font-size:11.5px; }
-  .res-detail-tbl td { padding:2px 4px; border-bottom:1px solid rgba(255,255,255,.05); }
-  .res-detail-tbl td:first-child { color:var(--ink-dim); }
-  .res-detail-tbl td:last-child { text-align:right; font-family:monospace; font-weight:600; }
-  .res-note-inp { width:100%; background:var(--bg); border:1px solid var(--line); color:var(--ink);
-    border-radius:7px; padding:6px 8px; font-size:12px; font-family:inherit; }
+  .res-sec { margin-bottom:14px; }
+  .res-sec-hd { font-size:13.5px; font-weight:800; letter-spacing:.02em; margin:0 0 7px; padding-bottom:3px;
+    display:inline-block; border-bottom:2px solid var(--weekly); color:var(--ink); }
+  .res-sec-hd.is-water { border-bottom-color:#38bdf8; color:#7dd3fc; }
+  .res-sec-hd.is-salm { border-bottom-color:#f43f5e; color:#fb7185; }
+  .res-list { display:flex; flex-direction:column; gap:5px; }
+  .res-row { display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:9px;
+    background:var(--panel); border:1px solid var(--line); border-left:3.5px solid #ef4444; }
+  .res-row.is-red { background:rgba(239,68,68,.07); border-color:rgba(239,68,68,.24); border-left-color:#ef4444; }
+  .res-row.is-green { background:rgba(62,201,138,.07); border-color:rgba(62,201,138,.26); border-left-color:var(--done); }
+  .res-row.is-salm { background:rgba(244,63,94,.1); border-color:rgba(244,63,94,.38); border-left-color:#f43f5e; }
+  .res-num { font-family:monospace; font-size:12px; font-weight:700; color:var(--ink-dim); min-width:20px; text-align:right; flex-shrink:0; }
+  .res-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .res-line1 { font-size:12.5px; line-height:1.3; color:var(--ink); display:flex; align-items:baseline; flex-wrap:wrap; gap:5px; }
+  .res-date { font-family:monospace; font-size:11.5px; color:var(--ink-dim); font-weight:600; flex-shrink:0; }
+  .res-code { font-family:monospace; font-size:11.5px; font-weight:800; padding:1px 6px; border-radius:5px;
+    background:rgba(255,255,255,.09); color:#fff; flex-shrink:0; }
+  .res-desc { font-weight:700; color:var(--ink); }
+  .res-room { font-size:11.5px; color:var(--ink-dim); font-weight:600; }
+  .res-salm-grp { font-size:11.5px; font-weight:800; padding:1px 7px; border-radius:5px;
+    background:rgba(244,63,94,.22); color:#fda4af; }
+  .res-line2 { font-size:11px; color:var(--ink-dim); display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+  .res-repeat { font-family:monospace; font-size:10.5px; font-weight:800; padding:1px 5px; border-radius:4px;
+    background:rgba(242,160,61,.18); color:#fbbf24; }
+  .res-right { display:flex; align-items:center; gap:5px; flex-shrink:0; }
+  .res-st-btn { border:1px solid rgba(239,68,68,.45); background:rgba(239,68,68,.14); color:#fca5a5;
+    font-family:inherit; font-size:11px; font-weight:700; padding:4px 8px; border-radius:7px; cursor:pointer; white-space:nowrap; }
+  .res-st-btn.is-green { border-color:rgba(62,201,138,.55); background:rgba(62,201,138,.16); color:var(--done); }
+  .res-del-btn { border:none; background:transparent; color:var(--ink-dim); font-size:13px; padding:4px 5px;
+    cursor:pointer; border-radius:6px; line-height:1; }
+  .res-del-btn:hover { color:#f87171; background:rgba(248,113,113,.12); }
+
+  /* V87: Manual Results Entry Modal (Night Hygiene style picker) */
+  .res-m-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.68); z-index:90; display:flex; align-items:flex-end; justify-content:center; padding:10px; }
+  @media (min-width:640px){ .res-m-backdrop { align-items:center; } }
+  .res-m-card { width:100%; max-width:520px; max-height:86vh; background:var(--panel); border:1px solid var(--line);
+    border-radius:14px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 16px 40px rgba(0,0,0,.55); }
+  .res-m-hd { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:11px 13px; border-bottom:1px solid var(--line); }
+  .res-m-hd h3 { margin:0; font-size:14.5px; font-weight:800; }
+  .res-m-dates { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:9px 13px; border-bottom:1px solid var(--line); background:var(--panel-2); }
+  .res-m-dates label { font-size:11.5px; font-weight:700; color:var(--ink-dim); display:flex; align-items:center; gap:5px; }
+  .res-m-dates input[type="date"] { background:var(--bg); border:1px solid var(--line); color:var(--ink); border-radius:7px; padding:4px 7px; font-size:12px; font-family:inherit; }
+  .res-m-body { padding:10px 12px 14px; overflow-y:auto; flex:1; }
+  .res-m-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+  .res-m-list { display:flex; flex-direction:column; gap:5px; }
+  .res-m-row { display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:9px;
+    background:var(--panel-2); border:1px solid var(--line); cursor:pointer; }
+  .res-m-row:hover { border-color:var(--weekly); }
+  .res-m-row.added { border-color:rgba(62,201,138,.55); background:rgba(62,201,138,.1); }
+  .res-m-inp { width:100%; background:var(--bg); border:1px solid var(--line); color:var(--ink);
+    border-radius:8px; padding:7px 9px; font-size:12.5px; font-family:inherit; margin-bottom:8px; box-sizing:border-box; }
 
   /* V78: Inline results received (left, green) & pending (right, amber) inside month button */
   #monthLabel { position:relative; display:flex; align-items:center; justify-content:center; padding:0 12px; }
@@ -1180,7 +1177,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v86</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v87</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -4043,276 +4040,226 @@ function render(){
 }
 
 // ============================================================
-// V86 — RESULTS TAB (All | Daily | Nutritional | Shelf-Life | Special)
-// Daily ingests mailed SIS Adverse Notification (.xlsx upload OR Excel Ctrl+V paste)
-// using Standards V9 detection rules and persists fails & rechecks in state.resultsDaily.
+// V87 — RESULTS TAB (All | Daily | Nutritional | Shelf-Life | Special)
+// • Daily: Upload / Paste / Manual -> clean underlined numbered lists of Swabs, Water (Coli/E.coli >= 1 only), Salmonella (+ serogroup ID)
+// • All:   2-month (62-day) rolling history & repeat trends — RED (needs recheck) / GREEN (recheck sent + date)
+// • Auto-matches Night Hygiene R (Recheck) entries to flip matching swabs/water from RED to GREEN
+// • Deduplicates daily pastes by cert/SAMPNUM & (type + date + code/desc + room)
 // ============================================================
 let resultsSubTab = 'daily';       // 'all' | 'daily' | 'nutri' | 'shelf' | 'special'
-let resStatusFilter = 'active';    // 'active' (pending+sent) | 'pending' | 'sent' | 'done' | 'all'
-let resCatFilter = 'ALL';          // 'ALL' | 'Salmonella' | 'Swab' | 'Water' | 'Product' | 'Neck Skin' | 'Caeca'
-let resSearchQ = '';
-let resExpandedSet = new Set();
 let resLastToast = '';
 let resLastToastWarn = false;
+let resLatestBatchId = '';
+let resManualOpen = false;
+let resManualState = null;
 
-const RES_SEV_ORDER = { CRITICAL:0, FAIL:1, WARN:2, CAUTION:3, INFO:4 };
-const RES_COP = {
-  'Aldi':    { spPsF52c:{sol:5000,eol:1e7,lbl:'Ps'}, PsFc:{sol:5000,eol:1e7,lbl:'Ps'}, EcF:{sol:100,eol:500,lbl:'E.coli'}, Campy1Fc:{sol:500,eol:1000,lbl:'Campy'} },
-  'CO-OP':   { spPsF52c:{unaccp:1e7,lbl:'Ps'}, PsFc:{unaccp:1e7,lbl:'Ps'}, EcF:{unaccp:500,lbl:'E.coli'}, SaFc:{unaccp:100,lbl:'Staph'}, Campy1Fc:{tgt:600,unaccp:1000,lbl:'Campy'} },
-  'Tesco':   { TVCF:{rpt:1e6,lbl:'TVC'}, spTVCF50:{rpt:1e6,lbl:'TVC'}, PsFc:{rpt:5e5,lbl:'Ps'}, spPsF52c:{rpt:5e5,lbl:'Ps'}, EcF:{rpt:500,lbl:'E.coli'} },
-  'M&S':     { PsFc:{tgt:1e4,rpt:1e7,lbl:'Ps'}, spPsF52c:{tgt:1e4,rpt:1e7,lbl:'Ps'}, Campy1Fc:{tgt:1000,rpt:10000,lbl:'Campy'} },
-  'Iceland': { PsFc:{tgt:1e4,oos:1e6,lbl:'Ps'}, spPsF52c:{tgt:1e4,oos:1e6,lbl:'Ps'}, EcF:{tgt:100,oos:1000,lbl:'E.coli'}, Campy1Fc:{tgt:10,oos:1000,lbl:'Campy'} },
-  'Ocado':   { PsFc:{tgt:1e5,act:1e7,lbl:'Ps'}, spPsF52c:{tgt:1e5,act:1e7,lbl:'Ps'}, Campy1Fc:{tgt:1000,act:1000,lbl:'Campy'} },
-  'KFC':     { TVCF:{tgt:5e5,usl:1e6,lbl:'TVC'}, spTVCF50:{tgt:5e5,usl:1e6,lbl:'TVC'}, EntF:{tgt:1e4,usl:1e4,lbl:'Enterobact'}, PsFc:{tgt:5000,usl:1e7,lbl:'Ps'}, spPsF52c:{tgt:5000,usl:1e7,lbl:'Ps'}, EcF:{tgt:500,usl:500,lbl:'E.coli'}, Campy1Fc:{tgt:1000,usl:1000,lbl:'Campy'} },
-  'ASDA':    { PsFc:{tgt:1e4,rpt:1e6,lbl:'Ps'}, spPsF52c:{tgt:1e4,rpt:1e6,lbl:'Ps'}, EcF:{tgt:100,rpt:1000,lbl:'E.coli'}, SaFc:{tgt:20,rpt:1000,lbl:'Staph'}, Campy1Fc:{tgt:10,rpt:1000,lbl:'Campy'} }
-};
-const RES_HEADER_HINTS = ['SAMPNUM','STARTDATE','MATERIAL','DESCRIPTN','RETAILER','PRODUCT','DETTYPE','SUITE'];
+const RES_ROLLING_DAYS = 62;       // ~2 rolling months
+const RES_HEADER_HINTS = ['SAMPNUM','DESCRIPTN','MATERIAL','RETAILER','DETTYPE','TVCS','EntS','PsSc','SOB-25c','ColiW','EcW'];
 
-function resSci(v){
-  if(v === null || v === undefined || isNaN(v)) return String(v ?? '');
-  if(v < 100) return v.toLocaleString();
-  const exp = Math.floor(Math.log10(v));
-  const coeff = v / Math.pow(10, exp);
-  const coeffStr = coeff % 1 === 0 ? coeff.toFixed(0) : coeff.toPrecision(2).replace(/\.?0+$/, '');
-  const supMap = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
-  const sup = String(exp).split('').map(c => supMap[c] || c).join('');
-  return coeffStr === '1' ? `10${sup}` : `${coeffStr}×10${sup}`;
+function resTodayIso(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function resIsoToUk(iso){
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || '');
+}
+function resIsoToShortUk(iso){
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}` : String(iso || '');
+}
+function resParseDateToIso(v){
+  if(v === null || v === undefined || v === '.' || v === '') return '';
+  if(v instanceof Date && !isNaN(v)){
+    return v.getFullYear() + '-' + String(v.getMonth()+1).padStart(2,'0') + '-' + String(v.getDate()).padStart(2,'0');
+  }
+  const numFromSerial = n => {
+    const d = new Date(Math.round((n - 25569) * 86400000));
+    if(isNaN(d)) return '';
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth()+1).padStart(2,'0') + '-' + String(d.getUTCDate()).padStart(2,'0');
+  };
+  if(typeof v === 'number' && v > 20000 && v < 80000) return numFromSerial(v);
+  const s = String(v).trim();
+  if(/^\d{5}(\.\d+)?$/.test(s)){
+    const n = parseFloat(s);
+    if(n > 20000 && n < 80000) return numFromSerial(n);
+  }
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+  if(m){
+    const yr = m[3].length === 2 ? ('20' + m[3]) : m[3];
+    return `${yr}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  }
+  return '';
+}
+function resNormKey(s){
+  return String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, ' ');
+}
+function resNormCode(s){
+  return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, '');
 }
 function resVal(v){
   if(v === null || v === undefined || v === '.' || v === '') return null;
   if(typeof v === 'number') return v;
   const s = String(v).trim();
-  if(['T.F','N/D','I/S'].includes(s)) return s;
-  if(s === 'Pos' || s === 'Positive') return 'Pos';
-  if(s === 'Hold') return 'Hold';
-  if(s.startsWith('>') && !isNaN(s.slice(1).replace(/,/g,''))) return parseFloat(s.slice(1).replace(/,/g,'')) * 1.01;
-  if(s.startsWith('<') && !isNaN(s.slice(1).replace(/,/g,''))) return parseFloat(s.slice(1).replace(/,/g,'')) * 0.99;
-  if(!isNaN(s.replace(/,/g,''))) return parseFloat(s.replace(/,/g,''));
+  if(!s || s === '.' || ['T.F','N/D','I/S','ND','N/A','-'].includes(s.toUpperCase())) return s;
+  // Below limit of detection (<1, <10, <100) is NEVER a positive/fail
+  if(s.startsWith('<')) return 0;
+  if(s.startsWith('>')){
+    const n = parseFloat(s.slice(1).replace(/,/g,''));
+    if(!isNaN(n)) return n * 1.01;
+  }
+  const cleaned = s.replace(/,/g,'');
+  if(cleaned && !isNaN(cleaned)) return parseFloat(cleaned);
   return s;
 }
-const resNum = v => typeof v === 'number';
-function resFmtDateVal(v){
-  if(v === null || v === undefined || v === '.' || v === '') return '';
-  if(v instanceof Date && !isNaN(v)) return v.toLocaleDateString('en-GB');
-  if(typeof v === 'number' && v > 20000 && v < 80000){
-    const d = new Date(Math.round((v - 25569) * 86400000));
-    if(!isNaN(d)) return d.toLocaleDateString('en-GB');
-  }
-  const s = String(v).trim();
-  if(/^\d{5}(\.\d+)?$/.test(s)){
-    const n = parseFloat(s);
-    if(n > 20000 && n < 80000){
-      const d = new Date(Math.round((n - 25569) * 86400000));
-      if(!isNaN(d)) return d.toLocaleDateString('en-GB');
+const resNum = v => typeof v === 'number' && !isNaN(v);
+
+function resExtractSalm(row){
+  // Check any Salmonella column (SOB-25c, SOB-25, SOB-10, SOBS, Salm*)
+  const keys = Object.keys(row).filter(k => /^(sob|salm)/i.test(k));
+  const checkKeys = ['SOB-25c','SOB-25','SOB-10','SOBS'].concat(keys.filter(k => !['SOB-25c','SOB-25','SOB-10','SOBS'].includes(k)));
+  let posVal = '';
+  for(const k of checkKeys){
+    const raw = row[k];
+    if(raw === null || raw === undefined || raw === '' || raw === '.') continue;
+    const s = String(raw).trim();
+    const low = s.toLowerCase();
+    if(!low || low === '.' || low === 'n/d' || low === 'nd' || low === 't.f' || low === 'i/s' || low.includes('not det') || low.includes('absent') || low === 'neg' || low === 'negative' || low === '0') continue;
+    if(low === 'pos' || low === 'hold' || low.includes('pos') || low.includes('detect') || low.includes('presump') || low.includes('confirm') || low.includes('group')){
+      posVal = s;
+      break;
     }
   }
-  return s;
+  if(!posVal) return null;
+  // Pull serogroup from ID column (e.g. "Group B", "Group G", "Group D")
+  let grp = '';
+  for(const ik of ['ID','SEROGROUP','SALM_ID','IDENTIFICATION']){
+    const iv = String(row[ik] ?? '').trim();
+    if(iv && iv !== '.' && iv !== '-' && iv.toLowerCase() !== 'n/a' && iv.toLowerCase() !== 't.f'){
+      grp = iv;
+      break;
+    }
+  }
+  if(!grp && /group\s*[a-z0-9]+/i.test(posVal)) grp = posVal;
+  return { raw: posVal, group: grp || posVal };
 }
-function resCopFlags(retailer, col, val, eol){
-  const f = []; const cop = RES_COP[retailer]; if(!cop || !cop[col] || !resNum(val)) return f;
-  const l = cop[col];
-  if(l.unaccp !== undefined && val > l.unaccp) f.push({sev:'FAIL', msg:`${retailer} COP ${l.lbl} ${resSci(val)} — >${resSci(l.unaccp)} Fail`});
-  else if(l.usl !== undefined && val >= l.usl) f.push({sev:'FAIL', msg:`${retailer} COP ${l.lbl} ${resSci(val)} — ≥USL ${resSci(l.usl)}`});
-  else if(l.rpt !== undefined && val > l.rpt)  f.push({sev:'FAIL', msg:`${retailer} COP ${l.lbl} ${resSci(val)} — >${resSci(l.rpt)} (report)`});
-  else if(l.oos !== undefined && val >= l.oos) f.push({sev:'FAIL', msg:`${retailer} COP ${l.lbl} ${resSci(val)} — ≥OOS ${resSci(l.oos)}`});
-  else if(l.act !== undefined && val >= l.act) f.push({sev:'FAIL', msg:`${retailer} COP ${l.lbl} ${resSci(val)} — ≥action ${resSci(l.act)}`});
-  else if(l.eol !== undefined && eol && val > l.eol) f.push({sev:'FAIL', msg:`${retailer} COP ${l.lbl} EOL ${resSci(val)} — >${resSci(l.eol)}`});
-  else if(l.sol !== undefined && !eol && val > l.sol) f.push({sev:'WARN', msg:`${retailer} COP ${l.lbl} SOL ${resSci(val)} — >target ${resSci(l.sol)}`});
-  else if(l.tgt !== undefined && val > l.tgt)  f.push({sev:'WARN', msg:`${retailer} COP ${l.lbl} ${resSci(val)} — >target ${resSci(l.tgt)}`});
-  return f;
-}
-function resCategory(row){
-  const unit = (row.UNIT||'').toLowerCase(), det = (row.DETTYPE||'').toLowerCase(),
-        desc = (row.DESCRIPTN||'').toLowerCase(), mat = (row.MATERIAL||'').toLowerCase();
-  if(det==='caeca' || unit==='caeca') return 'Caeca';
-  if(det==='water' || mat.includes('water')) return 'Water';
-  if(unit==='neck' || desc.includes('neck skin')) return 'Neck Skin';
-  if(det==='swab' || mat.includes('swab')) return 'Swab';
-  return 'Product';
-}
-function resProductName(row){
-  const retailer = String(row.RETAILER||'').trim(), desc = String(row.DESCRIPTN||'').trim();
-  let base = (!retailer || retailer.toLowerCase()==='2sisters') ? desc : `${retailer} — ${desc}`;
-  const extras = [];
-  const suppress = /^(2037|scunthorpe|2037,\s*scunthorpe|batch info|\.|n\/a|-|fresh pack)$/i;
-  [row.OTHER_ID, row.BATCH, row.COMMS].forEach(v=>{
-    if(!v || v==='.' || v==='') return;
-    const s = String(v).trim();
-    if(!s || s==='.' || suppress.test(s) || s.toLowerCase()===retailer.toLowerCase() || s.length>80) return;
-    if(!extras.includes(s)) extras.push(s);
-  });
-  if(extras.length) base += ' · ' + extras.join(' · ');
-  return base || 'Unnamed sample';
-}
-function resAnalyseRow(row){
-  const flags = [];
-  const det   = String(row.DETTYPE||'').toLowerCase();
-  const desc  = String(row.DESCRIPTN||'').toLowerCase();
-  const unit  = String(row.UNIT||'').toLowerCase();
-  const mat   = String(row.MATERIAL||'').toLowerCase();
-  const retailer = String(row.RETAILER||'').trim();
-  const eol   = row.EOL === true || row.EOL === 1 || String(row.EOL).toLowerCase() === 'true' || String(row.EOL) === '1' || String(row.EOL).toUpperCase() === 'Y';
 
-  const isSwab  = det==='swab' || mat.includes('swab');
-  const isCaeca = det==='caeca' || unit==='caeca';
-  const isNeck  = unit==='neck' || desc.includes('neck skin');
-  const isWater = det==='water' || mat.includes('water');
-  const isProd  = !isSwab && !isCaeca && !isNeck && !isWater;
+function resExtractCodeAndRoom(row, cat){
+  const clean = v => {
+    const s = String(v == null ? '' : v).trim();
+    if(!s || s === '.' || /^(n\/a|batch info|2037|scunthorpe|2037,\s*scunthorpe|-)$/i.test(s)) return '';
+    return s;
+  };
+  let code = '';
+  const candB = clean(row.BATCH);
+  const candL = clean(row.LINE);
+  // Night Hygiene codes look like H3, A12, AA, D16; Water codes look like CA01, AH20, REF1, BH03
+  const isPointCode = s => /^[A-Za-z]{1,4}\d{0,3}$/.test(s);
+  if(candB && isPointCode(candB)) code = resNormCode(candB);
+  else if(candL && isPointCode(candL)) code = resNormCode(candL);
 
-  // Catch Salmonella Positive on ANY sample type (Neck, Product, Swab, Water, Intake)
-  const salm = resVal(row['SOB-25c'] ?? row['SOB-25']);
-  const ss = String(salm||'').toLowerCase();
-  if(ss==='pos' || ss==='hold' || ss.includes('pos')){
-    flags.push({sev:'CRITICAL', msg:`Salmonella POSITIVE (${salm}) — hold & escalate`});
+  const desc = clean(row.DESCRIPTN) || clean(row.MATERIAL) || '';
+  let room = clean(row.OTHER_ID) || clean(row.LOCATION) || '';
+
+  // Fallback: match against MIMS Night Hygiene / Water rows if code or room is missing
+  if((cat === 'Swab' || cat === 'Water') && typeof entryMims !== 'undefined' && Array.isArray(entryMims)){
+    if(code && !room){
+      const hit = entryMims.find(m => resNormCode(m.line || m.batch) === code && (m.product||'').toLowerCase() === cat.toLowerCase());
+      if(hit && hit.other_id) room = String(hit.other_id).trim();
+    } else if(!code && desc){
+      const nd = resNormKey(desc), nr = resNormKey(room);
+      const hit = entryMims.find(m =>
+        (m.product||'').toLowerCase() === cat.toLowerCase() &&
+        resNormKey(m.descrptn) === nd &&
+        (!nr || resNormKey(m.other_id) === nr) &&
+        isPointCode(String(m.line || '').trim())
+      );
+      if(hit) code = resNormCode(hit.line);
+    }
+  }
+  return { code, desc, room };
+}
+
+function resAnalyseRowV87(row){
+  const det  = String(row.DETTYPE || '').trim().toLowerCase();
+  const mat  = String(row.MATERIAL || '').trim().toLowerCase();
+  const desc = String(row.DESCRIPTN || '').trim().toLowerCase();
+  const isSwab  = det === 'swab'  || mat.includes('swab');
+  const isWater = det === 'water' || mat.includes('water');
+
+  // 1) Salmonella positive on ANY sample type
+  const salm = resExtractSalm(row);
+  if(salm){
+    const { code, desc: dName, room } = resExtractCodeAndRoom(row, isSwab ? 'Swab' : (isWater ? 'Water' : 'Salmonella'));
+    const retailer = String(row.RETAILER || '').trim().replace(/^\.$/,'');
+    const farm = String(row.PEN_NO || '').trim().replace(/^\.$/,'');
+    const cleanRet = (retailer && retailer.toLowerCase() !== '2sisters') ? retailer : '';
+    const fullDesc = [cleanRet, dName || 'Sample', farm].filter(Boolean).join(' — ');
+    return {
+      cat: 'Salmonella',
+      code,
+      desc: fullDesc,
+      room,
+      salmGroup: salm.group,
+      detail: `Salmonella${salm.group ? ' · ' + salm.group : ''}`
+    };
   }
 
+  // 2) Water: ONLY Coliforms >= 1 or E. coli >= 1 (ignore TAC / TVC 22 / TVC 37)
   if(isWater){
-    const t22=resVal(row.TVC22), t37=resVal(row.TVC37), coli=resVal(row.ColiW),
-          coliF=resVal(row.ColiW44), ecw=resVal(row.EcW), ent=resVal(row.EntWc), src=resVal(row.SRClW);
-    if(resNum(t37) && t37>=1)    flags.push({sev:'WARN',     msg:`TVC 37°C ${resSci(t37)} cfu/ml ≥1 — re-sample`});
-    if(resNum(t22) && t22>100)   flags.push({sev:'WARN',     msg:`TVC 22°C ${resSci(t22)} cfu/ml >100 — re-sample`});
-    if(resNum(coli) && coli>=1)  flags.push({sev:'FAIL',     msg:`Coliforms ${resSci(coli)} MPN/100ml — quarantine & recheck`});
-    if(resNum(coliF) && coliF>=1)flags.push({sev:'FAIL',     msg:`Faecal coliforms ${resSci(coliF)} MPN/100ml — fail`});
-    if(resNum(ecw) && ecw>0)     flags.push({sev:'CRITICAL', msg:`E. coli ${resSci(ecw)} MPN/100ml — stop use, notify QA`});
-    if(resNum(ent) && ent>0)     flags.push({sev:'CRITICAL', msg:`Enterococci ${resSci(ent)} cfu/100ml — stop use, notify QA`});
-    if(resNum(src) && src>0)     flags.push({sev:'WARN',     msg:`SR Clostridia ${resSci(src)} cfu/100ml — re-sample`});
+    const coliRaw = row.ColiW ?? row.ColiW44 ?? row.ColiF;
+    const ecRaw   = row.EcW ?? row.EcF;
+    const coli = resVal(coliRaw);
+    const ecw  = resVal(ecRaw);
+    const parts = [];
+    if(resNum(coli) && coli >= 1) parts.push(`Coliforms ${String(coliRaw).trim()}`);
+    if(resNum(ecw)  && ecw >= 1)  parts.push(`E. coli ${String(ecRaw).trim()}`);
+    if(!parts.length) return null;
+    const { code, desc: dName, room } = resExtractCodeAndRoom(row, 'Water');
+    return {
+      cat: 'Water',
+      code,
+      desc: dName || 'Water sample',
+      room,
+      salmGroup: '',
+      detail: parts.join(' · ')
+    };
   }
 
-  if(isCaeca){
-    const cv = resVal(row.CampyFnc ?? row.Campy1Fc);
-    const cs = String(row.CampyFnc ?? row.Campy1Fc ?? '');
-    if(cs.includes('>150000000') || cs.includes('>1.5e9')) flags.push({sev:'FAIL', msg:`Campy >1.5×10⁸ cfu/g — extreme risk flock`});
-    else if(resNum(cv)){
-      if(cv >= 5e8)      flags.push({sev:'FAIL', msg:`Campy ${resSci(cv)} cfu/g — extreme risk`});
-      else if(cv >= 1e8) flags.push({sev:'WARN', msg:`Campy ${resSci(cv)} cfu/g — high risk`});
-      else if(cv >= 1e7) flags.push({sev:'INFO', msg:`Campy ${resSci(cv)} cfu/g — elevated`});
-    }
-  }
-
-  if(isNeck){
-    const cv = resVal(row.Campy1Fc ?? row.CampyFnc);
-    const cs = String(row.Campy1Fc ?? row.CampyFnc ?? '');
-    if(cs.startsWith('>')){
-      const n = parseFloat(cs.slice(1).replace(/,/g,''));
-      if(!isNaN(n) && n > 1000) flags.push({sev:'FAIL', msg:`Campy >${resSci(n)} cfu/g — >10³ (Table 8 Fail)`});
-    } else if(resNum(cv) && cv > 1000) flags.push({sev:'FAIL', msg:`Campy ${resSci(cv)} cfu/g — >10³ (Table 8 Fail)`});
-    else if(resNum(cv) && cv > 0)      flags.push({sev:'INFO', msg:`Campy ${resSci(cv)} cfu/g (limit >10³)`});
-  }
-
+  // 3) Swabs: TVC > 1000, Ent > 100, Ps > 1000, Hand Staph/E.coli > 100, Campy > 1000
   if(isSwab){
     const isHand = mat.includes('hand') || desc.includes('hand') || desc.includes('glove') || desc.includes('ppe');
-    const tvcs=resVal(row.TVCS), ents=resVal(row.EntS), pss=resVal(row.PsSc);
-    const saf=resVal(row.SaFc), ecf=resVal(row.EcF ?? row.EcS ?? null);
-    if(resNum(tvcs) && tvcs > 1000) flags.push({sev:'FAIL', msg:`Swab TVC ${resSci(tvcs)} — >10³ cfu/swab`});
-    if(resNum(ents) && ents > 100)  flags.push({sev:'FAIL', msg:`Swab Enterobact ${resSci(ents)} — >100 cfu/swab`});
-    if(resNum(pss)  && pss > 1000)  flags.push({sev:'FAIL', msg:`Swab Ps ${resSci(pss)} — >10³ cfu/swab`});
-    if(isHand){
-      if(resNum(saf)){
-        if(saf > 100)      flags.push({sev:'FAIL',    msg:`Hand Staph ${resSci(saf)} — >100 cfu/swab`});
-        else if(saf >= 10) flags.push({sev:'CAUTION', msg:`Hand Staph ${resSci(saf)} — 10–100 cfu/swab`});
-      }
-      if(resNum(ecf)){
-        if(ecf > 100)      flags.push({sev:'FAIL',    msg:`Hand E.coli ${resSci(ecf)} — >100 cfu/swab`});
-        else if(ecf >= 10) flags.push({sev:'CAUTION', msg:`Hand E.coli ${resSci(ecf)} — 10–100 cfu/swab`});
-      }
-    }
-    const cswab = resVal(row.CampySSc ?? row.Campy1Fc);
-    if(resNum(cswab) && cswab > 1000) flags.push({sev:'FAIL', msg:`Campy ${resSci(cswab)} cfu/swab — >10³`});
+    const tvcs = resVal(row.TVCS), ents = resVal(row.EntS), pss = resVal(row.PsSc);
+    const saf  = resVal(row.SaFc), ecf  = resVal(row.EcF ?? row.EcS), campy = resVal(row.CampySSc ?? row.Campy1Fc);
+    const parts = [];
+    if(resNum(tvcs)  && tvcs > 1000)  parts.push(`TVC ${String(row.TVCS).trim()}`);
+    if(resNum(ents)  && ents > 100)   parts.push(`Ent ${String(row.EntS).trim()}`);
+    if(resNum(pss)   && pss > 1000)   parts.push(`Ps ${String(row.PsSc).trim()}`);
+    if(isHand && resNum(saf) && saf > 100) parts.push(`Staph ${String(row.SaFc).trim()}`);
+    if(isHand && resNum(ecf) && ecf > 100) parts.push(`E.coli ${String(row.EcF ?? row.EcS).trim()}`);
+    if(resNum(campy) && campy > 1000) parts.push(`Campy ${String(row.CampySSc ?? row.Campy1Fc).trim()}`);
+    if(!parts.length) return null;
+    const { code, desc: dName, room } = resExtractCodeAndRoom(row, 'Swab');
+    return {
+      cat: 'Swab',
+      code,
+      desc: dName || 'Swab',
+      room,
+      salmGroup: '',
+      detail: parts.join(' · ')
+    };
   }
 
-  if(isProd){
-    const isMince    = desc.includes('mince') || unit.includes('mince');
-    const isMeatPrep = desc.includes('trim') || desc.includes('preparation') || desc.includes('back strip');
-    const ecfN = resVal(row.EcF), ecpfN = resVal(row.EcPF);
-    const ecf = resNum(ecfN) && resNum(ecpfN) ? Math.max(ecfN,ecpfN) : resNum(ecfN) ? ecfN : resNum(ecpfN) ? ecpfN : null;
-    const ecfLbl = resNum(ecpfN) && (!resNum(ecfN) || ecpfN >= ecfN) ? 'E.coli/EcPF' : 'E.coli';
-
-    const psCols = [row.PsFc, row.spPsF50c, row.spPsF52c, row.spPsF53c];
-    const psNums = psCols.map(resVal).filter(resNum);
-    const ps = psNums.length ? Math.max(...psNums) : null;
-    psCols.forEach(pv=>{
-      const pvs = String(pv ?? '');
-      if(pvs.startsWith('>')){
-        const pvn = parseFloat(pvs.replace('>','').replace(/,/g,''));
-        if(!isNaN(pvn) && pvn >= 1e7) flags.push({sev:'FAIL', msg:`Ps >${resSci(pvn)} cfu/g — COP exceedance`});
-        else if(!isNaN(pvn) && pvn >= 1e6) flags.push({sev:'WARN', msg:`Ps >${resSci(pvn)} cfu/g — elevated`});
-      }
-    });
-
-    const tvcRaw = row.TVCF ?? row.spTVCF50 ?? '';
-    const tvcStr = String(tvcRaw);
-    const tvc = resVal(tvcRaw);
-    if(tvcStr.startsWith('>')){
-      const tvn = parseFloat(tvcStr.replace('>','').replace(/,/g,''));
-      if(!isNaN(tvn)){
-        if(tvn >= 5e6)      flags.push({sev:'FAIL', msg:`TVC >${resSci(tvn)} cfu/g — very high`});
-        else if(tvn >= 1e5) flags.push({sev:'WARN', msg:`TVC >${resSci(tvn)} cfu/g — elevated`});
-      }
-    }
-
-    const campy = resVal(row.Campy1Fc);
-    const campyS = String(row.Campy1Fc ?? row.CampyFnc ?? '');
-    const ent   = resVal(row.EntF);
-    const saf   = resVal(row.SaFc);
-    const coli  = resVal(row.ColiF);
-
-    if(isMince && resNum(ecf)){
-      if(ecf > 500)      flags.push({sev:'FAIL', msg:`Legal Minced Meat ${ecfLbl} ${resSci(ecf)} — >M 500`});
-      else if(ecf > 50)  flags.push({sev:'WARN', msg:`Legal Minced Meat ${ecfLbl} ${resSci(ecf)} — 50–500`});
-    }
-    if(isMince && resNum(tvc) && tvc > 5e6) flags.push({sev:'FAIL', msg:`Legal Minced Meat TVC ${resSci(tvc)} — >5×10⁶`});
-    if(isMeatPrep && resNum(ecf)){
-      if(ecf > 5000)     flags.push({sev:'FAIL', msg:`Legal Meat Prep ${ecfLbl} ${resSci(ecf)} — >M 5×10³`});
-      else if(ecf > 500) flags.push({sev:'WARN', msg:`Legal Meat Prep ${ecfLbl} ${resSci(ecf)} — 500–5000`});
-    }
-    if(!isMince && !isMeatPrep && resNum(ecf)){
-      if(ecf > 5000)     flags.push({sev:'FAIL', msg:`${ecfLbl} ${resSci(ecf)} cfu/g — >5×10³ Fail`});
-      else if(ecf > 1000)flags.push({sev:'WARN', msg:`${ecfLbl} ${resSci(ecf)} cfu/g — elevated`});
-    }
-    if(campyS.startsWith('>')){
-      const cn = parseFloat(campyS.slice(1).replace(/,/g,''));
-      if(!isNaN(cn) && cn > 1000) flags.push({sev:'FAIL', msg:`Campy >${resSci(cn)} cfu/g — >10³`});
-    } else if(resNum(campy)){
-      if(campy > 1000)     flags.push({sev:'FAIL', msg:`Campy ${resSci(campy)} cfu/g — >10³ (COP)`});
-      else if(campy > 600) flags.push({sev:'WARN', msg:`Campy ${resSci(campy)} cfu/g — >600`});
-    }
-    if(resNum(ent)){
-      if(ent >= 1e4)     flags.push({sev:'FAIL', msg:`Enterobact ${resSci(ent)} cfu/g — ≥10⁴`});
-      else if(ent >= 1e3)flags.push({sev:'WARN', msg:`Enterobact ${resSci(ent)} cfu/g — elevated`});
-    }
-    if(resNum(saf)){
-      if(saf > 100)      flags.push({sev:'FAIL', msg:`Staph ${resSci(saf)} cfu/g — >100`});
-      else if(saf > 20)  flags.push({sev:'WARN', msg:`Staph ${resSci(saf)} cfu/g — >20`});
-    }
-    if(resNum(coli)){
-      if(coli > 5000)    flags.push({sev:'FAIL', msg:`Coliforms ${resSci(coli)} cfu/g — very high`});
-      else if(coli > 1000)flags.push({sev:'WARN',msg:`Coliforms ${resSci(coli)} cfu/g — elevated`});
-    }
-    if(eol){
-      if(resNum(ps) && ps >= 1e7)       flags.push({sev:'FAIL',     msg:`EOL Ps ${resSci(ps)} cfu/g — ≥10⁷`});
-      if(resNum(tvc) && tvc >= 1e7)     flags.push({sev:'FAIL',     msg:`EOL TVC ${resSci(tvc)} cfu/g — ≥10⁷`});
-      if(resNum(campy) && campy >= 1e7) flags.push({sev:'CRITICAL', msg:`EOL Campy ${resSci(campy)} cfu/g — ≥10⁷`});
-    }
-    if(RES_COP[retailer]){
-      const cols = { PsFc:ps, spPsF52c:ps, TVCF:tvc, spTVCF50:tvc, EntF:ent, SaFc:saf, Campy1Fc:campy, EcF:ecf };
-      Object.entries(cols).forEach(([col, val])=>{
-        if(resNum(val)) flags.push(...resCopFlags(retailer, col, val, eol));
-      });
-    }
-  }
-
-  const seen = new Set();
-  return flags.filter(f=>{ const k = f.sev + '|' + f.msg; if(seen.has(k)) return false; seen.add(k); return true; });
+  return null;
 }
 
 function resNormalizeRawRow(obj){
-  if(!obj.spPsF50c  && obj.spPsF50)  obj.spPsF50c  = obj.spPsF50;
-  if(!obj.spPsF52c  && obj.spPsF52)  obj.spPsF52c  = obj.spPsF52;
+  if(!obj.PsSc      && obj.PsS)      obj.PsSc      = obj.PsS;
   if(!obj.SaFc      && obj.SaF)      obj.SaFc      = obj.SaF;
-  if(!obj.PsFc      && obj.PsF)      obj.PsFc      = obj.PsF;
   if(!obj.Campy1Fc  && obj.Campy1F)  obj.Campy1Fc  = obj.Campy1F;
   if(!obj['SOB-25c']&& obj['SOB-25'])obj['SOB-25c']= obj['SOB-25'];
-  if(!obj.EntWc     && obj.EntW)     obj.EntWc     = obj.EntW;
   if(!obj.ColiW     && obj.ColiW44)  obj.ColiW     = obj.ColiW44;
   return obj;
 }
@@ -4399,83 +4346,473 @@ function resParseXlsxBuffer(buf, fname){
   return rows;
 }
 
-function resExtractOrganisms(row){
-  const pick = [
-    ['Salmonella', row['SOB-25c']], ['TVC', row.TVCF ?? row.spTVCF50], ['Swab TVC', row.TVCS],
-    ['Enterobact', row.EntF ?? row.EntS], ['Pseudomonas', row.PsFc ?? row.spPsF52c ?? row.spPsF50c ?? row.PsSc],
-    ['E. coli', row.EcF ?? row.EcPF ?? row.EcW ?? row.EcS], ['Staph', row.SaFc],
-    ['Campy', row.Campy1Fc ?? row.CampyFnc ?? row.CampySSc], ['Coliforms', row.ColiW ?? row.ColiF],
-    ['TVC 37°C', row.TVC37], ['TVC 22°C', row.TVC22], ['Enterococci', row.EntWc]
-  ];
-  const out = [];
-  for(const [lbl, val] of pick){
-    if(val === null || val === undefined || val === '' || val === '.') continue;
-    const s = String(val).trim();
-    if(!s || s === '.') continue;
-    out.push([lbl, s]);
+function resFallbackDedupKey(item){
+  const pt = item.code ? resNormCode(item.code) : resNormKey(item.desc);
+  return `${item.cat}|${item.sampleDateIso || ''}|${pt}|${resNormKey(item.room)}`;
+}
+
+function resPruneAndNormalize(){
+  if(!Array.isArray(state.resultsDaily)) state.resultsDaily = [];
+  const cutoffMs = Date.now() - RES_ROLLING_DAYS * 86400000;
+  let changed = false;
+  const cleaned = [];
+  const seenCert = new Set();
+  const seenFb = new Set();
+
+  for(const raw of state.resultsDaily){
+    if(!raw || typeof raw !== 'object') { changed = true; continue; }
+    // Migrate legacy v86 records smoothly and drop non-Swab/Water/Salmonella rows
+    let cat = raw.cat;
+    if(raw.salmPos) cat = 'Salmonella';
+    if(cat !== 'Swab' && cat !== 'Water' && cat !== 'Salmonella'){ changed = true; continue; }
+
+    const sampnum = String(raw.sampnum || '').trim();
+    const sampleDateIso = raw.sampleDateIso || resParseDateToIso(raw.sampleDate || raw.killDate || raw.startDate) || resTodayIso();
+    const dtMs = new Date(sampleDateIso + 'T12:00:00').getTime();
+    if(!isNaN(dtMs) && dtMs < cutoffMs){ changed = true; continue; }
+
+    const item = {
+      id: raw.id || (sampnum ? ('sis:' + sampnum) : ('man:' + Date.now() + ':' + Math.random().toString(36).slice(2,6))),
+      sampnum,
+      cat,
+      code: resNormCode(raw.code || ''),
+      desc: String(raw.desc || raw.name || '').trim(),
+      room: String(raw.room || '').trim(),
+      salmGroup: String(raw.salmGroup || '').trim(),
+      detail: String(raw.detail || (Array.isArray(raw.flags) ? raw.flags.map(f=>f.msg).join(' · ') : '')).trim(),
+      sampleDateIso,
+      sampleDate: resIsoToUk(sampleDateIso),
+      rechecked: typeof raw.rechecked === 'boolean' ? raw.rechecked : (raw.status === 'sent' || raw.status === 'done'),
+      recheckDateIso: raw.recheckDateIso || '',
+      recheckDate: raw.recheckDate || (raw.recheckDateIso ? resIsoToUk(raw.recheckDateIso) : (raw.sentDate || raw.doneDate || '')),
+      source: raw.source || (sampnum ? 'sis' : 'manual'),
+      addedIso: raw.addedIso || resTodayIso(),
+      batchId: raw.batchId || ''
+    };
+    if(!raw.id || !raw.sampleDateIso || typeof raw.rechecked !== 'boolean') changed = true;
+
+    const fb = resFallbackDedupKey(item);
+    if(sampnum){
+      if(seenCert.has(sampnum)){ changed = true; continue; }
+      seenCert.add(sampnum);
+    } else {
+      if(seenFb.has(fb)){ changed = true; continue; }
+      seenFb.add(fb);
+    }
+    cleaned.push(item);
   }
-  return out;
+  if(changed){
+    state.resultsDaily = cleaned;
+  }
+  return changed;
+}
+
+// V87: Match an incoming Night Hygiene R (Recheck) swab or water entry against open (red) fails
+function resMarkRecheckedFromEntry(mimsRow, recDateIso){
+  if(!mimsRow || !Array.isArray(state.resultsDaily) || !state.resultsDaily.length) return 0;
+  const prod = String(mimsRow.product || '').trim().toLowerCase();
+  const targetCat = prod === 'water' ? 'Water' : (prod === 'swab' ? 'Swab' : '');
+  if(!targetCat) return 0;
+  const mCode = resNormCode(mimsRow.line || mimsRow.batch || '');
+  const mDesc = resNormKey(mimsRow.descrptn || mimsRow.material || '');
+  const mRoom = resNormKey(mimsRow.other_id || '');
+  const dtIso = recDateIso || resTodayIso();
+  let matched = 0;
+
+  for(const item of state.resultsDaily){
+    if(item.cat !== targetCat || item.rechecked) continue;
+    if(item.sampleDateIso && item.sampleDateIso > dtIso) continue;
+    const codeMatch = !!(mCode && item.code && resNormCode(item.code) === mCode);
+    const descMatch = !!(!item.code && mDesc && resNormKey(item.desc) === mDesc && (!item.room || !mRoom || resNormKey(item.room) === mRoom));
+    if(codeMatch || descMatch){
+      item.rechecked = true;
+      item.recheckDateIso = dtIso;
+      item.recheckDate = resIsoToUk(dtIso);
+      matched++;
+    }
+  }
+  if(matched > 0){
+    save();
+    if(typeof currentTab !== 'undefined' && currentTab === 'results') renderResultsTab();
+  }
+  return matched;
+}
+
+// Check today's already-entered Night Hygiene R / Recheck records during ingest
+function resSyncRechecksFromTodayRecords(){
+  if(typeof entryRecords === 'undefined' || !Array.isArray(entryRecords) || !Array.isArray(state.resultsDaily)) return 0;
+  let matched = 0;
+  for(const r of entryRecords){
+    const comms = String((r.manualCellOverrides && r.manualCellOverrides.COMMS) || '').trim().toLowerCase();
+    if(!comms.includes('recheck')) continue;
+    const m = (typeof entryMimsRowFor === 'function') ? entryMimsRowFor(r.mimsBarcode || r.barcode) : null;
+    if(!m) continue;
+    const rDateIso = resParseDateToIso(r.kdate || r.time) || resTodayIso();
+    const prod = String(m.product || '').trim().toLowerCase();
+    const targetCat = prod === 'water' ? 'Water' : (prod === 'swab' ? 'Swab' : '');
+    if(!targetCat) continue;
+    const mCode = resNormCode(m.line || m.batch || '');
+    const mDesc = resNormKey(m.descrptn || m.material || '');
+    const mRoom = resNormKey(m.other_id || '');
+    for(const item of state.resultsDaily){
+      if(item.cat !== targetCat || item.rechecked) continue;
+      // Only auto-resolve fails from an earlier sample date (so a failed recheck never closes itself)
+      if(!item.sampleDateIso || item.sampleDateIso >= rDateIso) continue;
+      const codeMatch = !!(mCode && item.code && resNormCode(item.code) === mCode);
+      const descMatch = !!(!item.code && mDesc && resNormKey(item.desc) === mDesc && (!item.room || !mRoom || resNormKey(item.room) === mRoom));
+      if(codeMatch || descMatch){
+        item.rechecked = true;
+        item.recheckDateIso = rDateIso;
+        item.recheckDate = resIsoToUk(rDateIso);
+        matched++;
+      }
+    }
+  }
+  return matched;
 }
 
 function resIngestRows(rawRows, label){
-  if(!Array.isArray(state.resultsDaily)) state.resultsDaily = [];
-  const byNum = new Map(state.resultsDaily.map(x => [String(x.sampnum), x]));
-  const todayStr = new Date().toLocaleDateString('en-GB', { day:'2-digit', month:'short' });
-  let added = 0, updated = 0, totalScanned = rawRows.length;
+  resPruneAndNormalize();
+  const byCert = new Map();
+  const byManualFb = new Map();
+  state.resultsDaily.forEach(x => {
+    if(x.sampnum) byCert.set(String(x.sampnum), x);
+    else byManualFb.set(resFallbackDedupKey(x), x);
+  });
+
+  const batchId = 'b_' + Date.now();
+  resLatestBatchId = batchId;
+  const todayIso = resTodayIso();
+  const cutoffMs = Date.now() - RES_ROLLING_DAYS * 86400000;
+  let added = 0, dupes = 0, totalScanned = rawRows.length;
 
   for(const row of rawRows){
-    const flags = resAnalyseRow(row);
-    if(!flags.length) continue;
-    const sampnum = String(row.SAMPNUM || '').trim();
-    if(!sampnum) continue;
-    const maxSev = flags.reduce((best, f)=> (RES_SEV_ORDER[f.sev] ?? 9) < (RES_SEV_ORDER[best] ?? 9) ? f.sev : best, 'INFO');
-    const salmPos = flags.some(f => f.msg.toLowerCase().includes('salmonella'));
-    const cat = resCategory(row);
-    const farm = [row.PEN_NO && row.PEN_NO !== '.' ? row.PEN_NO : '', row.LOAD_NO && row.LOAD_NO !== '.' ? row.LOAD_NO : ''].filter(Boolean).join(' · ');
-    const prev = byNum.get(sampnum);
-    const entry = {
+    const hit = resAnalyseRowV87(row);
+    if(!hit) continue;
+    const sampnum = String(row.SAMPNUM || row.CERTNUM || row.CERT_NO || '').trim();
+    const sampleDateIso = resParseDateToIso(row.SAMDATE) || resParseDateToIso(row.KILLDATE) || resParseDateToIso(row.STARTDATE) || todayIso;
+    const dtMs = new Date(sampleDateIso + 'T12:00:00').getTime();
+    if(!isNaN(dtMs) && dtMs < cutoffMs) continue;
+
+    const cand = {
+      id: sampnum ? ('sis:' + sampnum) : ('sis:' + batchId + ':' + added),
       sampnum,
-      cat,
-      sev: maxSev,
-      salmPos,
-      name: resProductName(row),
-      flags,
-      results: resExtractOrganisms(row),
-      killDate: resFmtDateVal(row.KILLDATE),
-      startDate: resFmtDateVal(row.STARTDATE),
-      useBy: resFmtDateVal(row.USE_BY),
-      suite: String(row.SUITE || '').replace(/^\.$/,''),
-      sampStatus: String(row.SAMPSTATUS || '').replace(/^\.$/,''),
-      shift: String(row.SHIFT || '').replace(/^\.$/,''),
-      farm,
-      addedDate: prev ? prev.addedDate : todayStr,
-      status: prev ? prev.status : 'pending',
-      sentDate: prev ? (prev.sentDate || '') : '',
-      doneDate: prev ? (prev.doneDate || '') : '',
-      note: prev ? (prev.note || '') : ''
+      cat: hit.cat,
+      code: hit.code,
+      desc: hit.desc,
+      room: hit.room,
+      salmGroup: hit.salmGroup,
+      detail: hit.detail,
+      sampleDateIso,
+      sampleDate: resIsoToUk(sampleDateIso),
+      rechecked: false,
+      recheckDateIso: '',
+      recheckDate: '',
+      source: 'sis',
+      addedIso: todayIso,
+      batchId
     };
-    if(prev){
-      const idx = state.resultsDaily.findIndex(x => String(x.sampnum) === sampnum);
-      if(idx >= 0) state.resultsDaily[idx] = entry;
-      updated++;
+    const fbKey = resFallbackDedupKey(cand);
+    const existing = (sampnum && byCert.get(sampnum)) || byManualFb.get(fbKey);
+
+    if(existing){
+      // Deduplicate: preserve rechecked status & recheckDate, refresh detail/group/batchId
+      existing.batchId = batchId;
+      if(sampnum && !existing.sampnum){
+        existing.sampnum = sampnum;
+        byCert.set(sampnum, existing);
+        byManualFb.delete(fbKey);
+      }
+      if(cand.detail) existing.detail = cand.detail;
+      if(cand.salmGroup) existing.salmGroup = cand.salmGroup;
+      if(cand.code && !existing.code) existing.code = cand.code;
+      if(cand.room && !existing.room) existing.room = cand.room;
+      dupes++;
     } else {
-      state.resultsDaily.unshift(entry);
-      byNum.set(sampnum, entry);
+      state.resultsDaily.unshift(cand);
+      if(sampnum) byCert.set(sampnum, cand);
+      else byManualFb.set(fbKey, cand);
       added++;
     }
   }
-  state.resultsDaily.sort((a,b)=>{
-    const stOrd = s => s === 'pending' ? 0 : (s === 'sent' ? 1 : 2);
-    return stOrd(a.status) - stOrd(b.status) || (RES_SEV_ORDER[a.sev]??9) - (RES_SEV_ORDER[b.sev]??9);
-  });
-  if(added || updated) save();
-  resLastToastWarn = (added === 0 && updated === 0);
-  resLastToast = totalScanned === 0
-    ? `No valid rows found in ${label} — include the header rows when copying`
-    : (added + updated === 0)
-      ? `Checked ${totalScanned} rows from ${label} — 0 adverse flags`
-      : `${label}: scanned ${totalScanned} rows · +${added} new${updated ? ` · ${updated} updated` : ''}`;
+
+  resSyncRechecksFromTodayRecords();
+  // Sort newest sampleDate first, then code
+  state.resultsDaily.sort((a,b) =>
+    (b.sampleDateIso || '').localeCompare(a.sampleDateIso || '') ||
+    (a.code || a.desc || '').localeCompare(b.code || b.desc || '', undefined, { numeric:true })
+  );
+  save();
+
+  resLastToastWarn = (totalScanned === 0);
+  if(totalScanned === 0){
+    resLastToast = `No rows recognised in ${label} — include the header row`;
+  } else if(added === 0 && dupes === 0){
+    resLastToast = `${label}: ${totalScanned} rows checked — 0 swabs / water / salmonella`;
+  } else {
+    resLastToast = `${label}: +${added} new${dupes ? ` · ${dupes} already logged` : ''}`;
+  }
   renderResultsTab();
+}
+
+function resAddManualItem(opts){
+  resPruneAndNormalize();
+  const sampleDateIso = opts.sampleDateIso || resTodayIso();
+  const rechecked = !!opts.rechecked;
+  const recheckDateIso = rechecked ? (opts.recheckDateIso || resTodayIso()) : '';
+  const cand = {
+    id: 'man:' + Date.now() + ':' + Math.random().toString(36).slice(2,6),
+    sampnum: '',
+    cat: opts.cat,
+    code: resNormCode(opts.code || ''),
+    desc: String(opts.desc || '').trim(),
+    room: String(opts.room || '').trim(),
+    salmGroup: String(opts.salmGroup || '').trim(),
+    detail: String(opts.detail || '').trim(),
+    sampleDateIso,
+    sampleDate: resIsoToUk(sampleDateIso),
+    rechecked,
+    recheckDateIso,
+    recheckDate: recheckDateIso ? resIsoToUk(recheckDateIso) : '',
+    source: 'manual',
+    addedIso: resTodayIso(),
+    batchId: resLatestBatchId || ('man_' + resTodayIso())
+  };
+  const fbKey = resFallbackDedupKey(cand);
+  const existing = state.resultsDaily.find(x => resFallbackDedupKey(x) === fbKey);
+  if(existing){
+    if(rechecked && !existing.rechecked){
+      existing.rechecked = true;
+      existing.recheckDateIso = recheckDateIso;
+      existing.recheckDate = resIsoToUk(recheckDateIso);
+    }
+    if(cand.salmGroup) existing.salmGroup = cand.salmGroup;
+    if(cand.detail) existing.detail = cand.detail;
+  } else {
+    state.resultsDaily.unshift(cand);
+    state.resultsDaily.sort((a,b) =>
+      (b.sampleDateIso || '').localeCompare(a.sampleDateIso || '') ||
+      (a.code || a.desc || '').localeCompare(b.code || b.desc || '', undefined, { numeric:true })
+    );
+  }
+  save();
+}
+
+function resBuildSectionHtml(title, cls, items, repeatCounts, showTrends){
+  if(!items.length) return '';
+  return `<div class="res-sec">
+    <h3 class="res-sec-hd${cls ? ' ' + cls : ''}">${esc(title)}</h3>
+    <div class="res-list">
+      ${items.map((it, idx) => {
+        const isSalm = it.cat === 'Salmonella';
+        const rowCls = isSalm
+          ? (it.rechecked ? ' is-green' : ' is-salm')
+          : (it.rechecked ? ' is-green' : ' is-red');
+        const ptKey = it.cat + '|' + (it.code ? resNormCode(it.code) : resNormKey(it.desc));
+        const rep = showTrends ? (repeatCounts.get(ptKey) || 0) : 0;
+        const stLabel = isSalm
+          ? (it.rechecked ? `✓ ${resIsoToShortUk(it.recheckDateIso) || 'Reported'}` : 'Report')
+          : (it.rechecked ? `✓ ${resIsoToShortUk(it.recheckDateIso) || it.recheckDate || 'Sent'}` : 'Recheck');
+        const subBits = [];
+        if(it.detail && !isSalm) subBits.push(it.detail);
+        if(it.sampnum) subBits.push('#' + it.sampnum);
+        if(it.rechecked && it.recheckDate) subBits.push((isSalm ? 'Reported ' : 'Recheck sent ') + it.recheckDate);
+        return `<div class="res-row${rowCls}" data-resid="${esc(it.id)}">
+          <span class="res-num">${idx + 1}.</span>
+          <div class="res-body">
+            <div class="res-line1">
+              <span class="res-date">${esc(it.sampleDate || resIsoToUk(it.sampleDateIso))}</span>
+              ${it.code ? `<span class="res-code">${esc(it.code)}</span>` : ''}
+              <span class="res-desc">${esc(it.desc)}</span>
+              ${it.room ? `<span class="res-room">· ${esc(it.room)}</span>` : ''}
+              ${isSalm ? `<span class="res-salm-grp">Salmonella${it.salmGroup ? ' · ' + esc(it.salmGroup) : ''}</span>` : ''}
+              ${rep > 1 ? `<span class="res-repeat" title="${rep} times in 2 months">×${rep}</span>` : ''}
+            </div>
+            ${subBits.length ? `<div class="res-line2">${esc(subBits.join(' · '))}</div>` : ''}
+          </div>
+          <div class="res-right">
+            <button type="button" class="res-st-btn${it.rechecked ? ' is-green' : ''}" data-restog="${esc(it.id)}" title="${it.rechecked ? 'Mark as pending recheck' : 'Mark as rechecked'}">${esc(stLabel)}</button>
+            <button type="button" class="res-del-btn" data-resdel="${esc(it.id)}" title="Remove">✕</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function resOpenManualModal(){
+  resManualOpen = true;
+  resManualState = {
+    mode: 'swab',            // 'swab' | 'water' | 'custom'
+    letter: null,
+    sampleDate: resTodayIso(),
+    rechecked: false,
+    recheckDate: resTodayIso(),
+    query: '',
+    addedCodes: new Map()
+  };
+  resRenderManualModal();
+}
+
+function resCloseManualModal(){
+  resManualOpen = false;
+  const old = document.getElementById('resManualBackdrop');
+  if(old) old.remove();
+  renderResultsTab();
+}
+
+function resRenderManualModal(){
+  let bd = document.getElementById('resManualBackdrop');
+  if(!resManualOpen){ if(bd) bd.remove(); return; }
+  if(!bd){
+    bd = document.createElement('div');
+    bd.id = 'resManualBackdrop';
+    bd.className = 'res-m-backdrop';
+    document.body.appendChild(bd);
+  }
+  const st = resManualState;
+  const letters = (typeof entryNightHygieneLetters === 'function') ? entryNightHygieneLetters() : [];
+  let bodyHtml = '';
+
+  if(st.mode === 'swab' && !st.letter){
+    bodyHtml = `<div class="res-m-grid">
+      ${letters.map(L => `<button type="button" class="entry-picker-btn" data-rm-letter="${esc(L)}">${esc(L)}</button>`).join('')}
+      <button type="button" class="entry-picker-btn nh-water-btn" style="grid-column:1/-1;" data-rm-mode="water">💧 Water</button>
+      <button type="button" class="entry-picker-btn" style="grid-column:1/-1;" data-rm-mode="custom">+ Other Swab / Salmonella</button>
+    </div>`;
+  } else if(st.mode === 'swab' && st.letter){
+    const rows = (typeof entryNightHygieneRowsForLetter === 'function') ? entryNightHygieneRowsForLetter(st.letter) : [];
+    bodyHtml = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <button type="button" class="btn ghost" id="rmBackBtn" style="padding:5px 10px;font-size:12px;">← Letters</button>
+      <span style="font-size:12px;color:var(--ink-dim);font-weight:700;">Tap swab to add</span>
+    </div>
+    <div class="res-m-list">
+      ${rows.map(m => {
+        const cnt = st.addedCodes.get(m.barcode) || 0;
+        return `<div class="res-m-row${cnt ? ' added' : ''}" data-rm-pick="${esc(m.barcode)}" data-rm-cat="Swab">
+          <span class="res-code">${esc(m.line || '—')}</span>
+          <div style="flex:1;min-width:0;font-size:12.5px;">
+            <b>${esc(m.descrptn || m.material || '')}</b>
+            ${m.other_id ? `<span style="color:var(--ink-dim);"> · ${esc(m.other_id)}</span>` : ''}
+          </div>
+          ${cnt ? `<span style="color:var(--done);font-weight:800;font-size:12px;">+${cnt}</span>` : ''}
+        </div>`;
+      }).join('')}
+    </div>`;
+  } else if(st.mode === 'water'){
+    const allW = (typeof entryNhWaterRows === 'function') ? entryNhWaterRows() : [];
+    const q = (st.query || '').trim().toLowerCase();
+    const rows = q ? allW.filter(m => `${m.line||''} ${m.descrptn||''} ${m.other_id||''}`.toLowerCase().includes(q)) : allW;
+    bodyHtml = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <button type="button" class="btn ghost" id="rmBackBtn" style="padding:5px 10px;font-size:12px;">← Swabs</button>
+      <span style="font-size:12px;color:var(--ink-dim);font-weight:700;">Tap water point to add</span>
+    </div>
+    <input type="text" id="rmWaterSearch" class="res-m-inp" placeholder="Filter water code or place..." value="${esc(st.query)}">
+    <div class="res-m-list">
+      ${rows.map(m => {
+        const cnt = st.addedCodes.get(m.barcode) || 0;
+        return `<div class="res-m-row${cnt ? ' added' : ''}" data-rm-pick="${esc(m.barcode)}" data-rm-cat="Water">
+          <span class="res-code">${esc(m.line || '—')}</span>
+          <div style="flex:1;min-width:0;font-size:12.5px;">
+            <b>${esc(m.descrptn || m.material || '')}</b>
+            ${m.other_id ? `<span style="color:var(--ink-dim);"> · ${esc(m.other_id)}</span>` : ''}
+          </div>
+          ${cnt ? `<span style="color:var(--done);font-weight:800;font-size:12px;">+${cnt}</span>` : ''}
+        </div>`;
+      }).join('')}
+    </div>`;
+  } else if(st.mode === 'custom'){
+    bodyHtml = `<div style="margin-bottom:10px;">
+      <button type="button" class="btn ghost" id="rmBackBtn" style="padding:5px 10px;font-size:12px;">← Swabs</button>
+    </div>
+    <select id="rmCustCat" class="res-m-inp">
+      <option value="Swab">Swab (e.g. Lairage Dolav)</option>
+      <option value="Water">Water (Coliform / E. coli)</option>
+      <option value="Salmonella">Salmonella Positive</option>
+    </select>
+    <input type="text" id="rmCustCode" class="res-m-inp" placeholder="Code (optional, e.g. H5 or CA01)">
+    <input type="text" id="rmCustDesc" class="res-m-inp" placeholder="Description / Product (required)">
+    <input type="text" id="rmCustRoom" class="res-m-inp" placeholder="Room / Location (e.g. NEW CUTTING, CRATE WASH)">
+    <input type="text" id="rmCustGroup" class="res-m-inp" placeholder="Salmonella group (e.g. Group B, Group G) or fail note">
+    <button type="button" class="btn primary" id="rmCustAdd" style="width:100%;">Add Entry</button>`;
+  }
+
+  bd.innerHTML = `<div class="res-m-card">
+    <div class="res-m-hd">
+      <h3>Manual Entry${st.letter ? ' · ' + esc(st.letter) : (st.mode === 'water' ? ' · Water' : '')}</h3>
+      <button type="button" class="btn primary" id="rmDoneBtn" style="padding:5px 12px;font-size:12px;">Done</button>
+    </div>
+    <div class="res-m-dates">
+      <label>Date <input type="date" id="rmSampleDate" value="${esc(st.sampleDate)}"></label>
+      <label style="cursor:pointer;"><input type="checkbox" id="rmRecheckChk"${st.rechecked ? ' checked' : ''}> Rechecked</label>
+      ${st.rechecked ? `<label>Sent <input type="date" id="rmRecheckDate" value="${esc(st.recheckDate)}"></label>` : ''}
+    </div>
+    <div class="res-m-body">${bodyHtml}</div>
+  </div>`;
+
+  bd.onclick = e => { if(e.target === bd) resCloseManualModal(); };
+  document.getElementById('rmDoneBtn').addEventListener('click', resCloseManualModal);
+  document.getElementById('rmSampleDate').addEventListener('change', e => { st.sampleDate = e.target.value || resTodayIso(); });
+  document.getElementById('rmRecheckChk').addEventListener('change', e => { st.rechecked = e.target.checked; resRenderManualModal(); });
+  const rdEl = document.getElementById('rmRecheckDate');
+  if(rdEl) rdEl.addEventListener('change', e => { st.recheckDate = e.target.value || resTodayIso(); });
+
+  const backBtn = document.getElementById('rmBackBtn');
+  if(backBtn) backBtn.addEventListener('click', ()=>{ st.mode = 'swab'; st.letter = null; resRenderManualModal(); });
+
+  bd.querySelectorAll('[data-rm-letter]').forEach(b => b.addEventListener('click', ()=>{
+    st.mode = 'swab'; st.letter = b.dataset.rmLetter; resRenderManualModal();
+  }));
+  bd.querySelectorAll('[data-rm-mode]').forEach(b => b.addEventListener('click', ()=>{
+    st.mode = b.dataset.rmMode; st.letter = null; resRenderManualModal();
+  }));
+  const ws = document.getElementById('rmWaterSearch');
+  if(ws){
+    ws.addEventListener('input', ()=>{
+      st.query = ws.value;
+      const pos = ws.selectionStart;
+      resRenderManualModal();
+      const ws2 = document.getElementById('rmWaterSearch');
+      if(ws2){ ws2.focus(); try{ ws2.setSelectionRange(pos, pos); }catch(_e){} }
+    });
+  }
+  bd.querySelectorAll('[data-rm-pick]').forEach(el => el.addEventListener('click', ()=>{
+    const bc = el.dataset.rmPick;
+    const cat = el.dataset.rmCat;
+    const m = (typeof entryMimsRowFor === 'function') ? entryMimsRowFor(bc) : null;
+    if(!m) return;
+    resAddManualItem({
+      cat,
+      code: m.line || m.batch || '',
+      desc: m.descrptn || m.material || '',
+      room: m.other_id || '',
+      sampleDateIso: st.sampleDate,
+      rechecked: st.rechecked,
+      recheckDateIso: st.recheckDate
+    });
+    st.addedCodes.set(bc, (st.addedCodes.get(bc) || 0) + 1);
+    resRenderManualModal();
+  }));
+  const custAdd = document.getElementById('rmCustAdd');
+  if(custAdd){
+    custAdd.addEventListener('click', ()=>{
+      const cat = document.getElementById('rmCustCat').value;
+      const code = document.getElementById('rmCustCode').value.trim();
+      const desc = document.getElementById('rmCustDesc').value.trim();
+      const room = document.getElementById('rmCustRoom').value.trim();
+      const extra = document.getElementById('rmCustGroup').value.trim();
+      if(!desc){ document.getElementById('rmCustDesc').focus(); return; }
+      resAddManualItem({
+        cat, code, desc, room,
+        salmGroup: cat === 'Salmonella' ? extra : '',
+        detail: cat === 'Salmonella' ? '' : extra,
+        sampleDateIso: st.sampleDate,
+        rechecked: st.rechecked,
+        recheckDateIso: st.recheckDate
+      });
+      resCloseManualModal();
+    });
+  }
 }
 
 function renderResultsTab(){
@@ -4485,156 +4822,61 @@ function renderResultsTab(){
     return;
   }
 
+  if(resPruneAndNormalize()) save();
   const allItems = Array.isArray(state.resultsDaily) ? state.resultsDaily : [];
-  const activeItems = allItems.filter(x => x.status !== 'done');
-  const cSalm  = activeItems.filter(x => x.salmPos).length;
-  const cSwab  = activeItems.filter(x => x.cat === 'Swab').length;
-  const cWater = activeItems.filter(x => x.cat === 'Water').length;
-  const cOther = activeItems.filter(x => !x.salmPos && x.cat !== 'Swab' && x.cat !== 'Water').length;
+  const isAllView = (resultsSubTab === 'all');
 
-  const filtered = allItems.filter(x=>{
-    if(resStatusFilter === 'active' && x.status === 'done') return false;
-    if(resStatusFilter === 'pending' && x.status !== 'pending') return false;
-    if(resStatusFilter === 'sent' && x.status !== 'sent') return false;
-    if(resStatusFilter === 'done' && x.status !== 'done') return false;
-    if(resCatFilter === 'Salmonella' && !x.salmPos) return false;
-    else if(resCatFilter !== 'ALL' && resCatFilter !== 'Salmonella' && x.cat !== resCatFilter) return false;
-    if(resSearchQ){
-      const q = resSearchQ.toLowerCase();
-      const hay = `${x.sampnum} ${x.name} ${x.cat} ${x.suite} ${x.farm} ${x.note} ${(x.flags||[]).map(f=>f.msg).join(' ')}`.toLowerCase();
-      if(!hay.includes(q)) return false;
-    }
-    return true;
+  // Repeat-fail counts over the 2-month rolling window (for trends in All)
+  const repeatCounts = new Map();
+  allItems.forEach(it => {
+    const k = it.cat + '|' + (it.code ? resNormCode(it.code) : resNormKey(it.desc));
+    repeatCounts.set(k, (repeatCounts.get(k) || 0) + 1);
   });
 
-  const showIngest = (resultsSubTab === 'daily' || resultsSubTab === 'all');
+  // Daily shows latest pasted/uploaded batch + any still-pending (red) items;
+  // All shows the full 2-month rolling log (red + green).
+  const todayIso = resTodayIso();
+  const visible = isAllView
+    ? allItems
+    : allItems.filter(it => !it.rechecked || (resLatestBatchId && it.batchId === resLatestBatchId) || it.addedIso === todayIso);
+
+  const swabs = visible.filter(x => x.cat === 'Swab');
+  const water = visible.filter(x => x.cat === 'Water');
+  const salm  = visible.filter(x => x.cat === 'Salmonella');
+
   let html = '';
-  if(showIngest){
+  if(!isAllView){
     html += `<input type="file" id="resFileInput" accept=".xlsx,.xls,.xlsm,.csv" multiple class="hidden">
     <div class="res-ingest">
-      <div class="res-drop" id="resDropZone" role="button" tabindex="0">
-        <span style="font-size:18px;line-height:1;">📂</span>
-        <span>Upload .xlsx</span>
-      </div>
-      <div class="res-paste" id="resPasteBox" tabindex="0">
-        <span class="res-paste-title">Paste SIS Adverse Notification</span>
-        <span class="res-paste-hint">Click here then press Ctrl+V (copies from Excel)</span>
-      </div>
+      <button type="button" class="res-btn" id="resDropZone">Upload</button>
+      <div class="res-paste" id="resPasteBox" tabindex="0">Paste</div>
+      <button type="button" class="res-btn" id="resManualBtn">Manual</button>
+    </div>`;
+  } else {
+    const redN = allItems.filter(x => !x.rechecked).length;
+    const grnN = allItems.filter(x => x.rechecked).length;
+    html += `<div class="res-all-bar">
+      <span class="res-all-meta">2-month rolling · <span class="cnt-r">${redN} pending</span> · <span class="cnt-g">${grnN} rechecked</span></span>
+      <button type="button" class="res-btn" id="resManualBtn" style="height:34px;font-size:12px;padding:0 12px;">Manual</button>
     </div>`;
   }
-  if(resLastToast){
+
+  if(resLastToast && !isAllView){
     html += `<div class="res-toast${resLastToastWarn?' warn':''}">${esc(resLastToast)}</div>`;
   }
 
-  // Summary counters (tap to filter)
-  html += `<div class="res-summary-strip">
-    <div class="res-stat-box${resCatFilter==='Salmonella'?' on':''}" data-rescat="Salmonella">
-      <div class="res-stat-num" style="color:${cSalm?'#ff5c77':'var(--ink-dim)'};">${cSalm}</div>
-      <div class="res-stat-lbl">Salmonella</div>
-    </div>
-    <div class="res-stat-box${resCatFilter==='Swab'?' on':''}" data-rescat="Swab">
-      <div class="res-stat-num" style="color:${cSwab?'#f7b955':'var(--ink-dim)'};">${cSwab}</div>
-      <div class="res-stat-lbl">Swabs</div>
-    </div>
-    <div class="res-stat-box${resCatFilter==='Water'?' on':''}" data-rescat="Water">
-      <div class="res-stat-num" style="color:${cWater?'#5fd0e6':'var(--ink-dim)'};">${cWater}</div>
-      <div class="res-stat-lbl">Water</div>
-    </div>
-    <div class="res-stat-box${resCatFilter==='ALL'?' on':''}" data-rescat="ALL">
-      <div class="res-stat-num" style="color:${activeItems.length?'var(--ink)':'var(--ink-dim)'};">${activeItems.length}</div>
-      <div class="res-stat-lbl">Active</div>
-    </div>
-  </div>`;
-
-  // Status filter pills + Clear Resolved
-  const pendN = allItems.filter(x=>x.status==='pending').length;
-  const sentN = allItems.filter(x=>x.status==='sent').length;
-  const doneN = allItems.filter(x=>x.status==='done').length;
-  html += `<div class="res-filter-row">
-    <button type="button" class="res-pill${resStatusFilter==='active'?' on':''}" data-resst="active">Active (${pendN+sentN})</button>
-    <button type="button" class="res-pill${resStatusFilter==='pending'?' on':''}" data-resst="pending">Pending (${pendN})</button>
-    <button type="button" class="res-pill${resStatusFilter==='sent'?' on':''}" data-resst="sent">Sent (${sentN})</button>
-    <button type="button" class="res-pill${resStatusFilter==='done'?' on':''}" data-resst="done">Done (${doneN})</button>
-    <button type="button" class="res-pill${resStatusFilter==='all'?' on':''}" data-resst="all">All (${allItems.length})</button>
-    ${doneN ? `<button type="button" class="res-pill danger" id="resClearDone" style="margin-left:auto;">Clear Done</button>` : ''}
-  </div>`;
-
-  // Category filter pills
-  html += `<div class="res-filter-row">
-    ${['ALL','Salmonella','Swab','Water','Product','Neck Skin','Caeca'].map(c=>
-      `<button type="button" class="res-pill${resCatFilter===c?' on':''}${c==='Salmonella'?' danger':''}" data-rescat="${c}">${c==='ALL'?'All types':c}</button>`
-    ).join('')}
-  </div>`;
-
-  if(allItems.length){
-    html += `<input type="search" id="resSearchInp" class="res-search" placeholder="Search sample #, product, swab, farm, organism..." value="${esc(resSearchQ)}">`;
-  }
-
-  if(!filtered.length){
-    html += `<div class="empty">${allItems.length ? 'No items match this filter.' : 'Paste from SIS Adverse Notification Excel or upload the .xlsx file above.<br><br>Salmonella positives, swab fails, water fails &amp; product COP breaches are caught automatically.'}</div>`;
-  } else {
-    html += filtered.map(item=>{
-      const exp = resExpandedSet.has(item.sampnum);
-      const stCls = item.status === 'done' ? ' st-done' : '';
-      const metaBits = [
-        item.killDate ? `Kill ${item.killDate}` : '',
-        item.suite || '',
-        item.status === 'sent' && item.sentDate ? `Sent ${item.sentDate}` : '',
-        item.status === 'done' && item.doneDate ? `Done ${item.doneDate}` : ''
-      ].filter(Boolean).join(' · ');
-
-      let detailHtml = '';
-      if(exp){
-        const orgRows = (item.results || []).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('') || '<tr><td colspan="2">—</td></tr>';
-        const infoRows = [
-          ['Sample #', item.sampnum],
-          ['Kill Date', item.killDate || '—'],
-          ['Test Start', item.startDate || '—'],
-          ['Use By', item.useBy || '—'],
-          ['Suite', item.suite || '—'],
-          ['Status', item.sampStatus || '—'],
-          ['Farm / Load', item.farm || '—']
-        ].map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
-        detailHtml = `<div class="res-detail">
-          <div class="res-detail-grid">
-            <table class="res-detail-tbl">${orgRows}</table>
-            <table class="res-detail-tbl">${infoRows}</table>
-          </div>
-          <input type="text" class="res-note-inp" data-resnote="${esc(item.sampnum)}" placeholder="Add recheck note..." value="${esc(item.note || '')}">
-        </div>`;
-      }
-
-      return `<div class="res-card sev-${esc(item.sev)}${stCls}" data-rescard="${esc(item.sampnum)}">
-        <div class="res-card-head" data-resexp="${esc(item.sampnum)}">
-          <div class="res-card-top">
-            <span class="res-sev-tag ${esc(item.sev)}">${esc(item.sev)}</span>
-            <span class="res-cat-tag">${esc(item.cat)}</span>
-            <span class="res-card-name">${esc(item.name)}</span>
-            <span class="res-card-num">#${esc(item.sampnum)}</span>
-          </div>
-          <div class="res-flags">
-            ${(item.flags||[]).map(f=>`<span class="res-flag-chip ${esc(f.sev)}">${esc(f.msg)}</span>`).join('')}
-          </div>
-        </div>
-        <div class="res-card-foot">
-          <span class="res-meta-txt">${esc(metaBits || item.addedDate || '')}${item.note && !exp ? ` · <i>${esc(item.note)}</i>` : ''}</span>
-          <div class="res-act-grp">
-            <button type="button" class="res-act-btn${item.status==='sent'?' on-sent':''}" data-resact="sent" data-resnum="${esc(item.sampnum)}">${item.status==='sent'?'Sent ✓':'Sent'}</button>
-            <button type="button" class="res-act-btn${item.status==='done'?' on-done':''}" data-resact="done" data-resnum="${esc(item.sampnum)}">${item.status==='done'?'Done ✓':'Done'}</button>
-            <button type="button" class="res-act-btn del" data-resact="del" data-resnum="${esc(item.sampnum)}" title="Remove">✕</button>
-          </div>
-        </div>
-        ${detailHtml}
-      </div>`;
-    }).join('');
-  }
+  html += resBuildSectionHtml('Salmonella', 'is-salm', salm, repeatCounts, isAllView);
+  html += resBuildSectionHtml('Swabs', '', swabs, repeatCounts, isAllView);
+  html += resBuildSectionHtml('Water', 'is-water', water, repeatCounts, isAllView);
 
   main.innerHTML = html;
 
-  // Bind upload & paste controls
+  // Bind Upload, Paste, Manual
   const fi = document.getElementById('resFileInput');
   const dz = document.getElementById('resDropZone');
   const pb = document.getElementById('resPasteBox');
+  const mb = document.getElementById('resManualBtn');
+
   const handleFiles = async fileList => {
     const arr = Array.from(fileList || []);
     if(!arr.length) return;
@@ -4662,6 +4904,8 @@ function renderResultsTab(){
     fi.addEventListener('change', ()=>{ handleFiles(fi.files); fi.value = ''; });
   }
   if(pb){
+    pb.addEventListener('dragover', e=>{ e.preventDefault(); });
+    pb.addEventListener('drop', e=>{ e.preventDefault(); if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) handleFiles(e.dataTransfer.files); });
     pb.addEventListener('paste', e=>{
       e.preventDefault();
       const txt = (e.clipboardData || window.clipboardData).getData('text');
@@ -4670,65 +4914,33 @@ function renderResultsTab(){
       resIngestRows(rows, 'Paste');
     });
   }
-  const srch = document.getElementById('resSearchInp');
-  if(srch){
-    srch.addEventListener('input', ()=>{
-      resSearchQ = srch.value;
-      const pos = srch.selectionStart;
-      renderResultsTab();
-      const s2 = document.getElementById('resSearchInp');
-      if(s2){ s2.focus(); try{ s2.setSelectionRange(pos, pos); }catch(_e){} }
-    });
+  if(mb){
+    mb.addEventListener('click', resOpenManualModal);
   }
-  const clrDone = document.getElementById('resClearDone');
-  if(clrDone){
-    clrDone.addEventListener('click', ()=>{
-      state.resultsDaily = (state.resultsDaily || []).filter(x => x.status !== 'done');
-      save();
-      renderResultsTab();
-    });
-  }
-  main.querySelectorAll('[data-resst]').forEach(b=> b.addEventListener('click', ()=>{
-    resStatusFilter = b.dataset.resst;
-    renderResultsTab();
-  }));
-  main.querySelectorAll('[data-rescat]').forEach(b=> b.addEventListener('click', ()=>{
-    const next = b.dataset.rescat;
-    resCatFilter = (resCatFilter === next && next !== 'ALL') ? 'ALL' : next;
-    renderResultsTab();
-  }));
-  main.querySelectorAll('[data-resexp]').forEach(h=> h.addEventListener('click', ()=>{
-    const num = h.dataset.resexp;
-    if(resExpandedSet.has(num)) resExpandedSet.delete(num); else resExpandedSet.add(num);
-    renderResultsTab();
-  }));
-  main.querySelectorAll('[data-resact]').forEach(btn=> btn.addEventListener('click', e=>{
-    e.stopPropagation();
-    const num = btn.dataset.resnum, act = btn.dataset.resact;
-    const list = state.resultsDaily || [];
-    const idx = list.findIndex(x => String(x.sampnum) === num);
-    if(idx < 0) return;
-    const todayStr = new Date().toLocaleDateString('en-GB', { day:'2-digit', month:'short' });
-    if(act === 'del'){
-      list.splice(idx, 1);
-    } else if(act === 'sent'){
-      const item = list[idx];
-      if(item.status === 'sent'){ item.status = 'pending'; item.sentDate = ''; }
-      else { item.status = 'sent'; item.sentDate = todayStr; item.doneDate = ''; }
-    } else if(act === 'done'){
-      const item = list[idx];
-      if(item.status === 'done'){ item.status = item.sentDate ? 'sent' : 'pending'; item.doneDate = ''; }
-      else { item.status = 'done'; item.doneDate = todayStr; }
+
+  // Status toggle (red <-> green) and remove
+  main.querySelectorAll('[data-restog]').forEach(btn => btn.addEventListener('click', ()=>{
+    const id = btn.dataset.restog;
+    const item = (state.resultsDaily || []).find(x => x.id === id);
+    if(!item) return;
+    if(item.rechecked){
+      item.rechecked = false;
+      item.recheckDateIso = '';
+      item.recheckDate = '';
+    } else {
+      const td = resTodayIso();
+      item.rechecked = true;
+      item.recheckDateIso = td;
+      item.recheckDate = resIsoToUk(td);
     }
     save();
     renderResultsTab();
   }));
-  main.querySelectorAll('[data-resnote]').forEach(inp=> inp.addEventListener('change', ()=>{
-    const num = inp.dataset.resnote;
-    const item = (state.resultsDaily || []).find(x => String(x.sampnum) === num);
-    if(!item) return;
-    item.note = inp.value.trim();
+  main.querySelectorAll('[data-resdel]').forEach(btn => btn.addEventListener('click', ()=>{
+    const id = btn.dataset.resdel;
+    state.resultsDaily = (state.resultsDaily || []).filter(x => x.id !== id);
     save();
+    renderResultsTab();
   }));
 }
 
@@ -7245,7 +7457,10 @@ function entryNightHygieneAddRow(barcode){
     source: 'night-hygiene', tmpl:null, mimsRow:null
   };
   if(isWater){ rec.mimsShift = m.shift || ''; rec.mimsSuite = m.suite || ''; }   // V50: water keeps its own shift/suite
-  if(entryNhRecheck) rec.manualCellOverrides = { COMMS: 'Recheck' };            // V51b: recheck swab
+  if(entryNhRecheck){
+    rec.manualCellOverrides = { COMMS: 'Recheck' };            // V51b: recheck swab
+    try{ if(typeof resMarkRecheckedFromEntry === 'function') resMarkRecheckedFromEntry(m, typeof rapidToday === 'function' ? rapidToday() : undefined); }catch(_e){}
+  }
   entryRecords.push(rec);
   entryNhUndoStack.push({ num, barcode });
   entryNhAddedThisSession.set(barcode, (entryNhAddedThisSession.get(barcode)||0)+1);
@@ -8184,6 +8399,12 @@ function entryRetakeSwabsOpen(){
     if(!specs.length){ alert('Nothing selected.'); return; }
     rapidOvClose();
     rapidAddRecs(specs, 'Retake Swabs');
+    try{
+      if(typeof resMarkRecheckedFromEntry === 'function'){
+        const td = typeof rapidToday === 'function' ? rapidToday() : undefined;
+        specs.forEach(sp => resMarkRecheckedFromEntry(sp.mims, td));
+      }
+    }catch(_e){}
   });
 }
 
