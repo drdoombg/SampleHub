@@ -1276,7 +1276,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v92</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v93</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -1723,7 +1723,6 @@
           <button class="btn ghost" id="entryBtnBulkDate" style="padding:6px 12px; font-size:12px;">Edit DATES</button>
           <button class="btn ghost" id="entryBtnBulkTimeAll" style="padding:6px 12px; font-size:12px;">Edit TIME (All)</button>
           <button class="btn ghost" id="entryBtnBulkTime" style="padding:6px 12px; font-size:12px;">Edit TIME (Each)</button>
-          <button class="btn ghost" id="entryBtnBulkSpecial" style="padding:6px 12px; font-size:12px; color:#fca5a5; border-color:rgba(239,68,68,.45);">Mark Special</button>
           <button class="btn ghost" id="entryBtnBulkDelete" style="padding:6px 12px; font-size:12px; color:#ff9b9b;">Delete</button>
         </div>
       </div>
@@ -6833,18 +6832,42 @@ function entryJumpConsume(){
   }catch(_e){}
 }
 let specialMode = false;
+let specialSessionRecs = [];
+let specialSessionSpecIds = [];
 let entryKnownRecKeys = new Set((typeof entryRecords !== 'undefined' && Array.isArray(entryRecords)) ? entryRecords.map(r => `${r.num}|${r.time||''}`) : []);
 let entrySubHistTimer = null;
 (function bindHdrSpecialBtn(){
   const btn = document.getElementById('hdrSpecialBtn');
   if(!btn) return;
   btn.addEventListener('click', ()=>{
+    // V93: If entries are selected in the List (Select mode), universal S bundles them under 1 common name
+    if(typeof entrySelectMode !== 'undefined' && entrySelectMode && typeof entrySelectedNums !== 'undefined' && entrySelectedNums.size > 0){
+      const selRecs = entryRecords.filter(r => entrySelectedNums.has(r.num));
+      if(selRecs.length){
+        entryOpenBundleSpecialModal(selRecs, { fromSelect: true });
+        return;
+      }
+    }
     specialMode = !specialMode;
     btn.classList.toggle('on', specialMode);
-    if(specialMode && typeof entryRecords !== 'undefined' && Array.isArray(entryRecords)){
-      entryRecords.forEach(r => entryKnownRecKeys.add(`${r.num}|${r.time||''}`));
+    if(specialMode){
+      specialSessionRecs = [];
+      specialSessionSpecIds = [];
+      if(typeof entryRecords !== 'undefined' && Array.isArray(entryRecords)){
+        entryRecords.forEach(r => entryKnownRecKeys.add(`${r.num}|${r.time||''}`));
+      }
+      try{ entryFlashToast('Special mode ON — tap S again when done to bundle under 1 name'); }catch(_e){}
+    } else {
+      const recs = specialSessionRecs.slice();
+      const ids  = specialSessionSpecIds.slice();
+      specialSessionRecs = [];
+      specialSessionSpecIds = [];
+      if(recs.length){
+        entryOpenBundleSpecialModal(recs, { replaceSpecIds: ids });
+      } else {
+        try{ entryFlashToast('Special mode OFF'); }catch(_e){}
+      }
     }
-    try{ entryFlashToast(specialMode ? 'Special mode ON — next entries tracked in Results → Special' : 'Special mode OFF'); }catch(_e){}
   });
 })();
 function entryLocalDateIso(dt){
@@ -6908,7 +6931,7 @@ function entrySnapshotSubHistory(recsOverride, dayKeyOverride){
   }catch(_e){}
 }
 function entryLogRecordAsSpecial(rec){
-  if(!rec) return false;
+  if(!rec) return null;
   rec.isSpecial = true;
   rec._specialLogged = true;
   const now = new Date();
@@ -6922,9 +6945,10 @@ function entryLogRecordAsSpecial(rec){
   const list = (state.special ||= []);
   const normN = name.toLowerCase();
   const dup = list.find(x => !x.received && String(x.name||'').trim().toLowerCase() === normN && (x.killDateIso || '') === kdIso);
-  if(dup) return false;
+  if(dup) return dup.id;
+  const id = 'sp_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
   list.push({
-    id: 'sp_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    id,
     name,
     customer: place || 'Other',
     room: place,
@@ -6936,7 +6960,117 @@ function entryLogRecordAsSpecial(rec){
     received: false,
     fromSpecialBtn: true
   });
-  return true;
+  return id;
+}
+function entryOpenBundleSpecialModal(recs, opts){
+  opts = opts || {};
+  const old = document.getElementById('resSpecBackdrop');
+  if(old) old.remove();
+  const arr = (recs || []).filter(Boolean);
+  if(!arr.length) return;
+  const first = arr[0];
+  const m0 = (typeof entryMimsRowFor === 'function') ? entryMimsRowFor(first.mimsBarcode || first.barcode) : null;
+  const initName = String(first.desc || (m0 && m0.descrptn) || 'Special Sample').trim();
+  const ret0 = String((first.manualCellOverrides && first.manualCellOverrides.RETAILER) || (m0 && m0.retailer) || '').trim();
+  const room0 = String((first.manualCellOverrides && first.manualCellOverrides.OTHER_ID) || (m0 && m0.other_id) || '').trim();
+  const initPlace = (ret0 && ret0.toLowerCase() !== '2sisters') ? ret0 : room0;
+  const todayIso = resTodayIso();
+  const initDate = first.kdate ? String(first.kdate).slice(0,10) : todayIso;
+  const initEst = resAddWorkingDaysIso(initDate, 10);
+  const nums = arr.map(r => r.num).filter(n => n != null && n > 0).sort((a,b)=>a-b);
+  const numTag = nums.length > 1 ? `#${nums[0]}–#${nums[nums.length-1]} (${arr.length} entries)` : (nums.length === 1 ? `#${nums[0]}` : `${arr.length} entr${arr.length===1?'y':'ies'}`);
+
+  const bd = document.createElement('div');
+  bd.id = 'resSpecBackdrop';
+  bd.className = 'res-m-backdrop';
+  bd.innerHTML = `<div class="res-m-card" style="max-width:380px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+      <b style="font-size:14px;color:var(--ink);">Bundle as Special Sample</b>
+      <button type="button" class="btn ghost" id="rsCloseBtn" style="padding:4px 9px;font-size:12px;">✕</button>
+    </div>
+    <div style="font-size:11.5px;color:#fca5a5;margin-bottom:10px;">${esc(numTag)} → 1 tracked entry in Results → Special</div>
+    <label style="display:block;font-size:11px;color:var(--ink-dim);font-weight:700;margin-bottom:3px;">Common name</label>
+    <input type="text" id="rsNameInp" class="res-m-inp" placeholder="e.g. Aldi Salt & Pepper Trial" value="${esc(initName)}">
+    <label style="display:block;font-size:11px;color:var(--ink-dim);font-weight:700;margin:8px 0 3px;">Place / Room / Customer</label>
+    <input type="text" id="rsPlaceInp" class="res-m-inp" placeholder="e.g. FP2 / Cutting / M&S" value="${esc(initPlace)}">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+      <div>
+        <label style="display:block;font-size:11px;color:var(--ink-dim);font-weight:700;margin-bottom:3px;">Date sent</label>
+        <input type="date" id="rsDateInp" class="res-m-inp" value="${esc(initDate)}">
+      </div>
+      <div>
+        <label style="display:block;font-size:11px;color:var(--ink-dim);font-weight:700;margin-bottom:3px;">Est. result date</label>
+        <input type="date" id="rsEstInp" class="res-m-inp" value="${esc(initEst)}">
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+      <button type="button" class="btn ghost" id="rsCancelBtn">Cancel</button>
+      <button type="button" class="btn" id="rsSaveBtn" style="background:rgba(248,113,113,.22);border-color:rgba(248,113,113,.6);color:#fca5a5;">Save Special</button>
+    </div>
+  </div>`;
+  document.body.appendChild(bd);
+
+  let estTouched = false;
+  const dateEl = bd.querySelector('#rsDateInp');
+  const estEl  = bd.querySelector('#rsEstInp');
+  const nameEl = bd.querySelector('#rsNameInp');
+  const placeEl = bd.querySelector('#rsPlaceInp');
+  estEl.addEventListener('change', ()=>{ estTouched = true; });
+  dateEl.addEventListener('change', ()=>{
+    if(!estTouched && dateEl.value) estEl.value = resAddWorkingDaysIso(dateEl.value, 10);
+  });
+  const close = ()=> bd.remove();
+  bd.querySelector('#rsCloseBtn').addEventListener('click', close);
+  bd.querySelector('#rsCancelBtn').addEventListener('click', close);
+  bd.addEventListener('click', e=>{ if(e.target === bd) close(); });
+  const doCommit = ()=>{
+    const nm = (nameEl.value || '').trim();
+    if(!nm){ nameEl.focus(); return; }
+    const pl = (placeEl.value || '').trim();
+    const dtIso = dateEl.value || todayIso;
+    const estIso = estEl.value || resAddWorkingDaysIso(dtIso, 10);
+    const dObj = new Date(dtIso + 'T12:00:00');
+    const ukStr = isNaN(dObj.getTime()) ? new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})
+      : dObj.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    // Mark all bundled records as Special
+    arr.forEach(r => { r.isSpecial = true; r._specialLogged = true; });
+    const list = (state.special ||= []);
+    // If bundling a live S-mode session, replace the individual auto-logged rows with this single bundled entry
+    if(Array.isArray(opts.replaceSpecIds) && opts.replaceSpecIds.length){
+      const drop = new Set(opts.replaceSpecIds);
+      state.special = list.filter(x => !drop.has(x.id));
+    }
+    state.special.push({
+      id: 'sp_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+      name: nm,
+      customer: pl || 'Other',
+      room: pl,
+      month: isNaN(dObj.getTime()) ? new Date().getMonth() : dObj.getMonth(),
+      doneYear: isNaN(dObj.getTime()) ? new Date().getFullYear() : dObj.getFullYear(),
+      doneDate: ukStr,
+      killDateIso: dtIso,
+      estDateIso: estIso,
+      count: arr.length,
+      received: false,
+      fromSpecialBtn: true
+    });
+    if(opts.fromSelect && typeof entrySelectedNums !== 'undefined'){
+      entrySelectedNums.clear();
+      entrySelectAnchorNum = null;
+      entrySelectMode = false;
+      const selBtn = document.getElementById('entryBtnSelectMode');
+      if(selBtn) selBtn.classList.remove('on');
+    }
+    if(typeof save === 'function') save();
+    entrySaveLocal();
+    renderEntryAll();
+    if(typeof currentTab !== 'undefined' && currentTab === 'results' && resultsSubTab === 'special') renderResultsTab();
+    close();
+    try{ entryFlashToast(`Bundled ${arr.length} → "${nm}" in Results → Special`); }catch(_e){}
+  };
+  bd.querySelector('#rsSaveBtn').addEventListener('click', doCommit);
+  nameEl.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); doCommit(); } });
+  setTimeout(()=>{ try{ nameEl.focus(); nameEl.select(); }catch(_e){} }, 30);
 }
 function entryCaptureSpecialNewRecords(){
   try{
@@ -6950,7 +7084,10 @@ function entryCaptureSpecialNewRecords(){
       if(entryKnownRecKeys.has(key)) continue;
       entryKnownRecKeys.add(key);
       if(specialMode && !rec._specialLogged){
-        if(entryLogRecordAsSpecial(rec)) addedSpecial = true;
+        const sid = entryLogRecordAsSpecial(rec);
+        specialSessionRecs.push(rec);
+        if(sid && !specialSessionSpecIds.includes(sid)) specialSessionSpecIds.push(sid);
+        if(sid) addedSpecial = true;
       }
     }
     if(addedSpecial){
@@ -13439,26 +13576,6 @@ document.getElementById('entryBtnBulkTimeAll').addEventListener('click', ()=>{
   document.getElementById('entryTimeEditCard').classList.remove('hidden');
   document.getElementById('entryTimeEditCard').scrollIntoView({behavior:'smooth', block:'end'});
   input.focus();
-});
-
-// V92: "Mark Special": tag already-added selected records as Special samples
-// (same behaviour as the universal S header button) and log them into Results -> Special.
-document.getElementById('entryBtnBulkSpecial').addEventListener('click', ()=>{
-  if(!entrySelectedNums.size) return;
-  let marked = 0, addedSpec = 0;
-  entryRecords.forEach(r=>{
-    if(!entrySelectedNums.has(r.num)) return;
-    marked++;
-    if(entryLogRecordAsSpecial(r)) addedSpec++;
-  });
-  entrySelectedNums.clear(); entrySelectAnchorNum = null;
-  entrySelectMode = false;
-  document.getElementById('entryBtnSelectMode').classList.remove('on');
-  if(addedSpec > 0 && typeof save === 'function') save();
-  entrySaveLocal();
-  renderEntryAll();
-  if(typeof currentTab !== 'undefined' && currentTab === 'results' && resultsSubTab === 'special') renderResultsTab();
-  try{ entryFlashToast(`Marked ${marked} as Special → Results → Special`); }catch(_e){}
 });
 
 // "Delete selected": remove every selected record, leaving a tombstone per
