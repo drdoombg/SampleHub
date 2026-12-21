@@ -1341,7 +1341,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v98</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v99</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -3459,7 +3459,8 @@ function defaultState(){
     controlSwabNames:[],
     subHistory:{},
     springOnionDoneDay:'',
-    taskReminders:[]
+    taskReminders:[],
+    schedLog:null
   };
 }
 // Names of the built-in customers whose STRUCTURE (frequencies, flags) the app owns.
@@ -3481,6 +3482,7 @@ function load(){
       if(!s.subHistory || typeof s.subHistory !== 'object') s.subHistory={};
       if(typeof s.springOnionDoneDay !== 'string') s.springOnionDoneDay='';
       if(!Array.isArray(s.taskReminders)) s.taskReminders=[];
+      if(!s.schedLog || typeof s.schedLog !== 'object') s.schedLog=null;
       // Prune 7-day rolling submission archive (>8 days old) to keep Firestore doc compact
       const _cutMs = Date.now() - 8 * 86400000;
       for(const dk of Object.keys(s.subHistory)){
@@ -3543,7 +3545,8 @@ function mergeImport(data){
     controlSwabNames: Array.isArray(data.controlSwabNames) ? data.controlSwabNames : [],
     subHistory: (data.subHistory && typeof data.subHistory==='object') ? data.subHistory : {},
     springOnionDoneDay: typeof data.springOnionDoneDay === 'string' ? data.springOnionDoneDay : '',
-    taskReminders: Array.isArray(data.taskReminders) ? data.taskReminders : []
+    taskReminders: Array.isArray(data.taskReminders) ? data.taskReminders : [],
+    schedLog: (data.schedLog && typeof data.schedLog==='object') ? data.schedLog : null
   };
   // carry over any custom (non-built-in) customers the user added in the backup
   if(Array.isArray(data.customers)){
@@ -3629,10 +3632,24 @@ function syncApplyRemoteState(remoteState){
     syncMarkPaired();
   }
   try{
+    const prevSchedLog = (state && state.schedLog && typeof state.schedLog === 'object') ? state.schedLog : null;
     state = remoteState;
     if(!state.nutri) state.nutri=[];
     if(!state.shelf) state.shelf=[];
     if(!state.tickDates) state.tickDates={};
+    // V99: Keep weekly Night Hygiene & Water sent log synced across devices without losing locked entries
+    if(prevSchedLog && typeof weekKey === 'function' && prevSchedLog.wk === weekKey()){
+      if(!state.schedLog || state.schedLog.wk !== weekKey()){
+        state.schedLog = prevSchedLog;
+      } else {
+        const mergedLocked = Array.from(new Set([...(state.schedLog.locked || []), ...(prevSchedLog.locked || [])])).sort();
+        const mergedDays = Object.assign({}, prevSchedLog.days || {}, state.schedLog.days || {});
+        state.schedLog = { wk: weekKey(), days: mergedDays, locked: mergedLocked };
+      }
+    }
+    if(state.schedLog && typeof LS_SCHED_LOG !== 'undefined'){
+      try{ localStorage.setItem(LS_SCHED_LOG, JSON.stringify(state.schedLog)); }catch(_e){}
+    }
     // Backfill: any tick synced in from before this feature existed has no
     // recorded date. Same honest-placeholder approach as load()'s local backfill —
     // fill gaps with today's date, never overwrite a real recorded date.
@@ -3649,6 +3666,7 @@ function syncApplyRemoteState(remoteState){
     try{
       const rpCard = document.getElementById('entryRawPortionsCard');
       if(rpCard && !rpCard.classList.contains('hidden')) entryRawPortionsRenderGrid();
+      if(typeof nhSchedRender === 'function') nhSchedRender();
     }catch(_e){}
   } finally {
     syncApplyingRemote = false;
@@ -7455,31 +7473,24 @@ function entrySnapshotSubHistory(recsOverride, dayKeyOverride){
       const dedupKey = (b ? ('b:' + b) : ('d:' + r.toLowerCase() + '|' + d.toLowerCase())) + '|' + k;
       byDay.get(dk).set(dedupKey, { d, r, b, k, rm });
     }
-    const todayKey = entryLocalDateIso(new Date());
     let changed = false;
     for(const [dk, map] of byDay.entries()){
       const arr = Array.from(map.values());
       if(!arr.length) continue;
-      if(dk === todayKey && !recsOverride){
-        const prevStr = JSON.stringify(state.subHistory[dk] || []);
-        const nextStr = JSON.stringify(arr);
-        if(prevStr !== nextStr){ state.subHistory[dk] = arr; changed = true; }
-      } else {
-        const existing = Array.isArray(state.subHistory[dk]) ? state.subHistory[dk] : [];
-        const merged = new Map();
-        existing.forEach(x => {
-          const mk = (x.b ? ('b:' + x.b) : ('d:' + String(x.r||'').toLowerCase() + '|' + String(x.d||'').toLowerCase())) + '|' + (x.k || '');
-          merged.set(mk, x);
-        });
-        arr.forEach(x => {
-          const mk = (x.b ? ('b:' + x.b) : ('d:' + String(x.r||'').toLowerCase() + '|' + String(x.d||'').toLowerCase())) + '|' + (x.k || '');
-          merged.set(mk, x);
-        });
-        const nextArr = Array.from(merged.values());
-        if(JSON.stringify(existing) !== JSON.stringify(nextArr)){
-          state.subHistory[dk] = nextArr;
-          changed = true;
-        }
+      const existing = Array.isArray(state.subHistory[dk]) ? state.subHistory[dk] : [];
+      const merged = new Map();
+      existing.forEach(x => {
+        const mk = (x.b ? ('b:' + x.b) : ('d:' + String(x.r||'').toLowerCase() + '|' + String(x.d||'').toLowerCase())) + '|' + (x.k || '');
+        merged.set(mk, x);
+      });
+      arr.forEach(x => {
+        const mk = (x.b ? ('b:' + x.b) : ('d:' + String(x.r||'').toLowerCase() + '|' + String(x.d||'').toLowerCase())) + '|' + (x.k || '');
+        merged.set(mk, x);
+      });
+      const nextArr = Array.from(merged.values());
+      if(JSON.stringify(existing) !== JSON.stringify(nextArr)){
+        state.subHistory[dk] = nextArr;
+        changed = true;
       }
     }
     const cutMs = Date.now() - 8 * 86400000;
@@ -8822,28 +8833,73 @@ function schedWaterDue(){
 }
 function schedLocalDay(t){ const d=new Date(t||0); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function schedLogLoad(){
-  let L=null; try{ L=JSON.parse(localStorage.getItem(LS_SCHED_LOG)||'null'); }catch(_e){}
-  if(!L || L.wk!==weekKey()) L={ wk:weekKey(), days:{} };
-  return L;
+  const wk = weekKey();
+  let loc = null; try{ loc = JSON.parse(localStorage.getItem(LS_SCHED_LOG)||'null'); }catch(_e){}
+  const rem = (typeof state !== 'undefined' && state && state.schedLog && state.schedLog.wk === wk) ? state.schedLog : null;
+  if(!loc || loc.wk !== wk) loc = null;
+  const days = Object.assign({}, (loc && loc.days) || {}, (rem && rem.days) || {});
+  const locked = Array.from(new Set([...((loc && loc.locked) || []), ...((rem && rem.locked) || [])])).sort();
+  return { wk, days, locked };
 }
-// Rebuild the log for every day that still has entries (and always today),
-// so deletes/undo the same day come off; days already cleared stay as logged.
-function schedLogUpdate(){
-  const L=schedLogLoad(), wkStart=schedMonday(new Date()).getTime(), byDay={};
-  byDay[schedLocalDay(Date.now())]=[];
-  entryRecords.forEach(r=>{
-    const t=new Date(r.time||0).getTime(); if(!(t>=wkStart)) return;
-    const m=entryMimsRowFor(r.mimsBarcode||r.barcode); if(!m || !m.line) return;
-    const prod=(m.product||'').trim().toLowerCase(), code=String(m.line).trim();
-    const k = prod==='water' ? 'W:'+code : (prod==='swab' && /^[A-Za-z]/.test(code) ? 'S:'+code : null);
-    if(!k) return;
-    (byDay[schedLocalDay(r.time)] = byDay[schedLocalDay(r.time)]||[]).push(k);
-  });
-  Object.keys(byDay).forEach(d=>{ L.days[d]=byDay[d]; });
+function schedLogSave(L){
   try{ localStorage.setItem(LS_SCHED_LOG, JSON.stringify(L)); }catch(_e){}
+  if(typeof state !== 'undefined' && state){
+    const prev = state.schedLog ? JSON.stringify(state.schedLog) : '';
+    const next = JSON.stringify(L);
+    if(prev !== next){
+      state.schedLog = L;
+      if(typeof save === 'function' && !syncApplyingRemote) save();
+    }
+  }
+}
+function schedExtractKeys(recs){
+  const wkStart = schedMonday(new Date()).getTime();
+  const out = [];
+  (Array.isArray(recs) ? recs : []).forEach(r => {
+    if(!r) return;
+    const t = new Date(r.time || 0).getTime();
+    if(!(t >= wkStart)) return;
+    const m = entryMimsRowFor(r.mimsBarcode || r.barcode);
+    if(!m || !m.line) return;
+    const prod = (m.product || '').trim().toLowerCase(), code = String(m.line).trim();
+    const k = prod === 'water' ? ('W:' + code) : (prod === 'swab' && /^[A-Za-z]/.test(code) ? ('S:' + code) : null);
+    if(!k) return;
+    out.push({ day: schedLocalDay(r.time), key: k });
+  });
+  return out;
+}
+// V99: Permanently lock all Night Hygiene & Water codes from exported/cleared batches
+// into this week's schedLog so Delete ALL / Select-Delete / refreshes never wipe weekly progress.
+function schedLogLockCurrent(recsOverride){
+  const L = schedLogLoad();
+  const found = schedExtractKeys(Array.isArray(recsOverride) ? recsOverride : entryRecords);
+  if(!found.length) return L;
+  const set = new Set(L.locked || []);
+  found.forEach(x => set.add(x.key));
+  L.locked = Array.from(set).sort();
+  schedLogSave(L);
+  try{ nhSchedRender(); }catch(_e){}
   return L;
 }
-function schedSentSet(){ const L=schedLogLoad(), s=new Set(); Object.values(L.days).forEach(a=>a.forEach(k=>s.add(k))); return s; }
+// Rebuild the live log for every day that still has entries (and always today),
+// so same-day Undo / single-row mistakes before export come off; locked/exported
+// swabs and previously cleared days stay preserved for the week (resets Monday).
+function schedLogUpdate(){
+  const L = schedLogLoad(), byDay = {};
+  byDay[schedLocalDay(Date.now())] = [];
+  schedExtractKeys(entryRecords).forEach(({ day, key }) => {
+    const arr = byDay[day] || (byDay[day] = []);
+    if(!arr.includes(key)) arr.push(key);
+  });
+  Object.keys(byDay).forEach(d => { L.days[d] = byDay[d]; });
+  schedLogSave(L);
+  return L;
+}
+function schedSentSet(){
+  const L = schedLogLoad(), s = new Set(L.locked || []);
+  Object.values(L.days || {}).forEach(a => (a || []).forEach(k => s.add(k)));
+  return s;
+}
 function schedNhName(code){ const m=entryNightHygieneRows().find(x=>String(x.line).trim()===code); return m ? (m.descrptn||m.material||'') : ''; }
 let nhSchedOpen=false;
 function nhSchedRender(){
@@ -8856,12 +8912,27 @@ function nhSchedRender(){
   btn.innerHTML=`📋 Week ${schedWeekNo()} · <b>${ok.length}/${sched.length}</b> sent (${pct}%)${extra.length?` · +${extra.length} extra`:''}<span class="nh-sched-bar"><i style="width:${pct}%"></i></span>${nhSchedOpen?'▴':'▾'}`;
   pan.classList.toggle('hidden', !nhSchedOpen);
   if(!nhSchedOpen) return;
-  const li=(c,cls)=>`<div class="${cls}"><span class="id">${esc(c)}</span> ${esc(schedNhName(c))}</div>`;
+  const li=(c,cls)=>`<div class="${cls}" data-nh-toggle="${esc(c)}" style="cursor:pointer;" title="${cls==='ns'?'Tap to mark sent':'Tap to unmark'}"><span class="id">${esc(c)}</span> ${esc(schedNhName(c))}</div>`;
   pan.innerHTML=`<h5 class="ns">Not sent · ${ns.length}</h5>${ns.map(c=>li(c,'ns')).join('')||'<div class="entry-hint">All sent ✓</div>'}`+
     `<h5 class="ok">Sent · ${ok.length}</h5>${ok.map(c=>li(c,'ok')).join('')}`+
     (extra.length?`<h5 class="ex">Extra (not on this week's schedule) · ${extra.length}</h5>${extra.map(c=>li(c,'ex')).join('')}`:'');
 }
 document.getElementById('nhSchedBtn').addEventListener('click', ()=>{ nhSchedOpen=!nhSchedOpen; nhSchedRender(); });
+document.getElementById('nhSchedPanel').addEventListener('click', e=>{
+  const row = e.target.closest('[data-nh-toggle]'); if(!row) return;
+  const key = 'S:' + row.dataset.nhToggle;
+  const L = schedLogLoad();
+  const set = new Set(L.locked || []);
+  if(row.classList.contains('ns')){
+    set.add(key);
+  } else {
+    set.delete(key);
+    Object.keys(L.days || {}).forEach(d => { L.days[d] = (L.days[d] || []).filter(k => k !== key); });
+  }
+  L.locked = Array.from(set).sort();
+  schedLogSave(L);
+  nhSchedRender();
+});
 let entryNhWaterAll=false;
 function entryNightHygieneOpen(){
   entryNhAddedThisSession = new Map();
@@ -14217,6 +14288,10 @@ document.getElementById('entryBtnBulkTimeAll').addEventListener('click', ()=>{
   input.focus();
 });
 
+// V99: Track record nums already exported today so post-export Delete never undoes
+// Routine ticks or wipes weekly Night Hygiene / Water sent progress.
+const entryExportedNums = new Set();
+
 // "Delete selected": remove every selected record, leaving a tombstone per
 // num so the removal propagates across paired devices instead of resurrecting
 // on the next merge. Same guardrails as the single-record delete button.
@@ -14225,9 +14300,18 @@ document.getElementById('entryBtnBulkDelete').addEventListener('click', ()=>{
   const nums=[...entrySelectedNums];
   const count = nums.length;
   if(!confirm(`Delete ${count} selected record${count===1?'':'s'}? This cannot be undone.`)) return;
-  entryRestoreTicksFor(nums);
-  entryMarkDeleted(nums);
   const remove = new Set(nums);
+  const deletingRecs = entryRecords.filter(r => remove.has(r.num));
+  const isFullDayClear = (count === entryRecords.length && count >= 15);
+  const exportedRecs = deletingRecs.filter(r => entryExportedNums.has(r.num));
+  if(isFullDayClear || exportedRecs.length){
+    try{ schedLogLockCurrent(isFullDayClear ? deletingRecs : exportedRecs); }catch(_e){}
+    try{ entrySnapshotSubHistory(isFullDayClear ? deletingRecs : exportedRecs); }catch(_e){}
+  }
+  const restoreNums = isFullDayClear ? [] : nums.filter(n => !entryExportedNums.has(n));
+  if(restoreNums.length) entryRestoreTicksFor(restoreNums);
+  nums.forEach(n => entryExportedNums.delete(n));
+  entryMarkDeleted(nums);
   entryRecords = entryRecords.filter(r => !remove.has(r.num));
   entrySelectedNums.clear(); entrySelectAnchorNum=null;
   // Also drop any timeOverride / kdate / pdate the deleted records had — the
@@ -14308,6 +14392,11 @@ document.getElementById('entryTimeEditApply').addEventListener('click', ()=>{
 });
 document.getElementById('entryBtnWipe').addEventListener('click', ()=>{
   if(confirm('Delete ALL Entry records and start a fresh list? This cannot be undone.')){
+    // V99: Lock today's Night Hygiene & Water sent progress and 7-day subHistory
+    // BEFORE wiping, so clearing the list to enter tomorrow's samples never resets weekly progress.
+    try{ schedLogLockCurrent(entryRecords); }catch(_e){}
+    try{ entrySnapshotSubHistory(entryRecords); }catch(_e){}
+    entryExportedNums.clear();
     // Tombstone every num being removed, otherwise the paired device's copy
     // merges straight back in on the next sync tick.
     entryMarkDeleted(entryRecords.map(r=>r.num));
@@ -14343,6 +14432,7 @@ function entryDayCheck(forceOffline){
   const old = entryRecords.filter(r => new Date(r.time || 0).getTime() < startOfToday);
   const numberedOld = old.filter(r => !r.noSampCount && r.num != null && r.num > 0);
   if(numberedOld.length > 50){
+    try{ schedLogLockCurrent(old); }catch(_e){}
     try{ entrySnapshotSubHistory(old, last); }catch(_e){}
     try{ localStorage.setItem(LS_ENTRY_DAYARCHIVE, JSON.stringify({ day: last, at: new Date().toISOString(), records: old, ticks: entryTicks })); }catch(_e){}
     // V54/V69: date each clear-tombstone just after that record's own timestamp
@@ -15674,6 +15764,11 @@ function entryExportStamp(){
 function entryExportSis(){
   if(!entryRecords.length){ alert('Nothing to export yet.'); return; }
   const sorted = entrySortRecords(entryRecords);
+  // V99: Exporting commits today's sent Night Hygiene & Water swabs to weekly schedLog
+  // and archives products to subHistory so subsequent manual Delete ALL / Select-Delete never wipes them.
+  try{ schedLogLockCurrent(sorted); }catch(_e){}
+  try{ entrySnapshotSubHistory(sorted); }catch(_e){}
+  sorted.forEach(r => { if(r && r.num != null) entryExportedNums.add(r.num); });
   const rows=sorted.map(entryBuildSisRow);
   const aoa=[ENTRY_SIS_HEADERS, ...rows.map(r=>ENTRY_SIS_HEADERS.map(h=>r[h]))];
   const fname = `SIS_Micro_Sub_${entryExportStamp()}.xls`;
