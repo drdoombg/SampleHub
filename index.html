@@ -702,9 +702,34 @@
   .nh-recheck { position:absolute; top:10px; right:10px; width:40px; height:40px; border-radius:50%;
     border:1.5px solid var(--line); background:var(--panel-2); color:var(--ink-dim); font-family:inherit;
     font-size:16px; font-weight:800; cursor:pointer; }
-  #entryNightHygieneTitle { padding-right:46px; min-height:32px; display:flex; align-items:center; margin-bottom:10px; }
-  #entryNightHygieneHint { padding-right:46px; }
+  .nh-kpad-btn { position:absolute; top:10px; right:58px; width:40px; height:40px; border-radius:50%;
+    border:1.5px solid var(--line); background:var(--panel-2); color:var(--ink-dim); font-family:inherit;
+    font-size:16px; font-weight:800; cursor:pointer; display:grid; place-items:center; padding:0; }
+  .nh-kpad-btn.on { background:#38bdf8; border-color:#38bdf8; color:#082032; box-shadow:0 0 12px rgba(56,189,248,.6); }
+  #entryNightHygieneTitle { padding-right:96px; min-height:32px; display:flex; align-items:center; margin-bottom:10px; }
+  #entryNightHygieneHint { padding-right:96px; }
   .nh-recheck.on { background:var(--done); border-color:var(--done); color:#0b1a12; box-shadow:0 0 12px rgba(56,191,138,.6); }
+  .nh-kp-pane { margin-top:4px; }
+  .nh-kp-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .nh-kp-next { font-size:13px; color:var(--ink-dim); font-weight:700; white-space:nowrap; }
+  .nh-kp-next b { color:var(--done); font-size:18px; font-family:monospace; }
+  .nh-kp-flash { font-size:12px; font-weight:700; padding:4px 9px; border-radius:8px; background:var(--panel-2);
+    border:1px solid var(--line); color:var(--ink-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:68%; }
+  .nh-kp-flash.ok { background:rgba(56,191,138,.18); border-color:rgba(56,191,138,.55); color:var(--done); }
+  .nh-kp-flash.bad { background:rgba(229,96,77,.18); border-color:rgba(229,96,77,.55); color:var(--danger); }
+  .nh-kp-letter { color:#38bdf8; margin-right:6px; }
+  .nh-kp-alpha { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:8px 0 6px; }
+  .nh-kp-alpha:empty { display:none; }
+  .nh-kp-alpha-btn { flex:1 1 80px; max-width:140px; padding:10px 12px; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel-2); color:var(--ink); font-family:monospace; font-size:15px; font-weight:800; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .nh-kp-alpha-btn:active { background:var(--panel); }
+  .nh-kp-alpha-btn.added { border-color:var(--done); background:rgba(56,191,138,.14); color:var(--done); }
+  .nh-kp-alpha-btn .cnt { font-size:11px; font-family:inherit; font-weight:700; color:var(--done); }
+  .nh-kp-recent { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; min-height:22px; }
+  .nh-kp-chip { font-size:11px; font-family:monospace; font-weight:700; padding:3px 7px; border-radius:6px;
+    background:var(--panel-2); border:1px solid var(--line); color:var(--ink-dim); }
+  .nh-kp-chip b { color:var(--done); }
   .rapid-scan-extra:empty { display:none; }
   .rapid-scan-extra .rapid-tile { aspect-ratio:auto; height:50px; font-size:13px; line-height:1.1; padding:2px 4px; }
   .rapid-scan-extra .rapid-tile.mid { grid-column:2; }
@@ -1231,7 +1256,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v89</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v90</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -1607,6 +1632,9 @@
          adds one entry to the sequence. Tap "Back to letters" to switch
          groups without leaving the picker. -->
     <div class="card-like hidden" id="entryNightHygieneCard" style="position:relative;">
+      <button type="button" class="nh-kpad-btn" id="entryNhKeypadBtn" title="Keypad entry — type 2-digit swab numbers continuously" aria-label="Keypad entry">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><circle cx="6" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="18" cy="11" r="2"/><circle cx="6" cy="17" r="2"/><circle cx="12" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg>
+      </button>
       <button type="button" class="nh-recheck" id="entryNhRecheck" title="Recheck — swabs added while lit get Recheck in COMMS">R</button>
       <label id="entryNightHygieneTitle">Night Hygiene</label>
       <div class="entry-hint hidden" id="entryNightHygieneHint" style="margin-bottom:8px;"></div>
@@ -1614,6 +1642,18 @@
       <div class="nh-sched-panel hidden" id="nhSchedPanel"></div>
       <div class="entry-picker-grid" id="entryNightHygieneLetters"></div>
       <div id="entryNightHygieneEntries" class="hidden" style="max-height:340px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:2px 0; margin-top:4px;"></div>
+      <div id="entryNhKeypadPane" class="nh-kp-pane hidden">
+        <div class="nh-kp-top">
+          <div class="nh-kp-next">Next <b id="entryNhKeypadNext">#1</b></div>
+          <div class="nh-kp-flash" id="entryNhKeypadFlash">Type 2 digits (e.g. 03, 46)</div>
+        </div>
+        <div class="entry-keypad-wrap-inner" style="margin-bottom:6px;">
+          <div class="entry-keypad-slots" id="entryNhKeypadSlots"></div>
+          <input type="text" id="entryNhKeypadInput" class="entry-wizard-time-input" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
+        </div>
+        <div class="nh-kp-alpha" id="entryNhKeypadAlpha"></div>
+        <div class="nh-kp-recent" id="entryNhKeypadRecent"></div>
+      </div>
       <div class="sheet-actions" style="margin-top:14px;">
         <button class="btn ghost hidden" id="entryNightHygieneBack">← Back to letters</button>
         <button class="btn ghost hidden" id="entryNightHygieneToggleView">Grid view</button>
@@ -7945,12 +7985,28 @@ function entryNhWaterRows(){
     return la.localeCompare(lb, undefined, {numeric:true}) || (a.descrptn||'').localeCompare(b.descrptn||'');
   });
 }
-let entryNhUndoStack = [];   // V50: [{num, barcode}] for the ↶ button
+let entryNhUndoStack = [];   // V50: [{num, barcode, code}] for the ↶ button
 let entryNhRecheck = false;  // V51b: R lit → new swabs get COMMS "Recheck"
+let entryNhKeypadMode = false; // V90: circular keypad button beside R → continuous 2-digit entry (e.g. H__ -> 46 03 30...)
+let entryNhKeypadBuf = '';
+let entryNhKeypadFlash = { cls:'', text:'Type 2 digits (e.g. 03, 46)' };
 document.getElementById('entryNhRecheck').addEventListener('click', ()=>{
   entryNhRecheck = !entryNhRecheck;
   document.getElementById('entryNhRecheck').classList.toggle('on', entryNhRecheck);
   if(navigator.vibrate) navigator.vibrate(20);
+  if(entryNhKeypadMode && entryNhCurrentLetter && entryNhCurrentLetter !== NH_WATER){
+    const inp = document.getElementById('entryNhKeypadInput');
+    if(inp) try{ inp.focus(); }catch(_e){}
+  }
+});
+document.getElementById('entryNhKeypadBtn').addEventListener('mousedown', e=>{ if(entryNhKeypadMode) e.preventDefault(); });
+document.getElementById('entryNhKeypadBtn').addEventListener('click', ()=>{
+  entryNhKeypadMode = !entryNhKeypadMode;
+  document.getElementById('entryNhKeypadBtn').classList.toggle('on', entryNhKeypadMode);
+  if(navigator.vibrate) navigator.vibrate(20);
+  if(entryNhCurrentLetter && entryNhCurrentLetter !== NH_WATER){
+    entryNightHygieneShowLetter(entryNhCurrentLetter);
+  }
 });
 
 /* ---------- V60: schedules ----------
@@ -8025,6 +8081,11 @@ function entryNightHygieneOpen(){
   entryNhAddedThisSession = new Map();
   entryNhUndoStack = [];
   entryNhRecheck = false; document.getElementById('entryNhRecheck').classList.remove('on');
+  entryNhKeypadMode = false; entryNhKeypadBuf = '';
+  const kpBtn = document.getElementById('entryNhKeypadBtn');
+  if(kpBtn){ kpBtn.classList.remove('on'); kpBtn.classList.remove('hidden'); }
+  const kpPane = document.getElementById('entryNhKeypadPane');
+  if(kpPane) kpPane.classList.add('hidden');
   // Render the letters
   const grid = document.getElementById('entryNightHygieneLetters');
   const letters = entryNightHygieneLetters();
@@ -8055,6 +8116,10 @@ let entryNhCurrentLetter = null;
 
 let entryNhWaterQuery = '';
 function entryNightHygieneShowWater(){
+  const kpBtn = document.getElementById('entryNhKeypadBtn');
+  if(kpBtn) kpBtn.classList.add('hidden');
+  const kpPane = document.getElementById('entryNhKeypadPane');
+  if(kpPane) kpPane.classList.add('hidden');
   const allRows = entryNhWaterRows();
   const due = schedWaterDue(), sentW = schedSentSet();
   const rows = entryNhWaterAll ? allRows : allRows.filter(m => due.has((m.line||'').trim()));
@@ -8108,12 +8173,100 @@ function entryNightHygieneShowWater(){
   nhHint.classList.remove('hidden');
   document.getElementById('entryNightHygieneCard').scrollIntoView({behavior:'smooth', block:'end'});
 }
+function entryNhKeypadRenderSlots(){
+  const L = (entryNhCurrentLetter && entryNhCurrentLetter !== NH_WATER) ? entryNhCurrentLetter.toUpperCase() : '';
+  const slots = document.getElementById('entryNhKeypadSlots');
+  if(!slots) return;
+  const d0 = entryNhKeypadBuf[0] || '_';
+  const d1 = entryNhKeypadBuf[1] || '_';
+  slots.innerHTML = `<span class="nh-kp-letter">${esc(L)}</span><span>${d0}</span><span>${d1}</span>`;
+}
+function entryNhKeypadRender(){
+  if(!entryNhCurrentLetter || entryNhCurrentLetter === NH_WATER) return;
+  const L = entryNhCurrentLetter.toUpperCase();
+  const nextEl = document.getElementById('entryNhKeypadNext');
+  if(nextEl) nextEl.textContent = '#' + entryNextNumber();
+  const flEl = document.getElementById('entryNhKeypadFlash');
+  if(flEl){
+    flEl.className = 'nh-kp-flash' + (entryNhKeypadFlash.cls ? (' ' + entryNhKeypadFlash.cls) : '');
+    flEl.textContent = entryNhKeypadFlash.text || 'Type 2 digits (e.g. 03, 46)';
+  }
+  entryNhKeypadRenderSlots();
+  // Alpha-suffix swabs for this letter (e.g. HA/HB, AA/AB, BA/BB, CA/CB, etc.)
+  const alphaWrap = document.getElementById('entryNhKeypadAlpha');
+  if(alphaWrap){
+    const alphaRows = entryNightHygieneRowsForLetter(L).filter(m => !/^\d+$/.test(String(m.line||'').trim().slice(1)));
+    alphaWrap.innerHTML = alphaRows.map(m => {
+      const code = String(m.line || '').trim().toUpperCase();
+      const cnt = entryNhAddedThisSession.get(m.barcode) || 0;
+      return `<button type="button" class="nh-kp-alpha-btn${cnt?' added':''}" data-nh-alpha-bc="${esc(m.barcode)}" title="${esc(m.descrptn || code)}">${esc(code)}${cnt?`<span class="cnt">+${cnt}</span>`:''}</button>`;
+    }).join('');
+  }
+  // Compact recent-added trail (last 8 swabs in this session)
+  const recWrap = document.getElementById('entryNhKeypadRecent');
+  if(recWrap){
+    const tail = entryNhUndoStack.slice(-8);
+    recWrap.innerHTML = tail.map(x => `<span class="nh-kp-chip"><b>#${x.num}</b> ${esc(x.code || '')}</span>`).join('');
+  }
+}
+function entryNhKeypadCommitPair(pair){
+  if(!entryNhCurrentLetter || entryNhCurrentLetter === NH_WATER) return;
+  const L = entryNhCurrentLetter.toUpperCase();
+  const n = parseInt(pair, 10);
+  const rows = entryNightHygieneRowsForLetter(L);
+  // Match exact numeric line code: e.g. "03" -> H3 (or H03 if present), "46" -> H46
+  const want = isNaN(n) ? '' : (L + String(n));
+  const wantRaw = L + pair;
+  const hit = rows.find(m => {
+    const code = String(m.line || '').trim().toUpperCase();
+    return (want && code === want) || code === wantRaw;
+  });
+  if(!hit){
+    entryNhKeypadFlash = { cls:'bad', text:`${want || wantRaw} not found` };
+    if(navigator.vibrate) navigator.vibrate([40, 30, 40]);
+    entryNhKeypadRender();
+    return;
+  }
+  const numAdded = entryNightHygieneAddRow(hit.barcode);
+  const code = String(hit.line || '').trim().toUpperCase();
+  const desc = (hit.descrptn || hit.material || '').trim();
+  entryNhKeypadFlash = { cls:'ok', text:`✓ #${numAdded} · ${code}${desc ? (' · ' + desc) : ''}` };
+  if(navigator.vibrate) navigator.vibrate(15);
+  entryNhKeypadRender();
+}
 function entryNightHygieneShowLetter(letter){
   entryNhCurrentLetter = letter;
   if(letter === NH_WATER){ entryNightHygieneShowWater(); return; }
+  const kpBtn = document.getElementById('entryNhKeypadBtn');
+  if(kpBtn) kpBtn.classList.remove('hidden');
   document.getElementById('entryNightHygieneHint').classList.add('hidden');
-  const rows = entryNightHygieneRowsForLetter(letter);
+  document.getElementById('entryNightHygieneLetters').classList.add('hidden');
+  document.getElementById('entryNightHygieneBack').classList.remove('hidden');
+  document.getElementById('entryNightHygieneTitle').textContent = 'Night Hygiene · ' + letter;
+
+  const kpPane = document.getElementById('entryNhKeypadPane');
   const el = document.getElementById('entryNightHygieneEntries');
+  const toggleBtn = document.getElementById('entryNightHygieneToggleView');
+
+  if(entryNhKeypadMode){
+    el.classList.add('hidden');
+    toggleBtn.classList.add('hidden');
+    kpPane.classList.remove('hidden');
+    entryNhKeypadBuf = '';
+    entryNhKeypadFlash = { cls:'', text:`Type 2 digits for ${letter.toUpperCase()} (e.g. 03, 46)` };
+    entryNhKeypadRender();
+    const inp = document.getElementById('entryNhKeypadInput');
+    if(inp){
+      inp.value = '';
+      try{ inp.focus(); }catch(_e){}
+      setTimeout(()=>{ try{ inp.focus(); }catch(_e){} }, 50);
+    }
+    document.getElementById('entryNightHygieneCard').scrollIntoView({behavior:'smooth', block:'end'});
+    return;
+  }
+
+  kpPane.classList.add('hidden');
+  const rows = entryNightHygieneRowsForLetter(letter);
   el.classList.remove('nh-water-grid');
   if(entryNhViewMode === 'grid'){
     // Compact grid of LINE codes only — same picker-grid CSS the letters use,
@@ -8148,23 +8301,21 @@ function entryNightHygieneShowLetter(letter){
     el.style.gap = '';
     el.style.padding = '';
   }
-  document.getElementById('entryNightHygieneLetters').classList.add('hidden');
-  document.getElementById('entryNightHygieneEntries').classList.remove('hidden');
-  document.getElementById('entryNightHygieneBack').classList.remove('hidden');
-  const toggleBtn = document.getElementById('entryNightHygieneToggleView');
+  el.classList.remove('hidden');
   toggleBtn.classList.remove('hidden');
   toggleBtn.textContent = entryNhViewMode === 'grid' ? 'List view' : 'Grid view';
-  document.getElementById('entryNightHygieneTitle').textContent = 'Night Hygiene · ' + letter;
   // Re-scroll so the freshly-loaded swab list sits at the bottom of the
   // viewport, matching the open-behaviour.
   document.getElementById('entryNightHygieneCard').scrollIntoView({behavior:'smooth', block:'end'});
 }
 function entryNightHygieneClose(){
+  const inp = document.getElementById('entryNhKeypadInput');
+  if(inp) try{ inp.blur(); }catch(_e){}
   document.getElementById('entryNightHygieneCard').classList.add('hidden');
 }
 function entryNightHygieneAddRow(barcode){
   const m = entryMimsRowFor(barcode);
-  if(!m) return;
+  if(!m) return null;
   const now = new Date();
   const num = entryNextNumber();
   const isWater = (m.product||'').trim().toLowerCase() === 'water';
@@ -8183,14 +8334,15 @@ function entryNightHygieneAddRow(barcode){
     try{ if(typeof resMarkRecheckedFromEntry === 'function') resMarkRecheckedFromEntry(m, typeof rapidToday === 'function' ? rapidToday() : undefined); }catch(_e){}
   }
   entryRecords.push(rec);
-  entryNhUndoStack.push({ num, barcode });
+  const code = String(m.line || '').trim().toUpperCase();
+  entryNhUndoStack.push({ num, barcode, code });
   entryNhAddedThisSession.set(barcode, (entryNhAddedThisSession.get(barcode)||0)+1);
   entrySaveLocal();
   renderEntryAll();
   // Update the row's added-count pill inline (no full re-render, so scroll
   // position and letter view are preserved for rapid tapping).
-  try{ nhSchedRender(); }catch(_e){}
-  if(isWater && entryNhCurrentLetter === NH_WATER){ try{ entryNightHygieneShowWater(); }catch(_e){} return; }
+  try{ schedLogUpdate(); nhSchedRender(); }catch(_e){}
+  if(isWater && entryNhCurrentLetter === NH_WATER){ try{ entryNightHygieneShowWater(); }catch(_e){} return num; }
   const count = entryNhAddedThisSession.get(barcode);
   const pill = document.querySelector(`[data-nh-count="${CSS.escape(barcode)}"]`);
   if(pill){
@@ -8203,7 +8355,36 @@ function entryNightHygieneAddRow(barcode){
       if(btn) btn.classList.add('entry-nh-grid-added');
     }
   }
+  return num;
 }
+document.getElementById('entryNhKeypadInput').addEventListener('input', e=>{
+  if(!entryNhKeypadMode || !entryNhCurrentLetter || entryNhCurrentLetter === NH_WATER) return;
+  let digits = e.target.value.replace(/\D/g, '');
+  while(digits.length >= 2){
+    const pair = digits.slice(0, 2);
+    digits = digits.slice(2);
+    entryNhKeypadCommitPair(pair);
+  }
+  e.target.value = digits;
+  entryNhKeypadBuf = digits;
+  entryNhKeypadRenderSlots();
+});
+document.getElementById('entryNhKeypadAlpha').addEventListener('mousedown', e=>{ e.preventDefault(); });
+document.getElementById('entryNhKeypadAlpha').addEventListener('click', e=>{
+  const btn = e.target.closest('[data-nh-alpha-bc]'); if(!btn) return;
+  const bc = btn.dataset.nhAlphaBc;
+  const m = entryMimsRowFor(bc);
+  const numAdded = entryNightHygieneAddRow(bc);
+  if(numAdded != null && m){
+    const code = String(m.line || '').trim().toUpperCase();
+    const desc = (m.descrptn || m.material || '').trim();
+    entryNhKeypadFlash = { cls:'ok', text:`✓ #${numAdded} · ${code}${desc ? (' · ' + desc) : ''}` };
+    if(navigator.vibrate) navigator.vibrate(15);
+    entryNhKeypadRender();
+  }
+  const inp = document.getElementById('entryNhKeypadInput');
+  if(inp) try{ inp.focus(); }catch(_e){}
+});
 document.getElementById('entryNightHygieneLetters').addEventListener('click', e=>{
   const b = e.target.closest('[data-nh-letter]'); if(!b) return;
   entryNightHygieneShowLetter(b.dataset.nhLetter);
@@ -8213,11 +8394,17 @@ document.getElementById('entryNightHygieneEntries').addEventListener('click', e=
   entryNightHygieneAddRow(row.dataset.nhBarcode);
 });
 document.getElementById('entryNightHygieneBack').addEventListener('click', ()=>{
+  const inp = document.getElementById('entryNhKeypadInput');
+  if(inp) try{ inp.blur(); }catch(_e){}
   document.getElementById('entryNightHygieneEntries').classList.add('hidden');
+  document.getElementById('entryNhKeypadPane').classList.add('hidden');
   document.getElementById('entryNightHygieneLetters').classList.remove('hidden');
   document.getElementById('entryNightHygieneBack').classList.add('hidden');
   document.getElementById('entryNightHygieneToggleView').classList.add('hidden');
+  const kpBtn = document.getElementById('entryNhKeypadBtn');
+  if(kpBtn) kpBtn.classList.remove('hidden');
   entryNhCurrentLetter = null;
+  entryNhKeypadBuf = '';
   document.getElementById('entryNightHygieneTitle').textContent = 'Night Hygiene';
   document.getElementById('entryNightHygieneHint').classList.add('hidden');
 });
@@ -8226,11 +8413,19 @@ document.getElementById('entryNightHygieneToggleView').addEventListener('click',
   if(entryNhCurrentLetter) entryNightHygieneShowLetter(entryNhCurrentLetter);
 });
 document.getElementById('entryNightHygieneClose').addEventListener('click', entryNightHygieneClose);
-// V50: ↶ undo the last swab/water added from this picker — removes the entry
-// and takes the "+N added" off its tile.
+// V50/V90: ↶ undo the last swab/water added from this picker — removes the entry,
+// updates schedule progress, tile count, and keypad Next # / recent strip.
+document.getElementById('entryNightHygieneUndo').addEventListener('mousedown', e=>{ if(entryNhKeypadMode) e.preventDefault(); });
 document.getElementById('entryNightHygieneUndo').addEventListener('click', ()=>{
   const last = entryNhUndoStack.pop();
-  if(!last){ try{ entryFlashToast('Nothing to undo'); }catch(_e){} return; }
+  if(!last){
+    if(entryNhKeypadMode && entryNhCurrentLetter && entryNhCurrentLetter !== NH_WATER){
+      entryNhKeypadFlash = { cls:'bad', text:'Nothing to undo' };
+      entryNhKeypadRender();
+    }
+    try{ entryFlashToast('Nothing to undo'); }catch(_e){}
+    return;
+  }
   entryRestoreTicksFor([last.num]);
   entryMarkDeleted([last.num]);
   const i = entryRecords.findIndex(r => r.num === last.num);
@@ -8238,13 +8433,21 @@ document.getElementById('entryNightHygieneUndo').addEventListener('click', ()=>{
   const c = Math.max(0, (entryNhAddedThisSession.get(last.barcode)||0) - 1);
   if(c) entryNhAddedThisSession.set(last.barcode, c); else entryNhAddedThisSession.delete(last.barcode);
   entrySaveLocal(); renderEntryAll();
+  try{ schedLogUpdate(); nhSchedRender(); }catch(_e){}
   const pill = document.querySelector(`[data-nh-count="${CSS.escape(last.barcode)}"]`);
   if(pill){
     const grid = pill.closest('.entry-picker-btn');
     pill.textContent = c ? (grid ? `+${c} added` : `+${c}`) : '';
     if(grid && !c) grid.classList.remove('entry-nh-grid-added');
   }
-  try{ entryFlashToast(`Removed #${last.num}`); }catch(_e){}
+  const label = last.code ? `Removed #${last.num} · ${last.code}` : `Removed #${last.num}`;
+  if(entryNhKeypadMode && entryNhCurrentLetter && entryNhCurrentLetter !== NH_WATER){
+    entryNhKeypadFlash = { cls:'', text:label };
+    entryNhKeypadRender();
+    const inp = document.getElementById('entryNhKeypadInput');
+    if(inp) try{ inp.focus(); }catch(_e){}
+  }
+  try{ entryFlashToast(label); }catch(_e){}
 });
 
 // ============================================================
