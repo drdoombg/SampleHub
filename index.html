@@ -1341,7 +1341,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v96</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v97</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -6579,7 +6579,48 @@ const LS_ENTRY_RECORDS='unified.entryRecords.v1', LS_ENTRY_TICKS='unified.entryT
       LS_ENTRY_MIMS='unified.entryMims.v8', LS_ENTRY_LOOKUP='unified.entryLookup.v8',
       LS_ENTRY_DELETED='unified.entryDeleted.v1';
 
-let entryRecords = JSON.parse(localStorage.getItem(LS_ENTRY_RECORDS) || '[]');
+// V97: Canonical deterministic record ordering — guarantees identical sequence on
+// Phone, Laptop, Simplified view, Export preview, and .xls export.
+// Numbered records (SAMPCOUNT 1, 2, 3...) ALWAYS stay strictly in ascending num order;
+// unnumbered records (Shelf Life bundles, noSampCount/num<=0) interleave cleanly
+// at their chronological timestamp between numbered records.
+function entrySortRecords(recs){
+  if(!Array.isArray(recs) || recs.length <= 1) return Array.isArray(recs) ? recs.slice() : [];
+  const recMs = r => {
+    const t = new Date(r.posTime || r.time || 0).getTime();
+    return Number.isNaN(t) ? 0 : t;
+  };
+  const isNumbered = r => r && !r.noSampCount && Number(r.num) > 0;
+  const numbered = [];
+  const unnumbered = [];
+  recs.forEach((r, idx) => {
+    if(!r) return;
+    if(isNumbered(r)) numbered.push({ r, idx });
+    else unnumbered.push({ r, idx, t: recMs(r) });
+  });
+  numbered.sort((a, b) => (Number(a.r.num) - Number(b.r.num)) || (a.idx - b.idx));
+  if(!unnumbered.length) return numbered.map(x => x.r);
+  unnumbered.sort((a, b) => (a.t - b.t) || (Math.abs(Number(a.r.num) || 0) - Math.abs(Number(b.r.num) || 0)) || (a.idx - b.idx));
+
+  let lastT = -Infinity;
+  const numWithT = numbered.map(x => {
+    const t = Math.max(lastT, recMs(x.r));
+    lastT = t;
+    return { r: x.r, t };
+  });
+  const out = [];
+  let u = 0;
+  for(let i = 0; i < numWithT.length; i++){
+    while(u < unnumbered.length && unnumbered[u].t < numWithT[i].t){
+      out.push(unnumbered[u++].r);
+    }
+    out.push(numWithT[i].r);
+  }
+  while(u < unnumbered.length) out.push(unnumbered[u++].r);
+  return out;
+}
+
+let entryRecords = entrySortRecords(JSON.parse(localStorage.getItem(LS_ENTRY_RECORDS) || '[]'));
 // V67: deterministic key-sorted JSON so Firestore's alphabetical map keys
 // compare equal to local JS objects (eliminating the V54 infinite write-back loop).
 function entryStableJson(v){
@@ -7894,7 +7935,7 @@ function entryResultSubtitle(p){
   if(p.action === 'retakeSwabs') return '10 weekly retake swabs · Recheck · opens wizard';
   if(p.action === 'rawPortions') return 'Daily raw portions · opens wizard';
   if(p.action === 'rapidShortcuts') return '9 Piece · Aldi 600 · M&S BB · Others';
-  if(p.action === 'springOnions') return 'M&S · Bi Annual · 2SP002 · 1 tap adds today';
+  if(p.action === 'springOnions') return 'M&S · Bi Annual · 2SP002 · Lot Code, Batch & Use By';
   if(p.action === 'salmonellaTesting') return '5 entries · Product + Kill date · +8D · EOL Y';
   if(p.action === 'pmdWholebirds') return 'PMD Wholebirds · prompts colour';
   if(p.action === 'externalIntake') return 'External Intake · wizard (source → number → dates)';
@@ -9445,16 +9486,95 @@ document.getElementById('entryRawPortionsUndo').addEventListener('click', ()=>{
 });
 document.getElementById('entryRawPortionsClose').addEventListener('click', entryRawPortionsClose);
 
-// V66/V89: Spring Onions 3mm — 1 tap adds 1 entry with today's kill & pack date & clears Mon/Wed/Fri Tasks reminder.
+// V66/V89/V97: Spring Onions 3mm — prompts Lot Code, Batch & Use By Date (calendar popup),
+// formats COMMS as "Spring Onions 3mm Lot Code <LOT> Batch <BATCH>", sets USE_BY & today's
+// kill/pack date, and clears the Mon/Wed/Fri Tasks reminder.
+function entryFormatSpringOnionComms(lot, batch){
+  const l = String(lot || '').trim().toUpperCase();
+  const b = String(batch || '').trim();
+  return ['Spring Onions 3mm', l ? ('Lot Code ' + l) : '', b ? ('Batch ' + b) : ''].filter(Boolean).join(' ');
+}
+function entrySpringOnionsClose(){
+  const bd = document.getElementById('entrySpringOnionBackdrop');
+  if(bd) bd.remove();
+}
 function entrySpringOnionsAdd(){
   const m = rapidFindMims(r => rapidNorm(r.descrptn) === 'spring onions 3mm') || entryMimsRowFor('MIMS_1010');
   if(!m){ alert('Spring Onions 3mm not found in MIMS.'); return; }
-  const t = rapidToday();
-  rapidAddRecs([{ mims: m, kdate: t, pdate: t }], 'Spring Onions 3mm');
-  state.springOnionDoneDay = t;
-  save();
-  const remEl = document.getElementById('taskSpringRemind');
-  if(remEl) remEl.classList.add('hidden');
+
+  let bd = document.getElementById('entrySpringOnionBackdrop');
+  if(bd) bd.remove();
+  bd = document.createElement('div');
+  bd.id = 'entrySpringOnionBackdrop';
+  bd.className = 'res-m-backdrop';
+  bd.innerHTML = `<div class="res-m-card" style="max-width:420px;">
+    <div class="res-m-hd">
+      <h3>🧅 Spring Onions 3mm</h3>
+      <button type="button" class="icon-btn" id="soCloseBtn" style="padding:4px 9px;">✕</button>
+    </div>
+    <div class="res-m-body">
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        <div>
+          <label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-dim);margin-bottom:4px;">Lot Code</label>
+          <input type="text" id="soLotInp" class="res-m-inp" style="margin:0;text-transform:uppercase;" placeholder="e.g. FCF26351" autocomplete="off" autocorrect="off" spellcheck="false">
+        </div>
+        <div>
+          <label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-dim);margin-bottom:4px;">Batch</label>
+          <input type="text" id="soBatchInp" class="res-m-inp" style="margin:0;" placeholder="e.g. 14655" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false">
+        </div>
+        <div>
+          <label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-dim);margin-bottom:4px;">Use By Date</label>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input type="date" id="soUseByInp" class="res-m-inp" style="margin:0;flex:1;">
+            <button type="button" class="btn ghost" id="soCalBtn" style="padding:7px 11px;font-size:12.5px;white-space:nowrap;" title="Open calendar">📅 Pick</button>
+          </div>
+        </div>
+        <div id="soPreview" style="font-size:11.5px;color:var(--done);background:rgba(62,201,138,.08);border:1px solid rgba(62,201,138,.28);border-radius:8px;padding:7px 9px;word-break:break-word;">Spring Onions 3mm</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:2px;">
+          <button type="button" class="btn ghost" id="soCancelBtn">Cancel</button>
+          <button type="button" class="btn primary" id="soAddBtn">Add Entry</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  document.body.appendChild(bd);
+
+  const lotInp = bd.querySelector('#soLotInp');
+  const batchInp = bd.querySelector('#soBatchInp');
+  const ubInp = bd.querySelector('#soUseByInp');
+  const prevEl = bd.querySelector('#soPreview');
+  const openCal = () => {
+    try{ ubInp.focus(); if(typeof ubInp.showPicker === 'function') ubInp.showPicker(); }catch(_e){}
+  };
+  const updatePreview = () => {
+    const c = entryFormatSpringOnionComms(lotInp.value, batchInp.value);
+    const ub = ubInp.value ? (' · UB ' + resIsoToUk(ubInp.value)) : '';
+    prevEl.textContent = c + ub;
+  };
+  const commit = () => {
+    const t = rapidToday();
+    const comms = entryFormatSpringOnionComms(lotInp.value, batchInp.value);
+    const overrides = { COMMS: comms };
+    if(ubInp.value) overrides.USE_BY = resIsoToUk(ubInp.value);
+    entrySpringOnionsClose();
+    rapidAddRecs([{ mims: m, kdate: t, pdate: t, overrides }], 'Spring Onions 3mm');
+    state.springOnionDoneDay = t;
+    save();
+    try{ taskRenderRemindStack(); }catch(_e){}
+  };
+
+  bd.onclick = e => { if(e.target === bd) entrySpringOnionsClose(); };
+  bd.querySelector('#soCloseBtn').onclick = entrySpringOnionsClose;
+  bd.querySelector('#soCancelBtn').onclick = entrySpringOnionsClose;
+  bd.querySelector('#soCalBtn').onclick = openCal;
+  bd.querySelector('#soAddBtn').onclick = commit;
+  lotInp.addEventListener('input', updatePreview);
+  batchInp.addEventListener('input', updatePreview);
+  ubInp.addEventListener('change', updatePreview);
+  lotInp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); batchInp.focus(); } });
+  batchInp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); openCal(); } });
+  ubInp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); commit(); } });
+  setTimeout(()=>{ try{ lotInp.focus(); }catch(_e){} }, 30);
 }
 
 // V76: Salmonella Testing widget — prompts Product + Kill Date, adds 5 entries
@@ -13954,7 +14074,7 @@ function renderEntrySimplified(){
   // interleaving unnumbered records where they were added — so a shelf
   // life batch inserted between #10 and #11 stays between #10 and #11
   // rather than being pushed to the end.
-  const sorted = [...entryRecords]; // insertion order == authoritative
+  const sorted = entrySortRecords(entryRecords);
   document.getElementById('entryEmpty').style.display=sorted.length?'none':'block';
   document.getElementById('entryTbody').innerHTML=sorted.map(entryRenderSimplifiedRow).join('');
   entryUpdateBulkBar();
@@ -14287,7 +14407,7 @@ function renderEntryExportView(force){
     const ae = document.activeElement;
     if(ae && ae.classList && ae.classList.contains('entry-export-inline-input')) return;
   }
-  const sorted = [...entryRecords];
+  const sorted = entrySortRecords(entryRecords);
   const table=document.getElementById('entryExportTable');
   if(!sorted.length){ table.innerHTML='<tr><td>No records yet.</td></tr>'; return; }
   const rows=sorted.map(entryBuildSisRow);
@@ -15262,8 +15382,9 @@ function entryBuildBiff8Xls(aoa, opts){
   globals.push(...rec(0x0022, u16(0))); // DATEMODE 1900
   globals.push(...rec(0x000E, u16(1))); // PRECISION
   globals.push(...rec(0x00DA, u16(0))); // BOOKBOOL
-  // 4 default Calibri 11pt fonts (indices 0..3; index 4 is reserved/skipped by BIFF8) + Font 5 = Arial 8pt
-  for(let i = 0; i < 4; i++) globals.push(...fontRec('Calibri', 11, 0x7FFF));
+  // V97: 4 default Arial 8pt fonts (indices 0..3; index 4 is reserved/skipped by BIFF8) + Font 5 = Arial 8pt (#010000).
+  // Setting Normal (Font 0) to Arial 8pt matches original SIS_Micro_Sub .xls: 6px MDW column widths & 16px header bars.
+  for(let i = 0; i < 4; i++) globals.push(...fontRec('Arial', 8, 0x7FFF));
   globals.push(...fontRec('Arial', 8, 0x0008));
   // Custom format 164: \£0.00
   globals.push(...rec(0x041E, [...u16(164), ...encStr('\\\u00a30.00', true)]));
@@ -15282,6 +15403,19 @@ function entryBuildBiff8Xls(aoa, opts){
   globals.push(...xfRec({ font: 5, fmt: 49, hor: 1, vert: 1, fls: 1, fg: 13, bg: 64, atr: 0x5C }));
   // Built-in Normal STYLE
   globals.push(...rec(0x0293, [...u16(0x8000), 0x00, 0xFF]));
+  // V97: Explicit BIFF8 56-color PALETTE (indices 8..63) matching original SIS .xls (#010000 at 8, #FFFF00 at 13, #FFFF99 at 43)
+  const palHex = [
+    0x010000,0xFFFFFF,0xFF0000,0x00FF00,0x0000FF,0xFFFF00,0xFF00FF,0x00FFFF,
+    0x800000,0x008000,0x000080,0x808000,0x800080,0x008080,0xC0C0C0,0x808080,
+    0x9999FF,0x993366,0xFFFFCC,0xCCFFFF,0x660066,0xFF8080,0x0066CC,0xCCCCFF,
+    0x000080,0xFF00FF,0xFFFF00,0x00FFFF,0x800080,0x800000,0x008080,0x0000FF,
+    0x00CCFF,0xCCFFFF,0xCCFFCC,0xFFFF99,0x99CCFF,0xFF99CC,0xCC99FF,0xFFCC99,
+    0x3366FF,0x33CCCC,0x99CC00,0xFFCC00,0xFF9900,0xFF6600,0x666699,0x969696,
+    0x003366,0x339966,0x003300,0x333300,0x993300,0x993366,0x333399,0x333333
+  ];
+  const palBytes = [...u16(palHex.length)];
+  palHex.forEach(c => palBytes.push((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF, 0));
+  globals.push(...rec(0x0092, palBytes));
   // COUNTRY (UK = 44)
   globals.push(...rec(0x008C, [...u16(44), ...u16(44)]));
 
@@ -15517,7 +15651,7 @@ function entryExportStamp(){
 
 function entryExportSis(){
   if(!entryRecords.length){ alert('Nothing to export yet.'); return; }
-  const sorted = [...entryRecords];
+  const sorted = entrySortRecords(entryRecords);
   const rows=sorted.map(entryBuildSisRow);
   const aoa=[ENTRY_SIS_HEADERS, ...rows.map(r=>ENTRY_SIS_HEADERS.map(h=>r[h]))];
   const fname = `SIS_Micro_Sub_${entryExportStamp()}.xls`;
@@ -16546,7 +16680,7 @@ var entrySyncLastPullAt = 0;
 var entrySyncPulling = false;
 
 function entrySyncBuildPayload(){
-  const slimRecs = entryRecords.map(entrySlimRecord);
+  const slimRecs = entrySortRecords(entryRecords).map(entrySlimRecord);
   const payload = JSON.parse(JSON.stringify({ records: slimRecs, ticks: entryTicks, deleted: entryDeleted }));
   const serialized = JSON.stringify(payload);
   entrySyncLastBytes = serialized.length;
@@ -16760,11 +16894,7 @@ function entrySyncMerge(snapshot){
         if(remoteCanon.get(r.num) !== entryCanonicalRec(r)){ ahead = true; break; }
       }
     }
-    entryRecords = mergedRecs.sort((a,b)=>{
-      const ta = new Date(a.posTime||a.time||0).getTime();
-      const tb = new Date(b.posTime||b.time||0).getTime();
-      return ta - tb;
-    });
+    entryRecords = entrySortRecords(mergedRecs);
 
     if(snapshot.ticks && typeof snapshot.ticks === 'object'){
       Object.assign(entryTicks, snapshot.ticks);
