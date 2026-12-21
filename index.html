@@ -1341,7 +1341,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v97</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v98</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -15382,9 +15382,9 @@ function entryBuildBiff8Xls(aoa, opts){
   globals.push(...rec(0x0022, u16(0))); // DATEMODE 1900
   globals.push(...rec(0x000E, u16(1))); // PRECISION
   globals.push(...rec(0x00DA, u16(0))); // BOOKBOOL
-  // V97: 4 default Arial 8pt fonts (indices 0..3; index 4 is reserved/skipped by BIFF8) + Font 5 = Arial 8pt (#010000).
-  // Setting Normal (Font 0) to Arial 8pt matches original SIS_Micro_Sub .xls: 6px MDW column widths & 16px header bars.
-  for(let i = 0; i < 4; i++) globals.push(...fontRec('Arial', 8, 0x7FFF));
+  // V98: 4 default Calibri 11pt fonts (indices 0..3; index 4 reserved by BIFF8) + Font 5 = Arial 8pt (#010000).
+  // Matches SIS_Micro_Sub_191220261400 Normal style (7px MDW) while keeping exact #010000 Arial 8pt cell rendering.
+  for(let i = 0; i < 4; i++) globals.push(...fontRec('Calibri', 11, 0x7FFF));
   globals.push(...fontRec('Arial', 8, 0x0008));
   // Custom format 164: \£0.00
   globals.push(...rec(0x041E, [...u16(164), ...encStr('\\\u00a30.00', true)]));
@@ -15465,9 +15465,31 @@ function entryBuildBiff8Xls(aoa, opts){
   ws.push(...rec(0x0055, u16(8)));                        // DEFCOLWIDTH
   ws.push(...rec(0x0225, [...u16(0x0001), ...u16(204)])); // DEFAULTROWHEIGHT 10.2pt
 
-  // COLINFO (exact 37 column widths + default trailing cols)
+  // V98: Smart AutoFit COLINFO — takes max(reference width, measured Arial 8pt text width + breathing room)
+  // so no header (PRODUCT, PACKDATE, MANUFTIME, SUPPLIER, SAMPCOUNT, FARM_NO) or cell (Sw Per/Pad, dates) is ever clipped.
+  const measureArial8Ch = s => {
+    let w = 0;
+    for(let i = 0; i < s.length; i++){
+      const ch = s[i];
+      if(ch === 'W' || ch === 'M') w += 1.32;
+      else if(ch === 'm' || ch === 'w') w += 1.15;
+      else if(ch >= 'A' && ch <= 'Z') w += (ch === 'I' || ch === 'J' || ch === 'L') ? 0.62 : 1.04;
+      else if('ilIjtfr1/.,:; '.includes(ch)) w += 0.48;
+      else w += 0.84;
+    }
+    return w;
+  };
   for(let c = 0; c < numCols; c++){
-    const w256 = colWidths256[c] || 2332;
+    let maxCh = 0;
+    for(let r = 0; r < numRows; r++){
+      const v = (aoa[r] && aoa[r][c] != null) ? String(aoa[r][c]) : '';
+      if(!v) continue;
+      const measured = measureArial8Ch(v) + (r === 0 ? 1.8 : 1.5);
+      if(measured > maxCh) maxCh = measured;
+    }
+    const baseW = colWidths256[c] || 2332;
+    const fitW = Math.min(48 * 256, Math.round(maxCh * 256));
+    const w256 = Math.max(baseW, fitW);
     const colXf = (c === otherIdCol || c === priceCol) ? 17 : (dateCols.has(c) ? 19 : 18);
     ws.push(...rec(0x007D, [...u16(c), ...u16(c), ...u16(w256), ...u16(colXf), ...u16(0x0006), ...u16(0)]));
   }
