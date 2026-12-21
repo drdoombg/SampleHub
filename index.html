@@ -1200,6 +1200,11 @@
   .res-rec-btn { border:1px solid rgba(62,201,138,.45); background:rgba(62,201,138,.12); color:var(--done);
     font-family:inherit; font-size:11px; font-weight:700; padding:4px 9px; border-radius:7px; cursor:pointer; white-space:nowrap; flex-shrink:0; }
   .res-rec-btn.on { background:var(--done); color:#0b1410; border-color:var(--done); }
+  .res-star-btn { border:none; background:transparent; color:var(--ink-dim); opacity:.45; font-size:15px; line-height:1;
+    padding:2px 4px; cursor:pointer; flex-shrink:0; -webkit-tap-highlight-color:transparent; transition:transform .12s ease, opacity .12s ease; }
+  .res-star-btn:hover { opacity:.9; color:#facc15; }
+  .res-star-btn.on { opacity:1; color:#facc15; text-shadow:0 0 8px rgba(250,204,21,.45); }
+  .res-pend-li.is-imp { background:rgba(250,204,21,.07); border-radius:7px; padding-left:4px; padding-right:4px; }
 
   /* V87: Manual Results Entry Modal (Night Hygiene style picker) */
   .res-m-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.68); z-index:90; display:flex; align-items:flex-end; justify-content:center; padding:10px; }
@@ -1349,7 +1354,7 @@
       </button>
       <button class="icon-btn hidden" id="rapidHdrUndo" title="Undo last Rapid batch">↶</button>
       <button class="icon-btn hidden" id="rapidHdrSearch">🔍 Search</button>
-      <button class="icon-btn" id="hdrSpecialBtn" title="Special sample mode — entries added while glowing red go to Results → Special" aria-label="Special sample mode">S</button>
+      <button class="icon-btn hidden" id="hdrSpecialBtn" title="Special sample mode — entries added while glowing red go to Results → Special" aria-label="Special sample mode">S</button>
       <button class="icon-btn" id="menuBtn">Menu</button>
     </div>
   </div>
@@ -4233,6 +4238,8 @@ function render(){
     hdrRem.classList.toggle('hidden', !inRoutine);
     hdrRem.classList.toggle('on', isTest ? testRemainingOnly : remainingOnly);
   }
+  const hdrSpec = document.getElementById('hdrSpecialBtn');
+  if(hdrSpec) hdrSpec.classList.toggle('hidden', currentTab !== 'entry');
   const monthNameEl = document.getElementById('monthNameText');
   if(monthNameEl) monthNameEl.textContent = MONTHS[viewMonth];
   if(isTest){
@@ -4977,7 +4984,7 @@ function resBuildDateBulletsHtml(items, repeatCounts, showTrends){
           const rep = showTrends ? (repeatCounts.get(ptKey) || 0) : 0;
           const parts = [];
           if(it.code) parts.push(`<span class="res-code-txt">${esc(it.code)}</span>`);
-          if(it.customer && it.subGroup === 'Swab Matrix') parts.push(`<b>${esc(it.customer)}</b>`);
+          if(it.customer && it.subGroup === 'Swab Matrix') parts.push(resCustomerBadgeHtml(it.customer));
           parts.push(`<span>${esc(it.desc)}</span>`);
           if(it.room) parts.push(`<span class="res-extra">${esc(it.room)}</span>`);
           if(it.comms) parts.push(`<span class="res-extra">${esc(it.comms)}</span>`);
@@ -4992,6 +4999,13 @@ function resBuildDateBulletsHtml(items, repeatCounts, showTrends){
       </ul>
     </div>`;
   }).join('');
+}
+
+function resCustomerBadgeHtml(label){
+  const s = String(label || '').trim();
+  if(!s) return '';
+  const cls = (typeof entryRetailerColorClass === 'function') ? entryRetailerColorClass(s) : '';
+  return cls ? `<span class="line-cust-badge ${cls}">${esc(s)}</span>` : `<b>${esc(s)}</b>`;
 }
 
 function resFormatNhCopyText(nhItems){
@@ -5608,15 +5622,17 @@ function resBuildSchedData(tab, includeRec){
       ? `<button type="button" class="res-ta-btn" data-resta="${esc(e.id)}" data-restab="${tab}" title="Tap to change turnaround working days (10w / 3w / 5w / 7w)">${taDays}w</button>`
       : '';
     const placeTxt = isSpec ? (e.room || (info.customer && info.customer !== 'Other' && info.customer !== 'Special' ? info.customer : '')) : (info.customer && info.customer !== 'Other' ? info.customer : '');
+    const isImp = !!e.important;
     const parts = [
       `<span class="res-est ${estCls}">${esc(estTxt)}</span>`,
-      placeTxt ? `<b>${esc(placeTxt)}</b>` : '',
+      placeTxt ? resCustomerBadgeHtml(placeTxt) : '',
       `<span>${esc(info.name || '')}</span>`,
       sentTxt ? `<span class="res-extra">${esc(sentTxt)}</span>` : '',
       received && e.receivedDate ? `<span class="res-extra">✓ ${esc(e.receivedDate)}</span>` : ''
     ].filter(Boolean);
-    return `<li class="res-pend-li${received ? ' is-rec' : ''}">
-      <div class="res-pend-main">• ${parts.join('<span class="res-dot">·</span>')}${taBtn}</div>
+    return `<li class="res-pend-li${received ? ' is-rec' : ''}${isImp ? ' is-imp' : ''}">
+      <button type="button" class="res-star-btn${isImp ? ' on' : ''}" data-resstar="${esc(e.id)}" data-restab="${tab}" title="${isImp ? 'Remove important star' : 'Mark important'}" aria-label="${isImp ? 'Unstar' : 'Star important'}">${isImp ? '★' : '☆'}</button>
+      <div class="res-pend-main">${parts.join('<span class="res-dot">·</span>')}${taBtn}</div>
       ${isSpec ? `<button type="button" class="res-ta-btn" data-reseditsp="${esc(e.id)}" title="Rename / edit date & place" style="margin-left:0;">✎</button>` : ''}
       <button type="button" class="res-rec-btn${received ? ' on' : ''}" data-resrec="${esc(e.id)}" data-restab="${tab}">${received ? 'Received ✓' : 'Received'}</button>
       ${isSpec ? `<button type="button" class="res-li-del" data-resdelsp="${esc(e.id)}" title="Delete">✕</button>` : ''}
@@ -5629,6 +5645,15 @@ function resBuildSchedData(tab, includeRec){
 function resBindSchedActions(rootEl){
   const specAdd = rootEl.querySelector('#resSpecAddBtn');
   if(specAdd) specAdd.addEventListener('click', ()=> resOpenSpecialManualModal(null));
+
+  rootEl.querySelectorAll('[data-resstar]').forEach(btn => btn.addEventListener('click', ()=>{
+    const t = btn.dataset.restab || resultsSubTab;
+    const e = schedList(t).find(x => x.id === btn.dataset.resstar);
+    if(!e) return;
+    e.important = !e.important;
+    save();
+    renderResultsTab();
+  }));
 
   rootEl.querySelectorAll('[data-resrec]').forEach(btn => btn.addEventListener('click', ()=>{
     const t = btn.dataset.restab || resultsSubTab;
