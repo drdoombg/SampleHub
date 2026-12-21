@@ -1269,6 +1269,43 @@
   @media (max-width:640px){ .line-upload-row { grid-template-columns:1fr; } }
   .line-upload-zone-missed { border-color:rgba(248,113,113,.35); }
   .line-upload-zone-missed.line-upload-active { border-color:#f87171; background:rgba(248,113,113,.08); }
+
+  /* V95: Swab Failure Trends Matrix Study Modal */
+  .res-tr-card { max-width:840px; max-height:88vh; }
+  .res-tr-tabs { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+    padding:8px 13px; border-bottom:1px solid var(--line); background:var(--panel-2); }
+  .res-tr-pills { display:flex; gap:5px; }
+  .res-tr-tab { border:1px solid var(--line); background:var(--bg); color:var(--ink-dim); font-family:inherit;
+    font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:7px; cursor:pointer; }
+  .res-tr-tab.on { background:rgba(242,160,61,.2); color:var(--weekly); border-color:rgba(242,160,61,.65); }
+  .res-tr-split { display:grid; grid-template-columns:1fr 1fr; gap:0; align-items:start; }
+  .res-tr-col { min-width:0; padding:2px 0; }
+  .res-tr-col.left { padding-right:14px; border-right:1px solid rgba(255,255,255,.12); }
+  .res-tr-col.right { padding-left:14px; }
+  @media (max-width:640px){
+    .res-tr-split { grid-template-columns:1fr; gap:14px; }
+    .res-tr-col.left { padding-right:0; border-right:none; border-bottom:1px solid rgba(255,255,255,.12); padding-bottom:12px; }
+    .res-tr-col.right { padding-left:0; }
+  }
+  .res-tr-col-hd { display:flex; align-items:baseline; justify-content:space-between; gap:6px;
+    padding-bottom:6px; margin-bottom:8px; border-bottom:1px solid rgba(242,160,61,.35); }
+  .res-tr-col-hd h4 { margin:0; font-size:12.5px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--weekly); }
+  .res-tr-col-sub { font-size:11px; color:var(--ink-dim); font-weight:600; }
+  .res-tr-rooms { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:10px; }
+  .res-tr-rchip { font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:999px;
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); color:var(--ink-dim); }
+  .res-tr-rchip b { color:var(--ink); margin-left:3px; }
+  .res-tr-list { display:flex; flex-direction:column; gap:7px; }
+  .res-tr-item { background:var(--panel-2); border:1px solid var(--line); border-radius:9px; padding:7px 9px; }
+  .res-tr-row { display:flex; align-items:baseline; gap:6px; font-size:12px; line-height:1.35; }
+  .res-tr-rank { font-size:10.5px; font-weight:800; color:var(--ink-dim); min-width:18px; font-family:monospace; }
+  .res-tr-name { flex:1; min-width:0; word-break:break-word; }
+  .res-tr-cnt { font-family:monospace; font-size:12px; font-weight:800; color:#f87171;
+    background:rgba(248,113,113,.14); border:1px solid rgba(248,113,113,.4); padding:1px 6px; border-radius:6px; flex-shrink:0; }
+  .res-tr-bar-wrap { height:4px; border-radius:999px; background:rgba(255,255,255,.08); margin:5px 0 4px; overflow:hidden; }
+  .res-tr-bar { height:100%; border-radius:999px; background:linear-gradient(90deg, #f59e0b, #f87171); }
+  .res-tr-meta { display:flex; flex-wrap:wrap; gap:6px; font-size:10.5px; color:var(--ink-dim); }
+  .res-tr-open { color:#f87171; font-weight:700; }
 </style>
 </head>
 <body>
@@ -1276,7 +1313,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v94</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v95</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -4191,7 +4228,8 @@ let resLatestBatchId = '';
 let resManualOpen = false;
 let resManualState = null;
 
-const RES_ROLLING_DAYS = 62;       // ~2 rolling months
+const RES_ROLLING_DAYS = 62;       // ~2 rolling months (Water & Salmonella)
+const RES_SWAB_ROLLING_DAYS = 366; // V95: 1-year rolling (Night Hygiene, Control Swabs & Swab Matrix)
 const RES_HEADER_HINTS = ['SAMPNUM','DESCRIPTN','MATERIAL','RETAILER','DETTYPE','TVCS','EntS','PsSc','SOB-25c','ColiW','EcW'];
 const RES_MON_MAP = { jan:'01', feb:'02', mar:'03', apr:'04', may:'05', jun:'06', jul:'07', aug:'08', sep:'09', oct:'10', nov:'11', dec:'12' };
 
@@ -4587,7 +4625,8 @@ function resFallbackDedupKey(item){
 
 function resPruneAndNormalize(){
   if(!Array.isArray(state.resultsDaily)) state.resultsDaily = [];
-  const cutoffMs = Date.now() - RES_ROLLING_DAYS * 86400000;
+  const cutoffOtherMs = Date.now() - RES_ROLLING_DAYS * 86400000;
+  const cutoffSwabMs  = Date.now() - RES_SWAB_ROLLING_DAYS * 86400000;
   let changed = false;
   const cleaned = [];
   const seenCert = new Set();
@@ -4603,7 +4642,8 @@ function resPruneAndNormalize(){
     const sampnum = String(raw.sampnum || '').trim();
     const sampleDateIso = raw.sampleDateIso || resParseDateToIso(raw.sampleDate || raw.killDate || raw.startDate) || resTodayIso();
     const dtMs = new Date(sampleDateIso + 'T12:00:00').getTime();
-    if(!isNaN(dtMs) && dtMs < cutoffMs){ changed = true; continue; }
+    const itemCutoff = (cat === 'Swab') ? cutoffSwabMs : cutoffOtherMs;
+    if(!isNaN(dtMs) && dtMs < itemCutoff){ changed = true; continue; }
 
     const code = resNormCode(raw.code || '');
     const desc = String(raw.desc || raw.name || '').trim();
@@ -4733,7 +4773,8 @@ function resIngestRows(rawRows, label){
   const batchId = 'b_' + Date.now();
   resLatestBatchId = batchId;
   const todayIso = resTodayIso();
-  const cutoffMs = Date.now() - RES_ROLLING_DAYS * 86400000;
+  const cutoffOtherMs = Date.now() - RES_ROLLING_DAYS * 86400000;
+  const cutoffSwabMs  = Date.now() - RES_SWAB_ROLLING_DAYS * 86400000;
   let added = 0, dupes = 0, totalScanned = rawRows.length;
 
   for(const row of rawRows){
@@ -4742,7 +4783,8 @@ function resIngestRows(rawRows, label){
     const sampnum = String(row.SAMPNUM || row.CERTNUM || row.CERT_NO || '').trim();
     const sampleDateIso = resParseDateToIso(row.SAMDATE) || resParseDateToIso(row.KILLDATE) || resParseDateToIso(row.STARTDATE) || todayIso;
     const dtMs = new Date(sampleDateIso + 'T12:00:00').getTime();
-    if(!isNaN(dtMs) && dtMs < cutoffMs) continue;
+    const itemCutoff = (hit.cat === 'Swab') ? cutoffSwabMs : cutoffOtherMs;
+    if(!isNaN(dtMs) && dtMs < itemCutoff) continue;
 
     const cand = {
       id: sampnum ? ('sis:' + sampnum) : ('sis:' + batchId + ':' + added),
@@ -4894,7 +4936,7 @@ function resBuildDateBulletsHtml(items, repeatCounts, showTrends){
           else if(it.detail) parts.push(`<span class="res-extra">${esc(it.detail)}</span>`);
           if(it.rechecked && it.recheckDate) parts.push(`<span class="res-extra">✓ ${esc(resIsoToShortUk(it.recheckDateIso) || it.recheckDate)}</span>`);
           return `<li class="res-li${liCls}" data-resid="${esc(it.id)}">
-            <div class="res-li-main" data-restog="${esc(it.id)}" title="${it.rechecked ? 'Tap to mark pending (red)' : 'Tap to mark rechecked (green)'}">• ${parts.join('<span class="res-dot">·</span>')}${rep > 1 ? `<span class="res-repeat" title="${rep} times in 2 months">×${rep}</span>` : ''}</div>
+            <div class="res-li-main" data-restog="${esc(it.id)}" title="${it.rechecked ? 'Tap to mark pending (red)' : 'Tap to mark rechecked (green)'}">• ${parts.join('<span class="res-dot">·</span>')}${rep > 1 ? `<span class="res-repeat" title="${rep} times in ${it.cat === 'Swab' ? '1 year' : '2 months'}">×${rep}</span>` : ''}</div>
             <button type="button" class="res-del-btn" data-resdel="${esc(it.id)}" title="Remove">✕</button>
           </li>`;
         }).join('')}
@@ -4912,6 +4954,241 @@ function resFormatNhCopyText(nhItems){
     const dt = it.sampleDate || (it.sampleDateIso ? resIsoToUk(it.sampleDateIso) : '');
     return [it.code, it.desc, it.room, dt, it.comms].filter(Boolean).join(' · ');
   }).join('\n');
+}
+
+// V95: Swab Failure Trends Matrix Study (Night Hygiene vs Swab Matrix, 1-year rolling)
+function resComputeSwabTrends(days, sourceItems){
+  const winDays = Number(days) || RES_SWAB_ROLLING_DAYS;
+  const cutoffMs = Date.now() - winDays * 86400000;
+  const pool = (Array.isArray(sourceItems) ? sourceItems : (state.resultsDaily || [])).filter(it => {
+    if(!it || it.cat !== 'Swab') return false;
+    const dtMs = it.sampleDateIso ? new Date(it.sampleDateIso + 'T12:00:00').getTime() : NaN;
+    if(!isNaN(dtMs) && dtMs < cutoffMs) return false;
+    return true;
+  });
+
+  const nhRaw = pool.filter(it => (it.subGroup || 'Night Hygiene') === 'Night Hygiene');
+  const mxRaw = pool.filter(it => it.subGroup === 'Swab Matrix');
+
+  const orgNorm = { tvc:'TVC', ent:'Ent', ps:'Ps', staph:'Staph', 'e.coli':'E.coli', 'e. coli':'E.coli', campy:'Campy' };
+  const buildGroup = (list, isNh) => {
+    const byPt = new Map();
+    const byRoom = new Map();
+    let openTotal = 0, recTotal = 0;
+
+    list.forEach(it => {
+      const key = isNh
+        ? (it.code ? resNormCode(it.code) : resNormKey(it.desc))
+        : [resNormKey(it.desc), resNormKey(it.room), resNormKey(it.customer)].join('|');
+      let e = byPt.get(key);
+      if(!e){
+        e = {
+          key,
+          code: it.code || '',
+          desc: it.desc || '',
+          room: it.room || '',
+          customer: it.customer || '',
+          count: 0,
+          openCount: 0,
+          recCount: 0,
+          lastDateIso: '',
+          organisms: {}
+        };
+        byPt.set(key, e);
+      } else {
+        if(!e.code && it.code) e.code = it.code;
+        if(!e.desc && it.desc) e.desc = it.desc;
+        if(!e.room && it.room) e.room = it.room;
+        if(!e.customer && it.customer) e.customer = it.customer;
+      }
+      e.count++;
+      if(it.rechecked){ e.recCount++; recTotal++; }
+      else { e.openCount++; openTotal++; }
+      if(it.sampleDateIso && (!e.lastDateIso || it.sampleDateIso > e.lastDateIso)){
+        e.lastDateIso = it.sampleDateIso;
+      }
+      const detStr = String(it.detail || '');
+      const seenOrg = new Set();
+      const matches = detStr.match(/\b(?:TVC|Ent|Ps|Staph|E\.\s?coli|Campy)\b/gi) || [];
+      matches.forEach(m => {
+        const norm = orgNorm[m.toLowerCase()] || m;
+        if(seenOrg.has(norm)) return;
+        seenOrg.add(norm);
+        e.organisms[norm] = (e.organisms[norm] || 0) + 1;
+      });
+      const rm = String(it.room || '').trim();
+      if(rm){
+        const rKey = rm.toUpperCase();
+        const rObj = byRoom.get(rKey) || { room: rm, count: 0 };
+        rObj.count++;
+        byRoom.set(rKey, rObj);
+      }
+    });
+
+    const ranked = Array.from(byPt.values()).sort((a,b) =>
+      b.count - a.count ||
+      (b.lastDateIso || '').localeCompare(a.lastDateIso || '') ||
+      (a.code || a.desc || '').localeCompare(b.code || b.desc || '', undefined, { numeric:true })
+    );
+    const rooms = Array.from(byRoom.values()).sort((a,b) =>
+      b.count - a.count || a.room.localeCompare(b.room)
+    );
+    return { total: list.length, unique: ranked.length, openTotal, recTotal, ranked, rooms };
+  };
+
+  return { days: winDays, nh: buildGroup(nhRaw, true), mx: buildGroup(mxRaw, false) };
+}
+
+function resFormatTrendsCopyText(data){
+  const winLabel = data.days >= 360 ? '1 Year' : `${data.days} Days`;
+  const lines = [`Swab Failure Trends (${winLabel})`];
+  const fmtOrg = orgs => Object.entries(orgs || {})
+    .sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([k,v]) => `${k}×${v}`).join(', ');
+  const dump = (title, grp, isNh) => {
+    lines.push('', `${title} (${grp.total} fails · ${grp.unique} points)`);
+    if(!grp.ranked.length){ lines.push('  No failures recorded.'); return; }
+    if(grp.rooms.length){
+      lines.push('  Rooms: ' + grp.rooms.slice(0, 6).map(r => `${r.room} (${r.count})`).join(' · '));
+    }
+    grp.ranked.forEach((it, idx) => {
+      const label = isNh
+        ? [it.code, it.desc, it.room].filter(Boolean).join(' · ')
+        : [it.customer, it.desc, it.room].filter(Boolean).join(' · ');
+      const org = fmtOrg(it.organisms);
+      const last = it.lastDateIso ? `Last ${resIsoToShortUk(it.lastDateIso)}` : '';
+      const tail = [org, last].filter(Boolean).join(' · ');
+      lines.push(`  ${idx+1}. ${it.count}× ${label}${tail ? ' [' + tail + ']' : ''}`);
+    });
+  };
+  dump('NIGHT HYGIENE', data.nh, true);
+  dump('SWAB MATRIX', data.mx, false);
+  return lines.join('\n');
+}
+
+function resCloseTrendsModal(){
+  const bd = document.getElementById('resTrendsBackdrop');
+  if(bd) bd.remove();
+}
+
+function resOpenTrendsModal(days){
+  const winDays = Number(days) || RES_SWAB_ROLLING_DAYS;
+  resPruneAndNormalize();
+  const data = resComputeSwabTrends(winDays);
+
+  let bd = document.getElementById('resTrendsBackdrop');
+  if(!bd){
+    bd = document.createElement('div');
+    bd.id = 'resTrendsBackdrop';
+    bd.className = 'res-m-backdrop';
+    document.body.appendChild(bd);
+  }
+
+  const fmtOrgsHtml = orgs => Object.entries(orgs || {})
+    .sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([k,v]) => `${esc(k)} ×${v}`).join(' · ');
+
+  const renderCol = (title, grp, isNh, sideCls) => {
+    const maxCnt = grp.ranked.length ? grp.ranked[0].count : 1;
+    const roomsHtml = grp.rooms.length
+      ? `<div class="res-tr-rooms">${grp.rooms.slice(0, 8).map(r =>
+          `<span class="res-tr-rchip">${esc(r.room)}<b>${r.count}</b></span>`
+        ).join('')}</div>`
+      : '';
+    const listHtml = grp.ranked.length
+      ? `<div class="res-tr-list">${grp.ranked.map((it, idx) => {
+          const pct = Math.max(8, Math.round((it.count / maxCnt) * 100));
+          const titleParts = [];
+          if(isNh && it.code) titleParts.push(`<span class="res-code-txt">${esc(it.code)}</span>`);
+          if(!isNh && it.customer) titleParts.push(`<b>${esc(it.customer)}</b>`);
+          if(it.desc) titleParts.push(`<span>${esc(it.desc)}</span>`);
+          if(it.room) titleParts.push(`<span class="res-extra">${esc(it.room)}</span>`);
+          const orgTxt = fmtOrgsHtml(it.organisms);
+          return `<div class="res-tr-item">
+            <div class="res-tr-row">
+              <span class="res-tr-rank">#${idx + 1}</span>
+              <div class="res-tr-name">${titleParts.join('<span class="res-dot">·</span>')}</div>
+              <span class="res-tr-cnt">${it.count}×</span>
+            </div>
+            <div class="res-tr-bar-wrap"><div class="res-tr-bar" style="width:${pct}%"></div></div>
+            <div class="res-tr-meta">
+              ${orgTxt ? `<span>${orgTxt}</span>` : ''}
+              ${it.lastDateIso ? `<span>Last ${esc(resIsoToShortUk(it.lastDateIso))}</span>` : ''}
+              ${it.openCount ? `<span class="res-tr-open">${it.openCount} pending</span>` : ''}
+            </div>
+          </div>`;
+        }).join('')}</div>`
+      : `<div class="empty" style="padding:18px 8px;font-size:12px;">No failures in this period.</div>`;
+
+    return `<div class="res-tr-col ${sideCls}">
+      <div class="res-tr-col-hd">
+        <h4>${esc(title)}</h4>
+        <span class="res-tr-col-sub">${grp.total} fail${grp.total === 1 ? '' : 's'} · ${grp.unique} point${grp.unique === 1 ? '' : 's'}</span>
+      </div>
+      ${roomsHtml}
+      ${listHtml}
+    </div>`;
+  };
+
+  const wins = [
+    { d: RES_SWAB_ROLLING_DAYS, label: '1 Year' },
+    { d: 90, label: '90 Days' },
+    { d: 30, label: '30 Days' }
+  ];
+
+  bd.innerHTML = `<div class="res-m-card res-tr-card">
+    <div class="res-m-hd">
+      <h3>Swab Failure Trends</h3>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button type="button" class="res-copy-btn" id="resTrendsCopyBtn" title="Copy failure ranking">Copy</button>
+        <button type="button" class="icon-btn" id="resTrendsCloseBtn" style="padding:4px 9px;">✕</button>
+      </div>
+    </div>
+    <div class="res-tr-tabs">
+      <div class="res-tr-pills">
+        ${wins.map(w => `<button type="button" class="res-tr-tab${winDays === w.d ? ' on' : ''}" data-tr-win="${w.d}">${w.label}</button>`).join('')}
+      </div>
+      <span style="font-size:11px;color:var(--ink-dim);font-weight:700;">Total: ${data.nh.total + data.mx.total} swab fails</span>
+    </div>
+    <div class="res-m-body">
+      <div class="res-tr-split">
+        ${renderCol('Night Hygiene', data.nh, true, 'left')}
+        ${renderCol('Swab Matrix', data.mx, false, 'right')}
+      </div>
+    </div>
+  </div>`;
+
+  bd.onclick = e => { if(e.target === bd) resCloseTrendsModal(); };
+  bd.querySelector('#resTrendsCloseBtn').onclick = resCloseTrendsModal;
+  bd.querySelectorAll('[data-tr-win]').forEach(btn => {
+    btn.onclick = () => resOpenTrendsModal(Number(btn.dataset.trWin));
+  });
+  const cpBtn = bd.querySelector('#resTrendsCopyBtn');
+  if(cpBtn){
+    cpBtn.onclick = () => {
+      const txt = resFormatTrendsCopyText(data);
+      const done = () => {
+        cpBtn.textContent = 'Copied ✓';
+        cpBtn.classList.add('copied');
+        setTimeout(()=>{ cpBtn.textContent = 'Copy'; cpBtn.classList.remove('copied'); }, 1800);
+      };
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(done).catch(()=>{
+          const ta = document.createElement('textarea');
+          ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          try{ document.execCommand('copy'); done(); }catch(_e){}
+          ta.remove();
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try{ document.execCommand('copy'); done(); }catch(_e){}
+        ta.remove();
+      }
+    };
+  }
 }
 
 function resBuildSectionHtml(title, cls, items, repeatCounts, showTrends){
@@ -5407,14 +5684,13 @@ function renderResultsTab(){
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
       </button>
     </div>`;
-    if(grnN > 0 || resShowAll){
-      html += `<div class="res-bar">
-        <span class="res-bar-meta"><span class="cnt-r">${redN} pending</span> · <span class="cnt-g">${grnN} rechecked</span></span>
-        <div class="res-bar-acts">
-          <button type="button" class="res-tog-btn${resShowAll ? ' on' : ''}" id="resShowAllBtn">${resShowAll ? 'Red only' : `Show all (${pool.length})`}</button>
-        </div>
-      </div>`;
-    }
+    html += `<div class="res-bar">
+      <span class="res-bar-meta"><span class="cnt-r">${redN} pending</span>${grnN > 0 ? ` · <span class="cnt-g">${grnN} rechecked</span>` : ''}</span>
+      <div class="res-bar-acts">
+        <button type="button" class="res-tog-btn" id="resTrendsBtn" title="Swab failure trends — Night Hygiene & Swab Matrix (1-year rolling)">Trends</button>
+        ${(grnN > 0 || resShowAll) ? `<button type="button" class="res-tog-btn${resShowAll ? ' on' : ''}" id="resShowAllBtn">${resShowAll ? 'Red only' : `Show all (${pool.length})`}</button>` : ''}
+      </div>
+    </div>`;
   } else {
     const totalPending = redN + nutriData.pendingCount + shelfData.pendingCount + specData.pendingCount;
     const totalAll = pool.length + nutriData.sentCount + shelfData.sentCount + specData.sentCount;
@@ -5427,6 +5703,7 @@ function renderResultsTab(){
         ${badge('Special', specData.pendingCount, '#f87171')}
       </span>
       <div class="res-bar-acts">
+        <button type="button" class="res-tog-btn" id="resTrendsBtn" title="Swab failure trends — Night Hygiene & Swab Matrix (1-year rolling)">Trends</button>
         <button type="button" class="res-tog-btn${resShowAll ? ' on' : ''}" id="resShowAllBtn">${resShowAll ? 'Pending only' : `Show all (${totalAll})`}</button>
         <button type="button" class="res-tog-btn" id="resManualBtn" title="Add Daily fail manually" aria-label="Manual" style="display:inline-flex;align-items:center;padding:4px 8px;">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
@@ -5472,12 +5749,13 @@ function renderResultsTab(){
 
   main.innerHTML = html;
 
-  // Bind Upload, Paste, Manual, Show all
+  // Bind Upload, Paste, Manual, Trends, Show all
   const fi = document.getElementById('resFileInput');
   const dz = document.getElementById('resDropZone');
   const pb = document.getElementById('resPasteBox');
   const mb = document.getElementById('resManualBtn');
   const sab = document.getElementById('resShowAllBtn');
+  const trb = document.getElementById('resTrendsBtn');
 
   const handleFiles = async fileList => {
     const arr = Array.from(fileList || []);
@@ -5518,6 +5796,7 @@ function renderResultsTab(){
   }
   if(mb) mb.addEventListener('click', resOpenManualModal);
   if(sab) sab.addEventListener('click', ()=>{ resShowAll = !resShowAll; renderResultsTab(); });
+  if(trb) trb.addEventListener('click', ()=> resOpenTrendsModal(RES_SWAB_ROLLING_DAYS));
   const cpyNh = document.getElementById('resCopyNhBtn');
   if(cpyNh){
     cpyNh.addEventListener('click', ()=>{
