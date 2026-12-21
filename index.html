@@ -1276,7 +1276,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v93</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v94</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -5239,9 +5239,9 @@ function resOpenSpecialManualModal(editId){
   setTimeout(()=> nameEl.focus(), 30);
 }
 
-// V88/V89: Pending results list for Nutritional (working days: 3/5/7/10, default 10w), Shelf-Life (kill + 14d), Special (custom est or 10w)
+// V88/V89/V94: Reusable builder for Nutritional (working days: 3/5/7/10, default 10w), Shelf-Life (kill + 14d), Special (custom est or 10w)
 // Ordered 1st = earliest estimated result date -> last = latest estimated result date.
-function resRenderSchedPending(tab){
+function resBuildSchedData(tab, includeRec){
   const list = schedList(tab) || [];
   const isSpec = (tab === 'special');
   const isSent = e => isSpec ? !!e.doneYear : schedDone(e);
@@ -5266,78 +5266,69 @@ function resRenderSchedPending(tab){
     return { e, info, baseIso, estIso, taDays, received: isRec(e) };
   };
 
-  const shown = (resShowRec ? sentAll : pendingAll).map(enrich);
-  // Earliest estimated first -> latest estimated last (pending first when Show received is on)
+  const shown = (includeRec ? sentAll : pendingAll).map(enrich);
   shown.sort((a,b) =>
     (a.received === b.received ? 0 : (a.received ? 1 : -1)) ||
     (a.estIso || '9999-99-99').localeCompare(b.estIso || '9999-99-99') ||
     (a.info.name || '').localeCompare(b.info.name || '')
   );
 
-  let html = `<div class="res-bar">
-    <span class="res-bar-meta"><span class="cnt-r">${pendingAll.length} pending</span>${recAll.length ? ` · <span class="cnt-g">${recAll.length} received</span>` : ''}</span>
-    <div class="res-bar-acts">
-      ${isSpec ? `<button type="button" class="res-tog-btn" id="resSpecAddBtn">+ Manual</button>` : ''}
-      ${recAll.length ? `<button type="button" class="res-tog-btn${resShowRec ? ' on' : ''}" id="resShowRecBtn">${resShowRec ? 'Pending only' : `Show all (${sentAll.length})`}</button>` : ''}
-    </div>
-  </div>`;
+  const listHtml = shown.length ? `<ul class="res-bullets" style="padding-left:2px;">` + shown.map(({ e, info, baseIso, estIso, taDays, received }) => {
+    const isDue = !received && estIso && estIso <= todayIso;
+    const estCls = received ? 'is-rec' : (isDue ? 'is-due' : '');
+    const estTxt = estIso ? `Est ${resIsoToShortUk(estIso)}` : 'Est —';
+    const sentTxt = baseIso ? `${tab === 'shelf' && e.killDateIso ? 'Kill' : 'Sent'} ${resIsoToShortUk(baseIso)}` : '';
+    const taBtn = tab === 'nutri'
+      ? `<button type="button" class="res-ta-btn" data-resta="${esc(e.id)}" data-restab="${tab}" title="Tap to change turnaround working days (10w / 3w / 5w / 7w)">${taDays}w</button>`
+      : '';
+    const placeTxt = isSpec ? (e.room || (info.customer && info.customer !== 'Other' && info.customer !== 'Special' ? info.customer : '')) : (info.customer && info.customer !== 'Other' ? info.customer : '');
+    const parts = [
+      `<span class="res-est ${estCls}">${esc(estTxt)}</span>`,
+      placeTxt ? `<b>${esc(placeTxt)}</b>` : '',
+      `<span>${esc(info.name || '')}</span>`,
+      sentTxt ? `<span class="res-extra">${esc(sentTxt)}</span>` : '',
+      received && e.receivedDate ? `<span class="res-extra">✓ ${esc(e.receivedDate)}</span>` : ''
+    ].filter(Boolean);
+    return `<li class="res-pend-li${received ? ' is-rec' : ''}">
+      <div class="res-pend-main">• ${parts.join('<span class="res-dot">·</span>')}${taBtn}</div>
+      ${isSpec ? `<button type="button" class="res-ta-btn" data-reseditsp="${esc(e.id)}" title="Rename / edit date & place" style="margin-left:0;">✎</button>` : ''}
+      <button type="button" class="res-rec-btn${received ? ' on' : ''}" data-resrec="${esc(e.id)}" data-restab="${tab}">${received ? 'Received ✓' : 'Received'}</button>
+      ${isSpec ? `<button type="button" class="res-li-del" data-resdelsp="${esc(e.id)}" title="Delete">✕</button>` : ''}
+    </li>`;
+  }).join('') + `</ul>` : '';
 
-  if(shown.length){
-    html += `<ul class="res-bullets" style="padding-left:2px;">` + shown.map(({ e, info, baseIso, estIso, taDays, received }) => {
-      const isDue = !received && estIso && estIso <= todayIso;
-      const estCls = received ? 'is-rec' : (isDue ? 'is-due' : '');
-      const estTxt = estIso ? `Est ${resIsoToShortUk(estIso)}` : 'Est —';
-      const sentTxt = baseIso ? `${tab === 'shelf' && e.killDateIso ? 'Kill' : 'Sent'} ${resIsoToShortUk(baseIso)}` : '';
-      const taBtn = tab === 'nutri'
-        ? `<button type="button" class="res-ta-btn" data-resta="${esc(e.id)}" title="Tap to change turnaround working days (10w / 3w / 5w / 7w)">${taDays}w</button>`
-        : '';
-      const placeTxt = isSpec ? (e.room || (info.customer && info.customer !== 'Other' && info.customer !== 'Special' ? info.customer : '')) : (info.customer && info.customer !== 'Other' ? info.customer : '');
-      const parts = [
-        `<span class="res-est ${estCls}">${esc(estTxt)}</span>`,
-        placeTxt ? `<b>${esc(placeTxt)}</b>` : '',
-        `<span>${esc(info.name || '')}</span>`,
-        sentTxt ? `<span class="res-extra">${esc(sentTxt)}</span>` : '',
-        received && e.receivedDate ? `<span class="res-extra">✓ ${esc(e.receivedDate)}</span>` : ''
-      ].filter(Boolean);
-      return `<li class="res-pend-li${received ? ' is-rec' : ''}">
-        <div class="res-pend-main">• ${parts.join('<span class="res-dot">·</span>')}${taBtn}</div>
-        ${isSpec ? `<button type="button" class="res-ta-btn" data-reseditsp="${esc(e.id)}" title="Rename / edit date & place" style="margin-left:0;">✎</button>` : ''}
-        <button type="button" class="res-rec-btn${received ? ' on' : ''}" data-resrec="${esc(e.id)}">${received ? 'Received ✓' : 'Received'}</button>
-        ${isSpec ? `<button type="button" class="res-li-del" data-resdelsp="${esc(e.id)}" title="Delete">✕</button>` : ''}
-      </li>`;
-    }).join('') + `</ul>`;
-  }
+  return { pendingCount: pendingAll.length, recCount: recAll.length, sentCount: sentAll.length, shownCount: shown.length, listHtml };
+}
 
-  main.innerHTML = html;
-
-  const recTog = document.getElementById('resShowRecBtn');
-  if(recTog) recTog.addEventListener('click', ()=>{ resShowRec = !resShowRec; renderResultsTab(); });
-  const specAdd = document.getElementById('resSpecAddBtn');
+function resBindSchedActions(rootEl){
+  const specAdd = rootEl.querySelector('#resSpecAddBtn');
   if(specAdd) specAdd.addEventListener('click', ()=> resOpenSpecialManualModal(null));
 
-  main.querySelectorAll('[data-resrec]').forEach(btn => btn.addEventListener('click', ()=>{
-    if(isSpec){
+  rootEl.querySelectorAll('[data-resrec]').forEach(btn => btn.addEventListener('click', ()=>{
+    const t = btn.dataset.restab || resultsSubTab;
+    if(t === 'special'){
       const e = schedList('special').find(x => x.id === btn.dataset.resrec);
       if(!e) return;
       if(e.received){ e.received = false; e.receivedDate = null; }
       else { e.received = true; e.receivedDate = new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
       save(); renderResultsTab();
     } else {
-      toggleSchedReceived(tab, btn.dataset.resrec);
+      toggleSchedReceived(t, btn.dataset.resrec);
     }
   }));
 
-  main.querySelectorAll('[data-reseditsp]').forEach(btn => btn.addEventListener('click', ()=>{
+  rootEl.querySelectorAll('[data-reseditsp]').forEach(btn => btn.addEventListener('click', ()=>{
     resOpenSpecialManualModal(btn.dataset.reseditsp);
   }));
-  main.querySelectorAll('[data-resdelsp]').forEach(btn => btn.addEventListener('click', ()=>{
+  rootEl.querySelectorAll('[data-resdelsp]').forEach(btn => btn.addEventListener('click', ()=>{
     state.special = (state.special || []).filter(x => x.id !== btn.dataset.resdelsp);
     save();
     renderResultsTab();
   }));
 
-  main.querySelectorAll('[data-resta]').forEach(btn => btn.addEventListener('click', ()=>{
-    const e = schedList(tab).find(x => x.id === btn.dataset.resta);
+  rootEl.querySelectorAll('[data-resta]').forEach(btn => btn.addEventListener('click', ()=>{
+    const t = btn.dataset.restab || 'nutri';
+    const e = schedList(t).find(x => x.id === btn.dataset.resta);
     if(!e) return;
     const cycle = [10, 3, 5, 7];
     const cur = Number(e.turnaroundDays) || 10;
@@ -5346,6 +5337,25 @@ function resRenderSchedPending(tab){
     save();
     renderResultsTab();
   }));
+}
+
+function resRenderSchedPending(tab){
+  const isSpec = (tab === 'special');
+  const d = resBuildSchedData(tab, resShowRec);
+
+  let html = `<div class="res-bar">
+    <span class="res-bar-meta"><span class="cnt-r">${d.pendingCount} pending</span>${d.recCount ? ` · <span class="cnt-g">${d.recCount} received</span>` : ''}</span>
+    <div class="res-bar-acts">
+      ${isSpec ? `<button type="button" class="res-tog-btn" id="resSpecAddBtn">+ Manual</button>` : ''}
+      ${d.recCount ? `<button type="button" class="res-tog-btn${resShowRec ? ' on' : ''}" id="resShowRecBtn">${resShowRec ? 'Pending only' : `Show all (${d.sentCount})`}</button>` : ''}
+    </div>
+  </div>`;
+  html += d.listHtml;
+
+  main.innerHTML = html;
+  const recTog = document.getElementById('resShowRecBtn');
+  if(recTog) recTog.addEventListener('click', ()=>{ resShowRec = !resShowRec; renderResultsTab(); });
+  resBindSchedActions(main);
 }
 
 function renderResultsTab(){
@@ -5365,8 +5375,7 @@ function renderResultsTab(){
     repeatCounts.set(k, (repeatCounts.get(k) || 0) + 1);
   });
 
-  // Base pool: Daily shows pending + today/latest batch; All shows full 2-month rolling window.
-  // Default shows ONLY red (pending); tapping "Show all" reveals green (rechecked) items too!
+  // Base pool: Daily shows pending + today/latest batch; All shows full 2-month rolling window + Nutri + Shelf-Life + Special dashboard.
   const todayIso = resTodayIso();
   const pool = isAllView
     ? allItems
@@ -5378,6 +5387,11 @@ function renderResultsTab(){
   const swabs = visible.filter(x => x.cat === 'Swab');
   const water = visible.filter(x => x.cat === 'Water');
   const salm  = visible.filter(x => x.cat === 'Salmonella');
+
+  // On All dashboard, gather Nutritional, Shelf-Life, and Special too!
+  const nutriData = isAllView ? resBuildSchedData('nutri', resShowAll) : null;
+  const shelfData = isAllView ? resBuildSchedData('shelf', resShowAll) : null;
+  const specData  = isAllView ? resBuildSchedData('special', resShowAll) : null;
 
   let html = '';
   if(!isAllView){
@@ -5402,15 +5416,26 @@ function renderResultsTab(){
       </div>`;
     }
   } else {
+    const totalPending = redN + nutriData.pendingCount + shelfData.pendingCount + specData.pendingCount;
+    const totalAll = pool.length + nutriData.sentCount + shelfData.sentCount + specData.sentCount;
+    const badge = (lbl, n, col) => `<span style="color:${n?col:'var(--ink-dim)'};font-weight:${n?800:600};">${lbl} ${n}</span>`;
     html += `<div class="res-bar">
-      <span class="res-bar-meta">2-month rolling · <span class="cnt-r">${redN} pending</span> · <span class="cnt-g">${grnN} rechecked</span></span>
+      <span class="res-bar-meta" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+        ${badge('Daily', redN, 'var(--weekly)')} ·
+        ${badge('Nutri', nutriData.pendingCount, '#60a5fa')} ·
+        ${badge('Shelf', shelfData.pendingCount, 'var(--done)')} ·
+        ${badge('Special', specData.pendingCount, '#f87171')}
+      </span>
       <div class="res-bar-acts">
-        <button type="button" class="res-tog-btn${resShowAll ? ' on' : ''}" id="resShowAllBtn">${resShowAll ? 'Red only' : `Show all (${pool.length})`}</button>
-        <button type="button" class="res-tog-btn" id="resManualBtn" title="Add manually" aria-label="Manual" style="display:inline-flex;align-items:center;padding:4px 8px;">
+        <button type="button" class="res-tog-btn${resShowAll ? ' on' : ''}" id="resShowAllBtn">${resShowAll ? 'Pending only' : `Show all (${totalAll})`}</button>
+        <button type="button" class="res-tog-btn" id="resManualBtn" title="Add Daily fail manually" aria-label="Manual" style="display:inline-flex;align-items:center;padding:4px 8px;">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
         </button>
       </div>
     </div>`;
+    if(totalPending === 0 && !resShowAll && totalAll === 0){
+      html += `<div class="empty" style="padding:24px 12px;">No pending results across Daily, Nutritional, Shelf-Life, or Special.</div>`;
+    }
   }
 
   if(resLastToast && !isAllView){
@@ -5420,6 +5445,30 @@ function renderResultsTab(){
   html += resBuildSectionHtml('Salmonella', 'is-salm', salm, repeatCounts, isAllView);
   html += resBuildSectionHtml('Swabs', '', swabs, repeatCounts, isAllView);
   html += resBuildSectionHtml('Water', 'is-water', water, repeatCounts, isAllView);
+
+  if(isAllView){
+    if(nutriData.shownCount){
+      html += `<div class="res-sec">
+        <h3 class="res-sec-hd" style="color:#60a5fa;border-bottom-color:#60a5fa;">Nutritional</h3>
+        ${nutriData.listHtml}
+      </div>`;
+    }
+    if(shelfData.shownCount){
+      html += `<div class="res-sec">
+        <h3 class="res-sec-hd" style="color:var(--done);border-bottom-color:var(--done);">Shelf-Life</h3>
+        ${shelfData.listHtml}
+      </div>`;
+    }
+    if(specData.shownCount){
+      html += `<div class="res-sec">
+        <div class="res-subgrp-row" style="margin-bottom:6px;">
+          <h3 class="res-sec-hd" style="color:#f87171;border-bottom-color:#f87171;margin:0;">Special</h3>
+          <button type="button" class="res-tog-btn" id="resSpecAddBtn">+ Manual</button>
+        </div>
+        ${specData.listHtml}
+      </div>`;
+    }
+  }
 
   main.innerHTML = html;
 
@@ -5497,6 +5546,9 @@ function renderResultsTab(){
       }
     });
   }
+
+  // Bind Nutritional / Shelf-Life / Special controls when rendered on All dashboard
+  if(isAllView) resBindSchedActions(main);
 
   // Tap bullet line to toggle red <-> green; ✕ removes
   main.querySelectorAll('[data-restog]').forEach(btn => btn.addEventListener('click', ()=>{
