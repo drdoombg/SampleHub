@@ -1276,7 +1276,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v91</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v92</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -1723,6 +1723,7 @@
           <button class="btn ghost" id="entryBtnBulkDate" style="padding:6px 12px; font-size:12px;">Edit DATES</button>
           <button class="btn ghost" id="entryBtnBulkTimeAll" style="padding:6px 12px; font-size:12px;">Edit TIME (All)</button>
           <button class="btn ghost" id="entryBtnBulkTime" style="padding:6px 12px; font-size:12px;">Edit TIME (Each)</button>
+          <button class="btn ghost" id="entryBtnBulkSpecial" style="padding:6px 12px; font-size:12px; color:#fca5a5; border-color:rgba(239,68,68,.45);">Mark Special</button>
           <button class="btn ghost" id="entryBtnBulkDelete" style="padding:6px 12px; font-size:12px; color:#ff9b9b;">Delete</button>
         </div>
       </div>
@@ -6906,6 +6907,37 @@ function entrySnapshotSubHistory(recsOverride, dayKeyOverride){
     if(changed && typeof save === 'function') save();
   }catch(_e){}
 }
+function entryLogRecordAsSpecial(rec){
+  if(!rec) return false;
+  rec.isSpecial = true;
+  rec._specialLogged = true;
+  const now = new Date();
+  const ukDate = now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+  const m = (typeof entryMimsRowFor === 'function') ? entryMimsRowFor(rec.mimsBarcode || rec.barcode) : null;
+  const name = String(rec.desc || (m && m.descrptn) || 'Special Sample').trim();
+  const ret = String((rec.manualCellOverrides && rec.manualCellOverrides.RETAILER) || (m && m.retailer) || '').trim();
+  const room = String((rec.manualCellOverrides && rec.manualCellOverrides.OTHER_ID) || (m && m.other_id) || '').trim();
+  const place = (ret && ret.toLowerCase() !== '2sisters') ? ret : room;
+  const kdIso = rec.kdate ? String(rec.kdate).slice(0,10) : resTodayIso();
+  const list = (state.special ||= []);
+  const normN = name.toLowerCase();
+  const dup = list.find(x => !x.received && String(x.name||'').trim().toLowerCase() === normN && (x.killDateIso || '') === kdIso);
+  if(dup) return false;
+  list.push({
+    id: 'sp_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    name,
+    customer: place || 'Other',
+    room: place,
+    month: now.getMonth(),
+    doneYear: now.getFullYear(),
+    doneDate: ukDate,
+    killDateIso: kdIso,
+    estDateIso: resAddWorkingDaysIso(kdIso, 10),
+    received: false,
+    fromSpecialBtn: true
+  });
+  return true;
+}
 function entryCaptureSpecialNewRecords(){
   try{
     if(entryKnownRecKeys === null){
@@ -6913,40 +6945,12 @@ function entryCaptureSpecialNewRecords(){
       return;
     }
     let addedSpecial = false;
-    const now = new Date();
-    const ukDate = now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
     for(const rec of entryRecords){
       const key = `${rec.num}|${rec.time||''}`;
       if(entryKnownRecKeys.has(key)) continue;
       entryKnownRecKeys.add(key);
       if(specialMode && !rec._specialLogged){
-        rec.isSpecial = true;
-        rec._specialLogged = true;
-        const m = (typeof entryMimsRowFor === 'function') ? entryMimsRowFor(rec.mimsBarcode || rec.barcode) : null;
-        const name = String(rec.desc || (m && m.descrptn) || 'Special Sample').trim();
-        const ret = String((rec.manualCellOverrides && rec.manualCellOverrides.RETAILER) || (m && m.retailer) || '').trim();
-        const room = String((rec.manualCellOverrides && rec.manualCellOverrides.OTHER_ID) || (m && m.other_id) || '').trim();
-        const place = (ret && ret.toLowerCase() !== '2sisters') ? ret : room;
-        const kdIso = rec.kdate ? String(rec.kdate).slice(0,10) : resTodayIso();
-        const list = (state.special ||= []);
-        const normN = name.toLowerCase();
-        const dup = list.find(x => !x.received && String(x.name||'').trim().toLowerCase() === normN && (x.killDateIso || '') === kdIso);
-        if(!dup){
-          list.push({
-            id: 'sp_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6),
-            name,
-            customer: place || 'Other',
-            room: place,
-            month: now.getMonth(),
-            doneYear: now.getFullYear(),
-            doneDate: ukDate,
-            killDateIso: kdIso,
-            estDateIso: resAddWorkingDaysIso(kdIso, 10),
-            received: false,
-            fromSpecialBtn: true
-          });
-          addedSpecial = true;
-        }
+        if(entryLogRecordAsSpecial(rec)) addedSpecial = true;
       }
     }
     if(addedSpecial){
@@ -10254,18 +10258,28 @@ function rapidUbCalendar(el, opts){
    Hot Wings: count → one kill-date calendar per pack → pack = previous day,
    times 1800, 1900, 2000 … */
 const RAPID_SC = {
-  nine:    { label:'9 Piece',          color:'#5ab4ff',                 match: m => rapidNorm(m.retailer)==='kfc' && rapidNorm(m.descrptn)==='9 piece' },
-  dark:    { label:'Dark Meat',        color:'#4cd38f',          match: m => rapidNorm(m.retailer)==='kfc' && rapidNorm(m.descrptn)==='dark meat' },
-  wings:   { label:'Hot Wings',        color:'#f2c94c',          match: m => rapidNorm(m.retailer)==='kfc' && rapidNorm(m.descrptn)==='hot wings' },
-  aldi600: { label:'Aldi 600',         color:'#4a74e0',                 match: m => rapidNorm(m.retailer)==='aldi'  && rapidNorm(m.descrptn).includes('drum fillet') && rapidNorm(m.size).replace(/\s/g,'')==='600g' },
-  coop400: { label:'Co-op 400',        color:'coop',             match: m => rapidNorm(m.retailer)==='co-op' && rapidNorm(m.descrptn).includes('drum fillet') && rapidNorm(m.size).replace(/\s/g,'')==='400g' },
-  bb11:    { label:'M&S BB 1.1',       color:'#5aa9f2',          match: m => m.barcode === 'MSBUTTER11' },
-  bb18:    { label:'M&S BB 1.8',       color:'#5aa9f2',          match: m => m.barcode === 'MSBUTTER18' },
-  piri11:  { label:'Piri Piri 1.1',    color:'#c08a5b',          match: m => m.barcode === 'MSPIRI11' },
-  piri18:  { label:'Piri Piri 1.8',    color:'#c08a5b',          match: m => m.barcode === 'MSPIRI18' },
-  bbq11:   { label:'BBQ 1.1',          color:'#e56b55',          match: m => m.barcode === 'MSBBQ11' },
-  bbq18:   { label:'BBQ 1.8',          color:'#e56b55',          match: m => m.barcode === 'MSBBQ18' }
+  nine:    { label:'9 Piece',          dept:'kfc',       color:'#5ab4ff', match: m => rapidNorm(m.retailer)==='kfc' && rapidNorm(m.descrptn)==='9 piece' },
+  dark:    { label:'Dark Meat',        dept:'kfc',       color:'#4cd38f', match: m => rapidNorm(m.retailer)==='kfc' && rapidNorm(m.descrptn)==='dark meat' },
+  wings:   { label:'Hot Wings',        dept:'kfc',       color:'#f2c94c', match: m => rapidNorm(m.retailer)==='kfc' && rapidNorm(m.descrptn)==='hot wings' },
+  aldi600: { label:'Aldi 600',         dept:'cutting',   color:'#4a74e0', match: m => rapidNorm(m.retailer)==='aldi'  && rapidNorm(m.descrptn).includes('drum fillet') && rapidNorm(m.size).replace(/\s/g,'')==='600g' },
+  coop400: { label:'Co-op 400',        dept:'cutting',   color:'coop',    match: m => rapidNorm(m.retailer)==='co-op' && rapidNorm(m.descrptn).includes('drum fillet') && rapidNorm(m.size).replace(/\s/g,'')==='400g' },
+  bb11:    { label:'M&S BB 1.1',       dept:'wholebird', color:'#5aa9f2', match: m => m.barcode === 'MSBUTTER11' },
+  bb18:    { label:'M&S BB 1.8',       dept:'wholebird', color:'#5aa9f2', match: m => m.barcode === 'MSBUTTER18' },
+  piri11:  { label:'Piri Piri 1.1',    dept:'wholebird', color:'#c08a5b', match: m => m.barcode === 'MSPIRI11' },
+  piri18:  { label:'Piri Piri 1.8',    dept:'wholebird', color:'#c08a5b', match: m => m.barcode === 'MSPIRI18' },
+  bbq11:   { label:'BBQ 1.1',          dept:'wholebird', color:'#e56b55', match: m => m.barcode === 'MSBBQ11' },
+  bbq18:   { label:'BBQ 1.8',          dept:'wholebird', color:'#e56b55', match: m => m.barcode === 'MSBBQ18' }
 };
+// V92: Inside Fresh Kills (not P-toggled), 8am rule applies to KFC & Cutting shortcuts, NOT Wholebirds.
+// Outside a scan session (★ home screen), 8am rule applies to all shortcuts.
+function rapidShortcutDatesFor(key, md){
+  const item = RAPID_SC[key];
+  if(!md) return rapidEightAmDates();
+  if(md === RAPID_SCAN_MODES.fresh && item && (item.dept === 'kfc' || item.dept === 'cutting')){
+    return rapidEightAmDates();
+  }
+  return { k: md.k(), p: md.p() };
+}
 const RAPID_SHIFT_ORDER = ['Weekly', 'EOL', 'Monthly', 'Daily'];
 function rapidShortcutRows(item){
   const byShift = {};
@@ -10390,14 +10404,19 @@ function rapidShortcuts(){
     rapidRemList = null;   // exiting Remaining → next open rebuilds compacted list
   }
   const md = rapidEffectiveMode();
-  const ed = md ? null : rapidEightAmDates();
+  const ed = rapidEightAmDates();
+  const isFreshPre8 = (md === RAPID_SCAN_MODES.fresh && new Date().getHours() < 8);
   const nextN = entryOverrideNum || entryNextNumber();
   // V53/V66/V71/V73: one list, grouped — KFC (9 Piece & Dark Meat split 7D/9D) · M&S BB + Piri + BBQ · Aldi + Co-op · wizards.
   const grid = (cols, html) => `<div class="entry-picker-grid rapid-sc-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));">${html}</div>`;
+  const subHint = !md
+    ? `One tap adds one entry · Kill ${rapidFmt(ed.k)} · Pack ${rapidFmt(ed.p)} (8am rule)`
+    : (isFreshPre8
+        ? `Wholebirds: Kill ${rapidFmt(md.k())} · KFC/Cutting (8am): Kill ${rapidFmt(ed.k)} · Pack ${rapidFmt(md.p())}`
+        : `One tap adds one entry · Kill ${rapidFmt(md.k())} · Pack ${rapidFmt(md.p())}`);
   rapidOvShow(
     (md ? `Shortcuts · ${md.title}` : 'Shortcuts') + ` · Next #${nextN}`,
-    md ? `One tap adds one entry · Kill ${rapidFmt(md.k())} · Pack ${rapidFmt(md.p())}`
-       : `One tap adds one entry · Kill ${rapidFmt(ed.k)} · Pack ${rapidFmt(ed.p)} (8am rule)`,
+    subHint,
     grid(3,
       rapidScSplitBtn('nine', 'rgba(90,180,255,.55)', 'rgba(90,180,255,.15)') +
       rapidScSplitBtn('dark', 'rgba(76,211,143,.55)', 'rgba(76,211,143,.15)') +
@@ -10472,10 +10491,12 @@ function rapidShortcutsPiri(){ rapidShortcuts(); }
 function rapidShortcutsOthers(){ rapidShortcuts(); }
 function rapidScBind(redraw){
   const addKey = (key, extra, flashId)=>{
-    // V51/V66: opened from a scan session → active session dates (including F/P toggle).
-    // Outside a scan session → rapidEightAmDates() (before 08:00 prev day / today; from 08:00 today / today).
+    // V51/V66/V92: outside scan session (★) → 8am rule for all shortcuts;
+    // inside Fresh Kills → 8am rule for KFC & Cutting only (Wholebirds stay Fresh Kills today/today);
+    // inside PK/TP, PK/PP, or toggled mode → active session dates.
     const md = rapidEffectiveMode();
-    if(md){ extra = Object.assign({ kdate: md.k(), pdate: md.p() }, extra || {}); }
+    const d = rapidShortcutDatesFor(key, md);
+    extra = Object.assign({ kdate: d.k, pdate: d.p }, extra || {});
     const res = rapidQuickAdd(key, extra);
     if(res){
       rapidScTriggerFlash(flashId || key);
@@ -13256,10 +13277,11 @@ function entryRenderSimplifiedRow(r){
   // V75: compact traced farm/shed line under Neck & Caeca rows when Traced mode is active
   let traceSubHtml = '';
   if(typeof traceBuildSubHtml === 'function') traceSubHtml = traceBuildSubHtml(r);
+  const specTag = r.isSpecial ? '<span style="display:inline-block;margin-left:5px;padding:0 4px;border-radius:4px;font-size:10px;font-weight:800;background:rgba(239,68,68,.22);color:#ff6b6b;border:1px solid rgba(239,68,68,.5);vertical-align:middle;" title="Special sample">S</span>' : '';
   const delBtn = entrySelectMode ? '' : `<button class="sched-del" data-entrydel="${entryRecords.indexOf(r)}" style="padding:2px 4px;font-size:11px;float:right;">✕</button>`;
   return `<tr class="${selected?'entry-row-selected':''}" data-entrynum="${r.num}">
     <td class="mono" style="font-size:11px;">${numLabel}</td>
-    <td style="font-size:12px;line-height:1.25;">${esc(r.desc)}${traceSubHtml}</td>
+    <td style="font-size:12px;line-height:1.25;">${esc(r.desc)}${specTag}${traceSubHtml}</td>
     <td class="mono" style="font-size:11px;">${killLabel}</td>
     <td class="mono" style="font-size:11px;color:${r.useByOverride!=null?'var(--done)':'var(--ink-dim)'}">${ubLabel}</td>
     <td class="mono" style="font-size:11px;padding-left:3px;padding-right:3px;">${timeEditable}</td>
@@ -13417,6 +13439,26 @@ document.getElementById('entryBtnBulkTimeAll').addEventListener('click', ()=>{
   document.getElementById('entryTimeEditCard').classList.remove('hidden');
   document.getElementById('entryTimeEditCard').scrollIntoView({behavior:'smooth', block:'end'});
   input.focus();
+});
+
+// V92: "Mark Special": tag already-added selected records as Special samples
+// (same behaviour as the universal S header button) and log them into Results -> Special.
+document.getElementById('entryBtnBulkSpecial').addEventListener('click', ()=>{
+  if(!entrySelectedNums.size) return;
+  let marked = 0, addedSpec = 0;
+  entryRecords.forEach(r=>{
+    if(!entrySelectedNums.has(r.num)) return;
+    marked++;
+    if(entryLogRecordAsSpecial(r)) addedSpec++;
+  });
+  entrySelectedNums.clear(); entrySelectAnchorNum = null;
+  entrySelectMode = false;
+  document.getElementById('entryBtnSelectMode').classList.remove('on');
+  if(addedSpec > 0 && typeof save === 'function') save();
+  entrySaveLocal();
+  renderEntryAll();
+  if(typeof currentTab !== 'undefined' && currentTab === 'results' && resultsSubTab === 'special') renderResultsTab();
+  try{ entryFlashToast(`Marked ${marked} as Special → Results → Special`); }catch(_e){}
 });
 
 // "Delete selected": remove every selected record, leaving a tombstone per
