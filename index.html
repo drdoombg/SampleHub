@@ -730,6 +730,26 @@
   .nh-kp-chip { font-size:11px; font-family:monospace; font-weight:700; padding:3px 7px; border-radius:6px;
     background:var(--panel-2); border:1px solid var(--line); color:var(--ink-dim); }
   .nh-kp-chip b { color:var(--done); }
+  .nh-kp-letters { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
+  .nh-kp-lbtn { flex:1 0 32px; max-width:44px; height:32px; border-radius:8px; border:1px solid var(--line);
+    background:var(--panel-2); color:var(--ink); font-family:monospace; font-size:13px; font-weight:800;
+    cursor:pointer; display:grid; place-items:center; padding:0; }
+  .nh-kp-lbtn.on { background:#38bdf8; border-color:#38bdf8; color:#082032; }
+  .nh-kp-lbtn.done:not(.on) { border-color:rgba(56,191,138,.45); color:var(--done); opacity:.75; }
+  .nh-kp-warn { margin:6px 0 8px; padding:10px 11px; border-radius:10px; background:rgba(239,68,68,.16);
+    border:1.5px solid #ef4444; color:#fecaca; font-size:12.5px; line-height:1.35; }
+  .nh-kp-warn b { color:#ff6b6b; }
+  .nh-kp-warn-acts { display:flex; gap:8px; margin-top:8px; }
+  .nh-kp-warn-acts button { flex:1; padding:8px 10px; border-radius:8px; font-size:12.5px; font-weight:800;
+    cursor:pointer; font-family:inherit; border:1px solid var(--line); }
+  .nh-kp-warn-add { background:rgba(239,68,68,.28); border-color:#ef4444 !important; color:#fff; }
+  .nh-kp-warn-cancel { background:var(--panel-2); color:var(--ink); }
+  .res-subgrp-row { display:flex; align-items:center; justify-content:space-between; gap:6px; margin:0 0 6px; }
+  .res-subgrp-row .res-subgrp-hd { margin:0; }
+  .res-copy-btn { background:var(--panel-2); border:1px solid var(--line); color:var(--ink-dim); border-radius:6px;
+    padding:2px 8px; font-size:11px; font-weight:700; cursor:pointer; font-family:inherit; }
+  .res-copy-btn:active { background:var(--panel); }
+  .res-copy-btn.copied { border-color:var(--done); color:var(--done); background:rgba(56,191,138,.14); }
   .rapid-scan-extra:empty { display:none; }
   .rapid-scan-extra .rapid-tile { aspect-ratio:auto; height:50px; font-size:13px; line-height:1.1; padding:2px 4px; }
   .rapid-scan-extra .rapid-tile.mid { grid-column:2; }
@@ -1256,7 +1276,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v90</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v91</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -1643,10 +1663,12 @@
       <div class="entry-picker-grid" id="entryNightHygieneLetters"></div>
       <div id="entryNightHygieneEntries" class="hidden" style="max-height:340px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:2px 0; margin-top:4px;"></div>
       <div id="entryNhKeypadPane" class="nh-kp-pane hidden">
+        <div class="nh-kp-letters" id="entryNhKeypadLetters"></div>
         <div class="nh-kp-top">
           <div class="nh-kp-next">Next <b id="entryNhKeypadNext">#1</b></div>
           <div class="nh-kp-flash" id="entryNhKeypadFlash">Type 2 digits (e.g. 03, 46)</div>
         </div>
+        <div class="nh-kp-warn hidden" id="entryNhKeypadWarn"></div>
         <div class="entry-keypad-wrap-inner" style="margin-bottom:6px;">
           <div class="entry-keypad-slots" id="entryNhKeypadSlots"></div>
           <input type="text" id="entryNhKeypadInput" class="entry-wizard-time-input" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
@@ -4406,6 +4428,11 @@ function resAnalyseRowV87(row){
     };
   }
 
+  const cleanCell = v => { const s = String(v || '').trim(); return (!s || s === '.') ? '' : s; };
+  const rawRet = cleanCell(row.RETAILER);
+  const cleanCustomer = (rawRet && rawRet.toLowerCase() !== '2sisters') ? rawRet : '';
+  const cleanComms = cleanCell(row.COMMS);
+
   // 2) Water: ONLY Coliforms >= 1 or E. coli >= 1 (ignore TAC / TVC 22 / TVC 37)
   if(isWater){
     const coliRaw = row.ColiW ?? row.ColiW44 ?? row.ColiF;
@@ -4423,6 +4450,8 @@ function resAnalyseRowV87(row){
       code,
       desc: dName || 'Water sample',
       room,
+      customer: cleanCustomer,
+      comms: cleanComms,
       salmGroup: '',
       detail: parts.join(' · ')
     };
@@ -4450,6 +4479,8 @@ function resAnalyseRowV87(row){
       code,
       desc: dName || 'Swab',
       room,
+      customer: cleanCustomer,
+      comms: cleanComms,
       salmGroup: '',
       detail: parts.join(' · ')
     };
@@ -4595,6 +4626,8 @@ function resPruneAndNormalize(){
       code,
       desc,
       room,
+      customer: String(raw.customer || '').trim(),
+      comms: String(raw.comms || '').trim(),
       salmGroup: String(raw.salmGroup || '').trim(),
       detail: String(raw.detail || (Array.isArray(raw.flags) ? raw.flags.map(f=>f.msg).join(' · ') : '')).trim(),
       sampleDateIso,
@@ -4719,6 +4752,8 @@ function resIngestRows(rawRows, label){
       code: hit.code,
       desc: hit.desc,
       room: hit.room,
+      customer: hit.customer || '',
+      comms: hit.comms || '',
       salmGroup: hit.salmGroup,
       detail: hit.detail,
       sampleDateIso,
@@ -4734,7 +4769,7 @@ function resIngestRows(rawRows, label){
     const existing = (sampnum && byCert.get(sampnum)) || byManualFb.get(fbKey);
 
     if(existing){
-      // Deduplicate: preserve rechecked status & recheckDate, refresh detail/group/batchId
+      // Deduplicate: preserve rechecked status & recheckDate, refresh detail/group/customer/comms/batchId
       existing.batchId = batchId;
       if(sampnum && !existing.sampnum){
         existing.sampnum = sampnum;
@@ -4746,6 +4781,8 @@ function resIngestRows(rawRows, label){
       if(cand.salmGroup) existing.salmGroup = cand.salmGroup;
       if(cand.code && !existing.code) existing.code = cand.code;
       if(cand.room && !existing.room) existing.room = cand.room;
+      if(cand.customer) existing.customer = cand.customer;
+      if(cand.comms) existing.comms = cand.comms;
       dupes++;
     } else {
       state.resultsDaily.unshift(cand);
@@ -4849,8 +4886,10 @@ function resBuildDateBulletsHtml(items, repeatCounts, showTrends){
           const rep = showTrends ? (repeatCounts.get(ptKey) || 0) : 0;
           const parts = [];
           if(it.code) parts.push(`<span class="res-code-txt">${esc(it.code)}</span>`);
+          if(it.customer && it.subGroup === 'Swab Matrix') parts.push(`<b>${esc(it.customer)}</b>`);
           parts.push(`<span>${esc(it.desc)}</span>`);
           if(it.room) parts.push(`<span class="res-extra">${esc(it.room)}</span>`);
+          if(it.comms) parts.push(`<span class="res-extra">${esc(it.comms)}</span>`);
           if(isSalm) parts.push(`<b>Salmonella${it.salmGroup ? ' · ' + esc(it.salmGroup) : ''}</b>`);
           else if(it.detail) parts.push(`<span class="res-extra">${esc(it.detail)}</span>`);
           if(it.rechecked && it.recheckDate) parts.push(`<span class="res-extra">✓ ${esc(resIsoToShortUk(it.recheckDateIso) || it.recheckDate)}</span>`);
@@ -4864,6 +4903,17 @@ function resBuildDateBulletsHtml(items, repeatCounts, showTrends){
   }).join('');
 }
 
+function resFormatNhCopyText(nhItems){
+  const sorted = (nhItems || []).slice().sort((a,b) =>
+    (b.sampleDateIso || '').localeCompare(a.sampleDateIso || '') ||
+    (a.code || a.desc || '').localeCompare(b.code || b.desc || '', undefined, { numeric:true })
+  );
+  return sorted.map(it => {
+    const dt = it.sampleDate || (it.sampleDateIso ? resIsoToUk(it.sampleDateIso) : '');
+    return [it.code, it.desc, it.room, dt, it.comms].filter(Boolean).join(' · ');
+  }).join('\n');
+}
+
 function resBuildSectionHtml(title, cls, items, repeatCounts, showTrends){
   if(!items.length) return '';
   if(title === 'Swabs'){
@@ -4871,7 +4921,7 @@ function resBuildSectionHtml(title, cls, items, repeatCounts, showTrends){
     const ctrl = items.filter(x => x.subGroup === 'Control Swabs');
     const mx   = items.filter(x => x.subGroup === 'Swab Matrix');
     const leftHtml =
-      `<div class="res-subgrp-hd">Night Hygiene</div>` +
+      `<div class="res-subgrp-row"><div class="res-subgrp-hd">Night Hygiene</div>${nh.length ? `<button type="button" class="res-copy-btn" id="resCopyNhBtn" title="Copy Night Hygiene swabs (code, description, room, date, comments)">Copy</button>` : ''}</div>` +
       (nh.length ? resBuildDateBulletsHtml(nh, repeatCounts, showTrends) : `<div style="font-size:11.5px;color:var(--ink-dim);padding:2px 0;">—</div>`) +
       (ctrl.length ? `<div class="res-ctrl-sub"><div class="res-ctrl-hd">Control Swabs</div>${resBuildDateBulletsHtml(ctrl, repeatCounts, showTrends)}</div>` : '');
     const rightHtml =
@@ -5419,6 +5469,34 @@ function renderResultsTab(){
   }
   if(mb) mb.addEventListener('click', resOpenManualModal);
   if(sab) sab.addEventListener('click', ()=>{ resShowAll = !resShowAll; renderResultsTab(); });
+  const cpyNh = document.getElementById('resCopyNhBtn');
+  if(cpyNh){
+    cpyNh.addEventListener('click', ()=>{
+      const nhVisible = swabs.filter(x => (x.subGroup || 'Night Hygiene') === 'Night Hygiene');
+      const txt = resFormatNhCopyText(nhVisible);
+      if(!txt) return;
+      const done = ()=>{
+        cpyNh.textContent = 'Copied ✓';
+        cpyNh.classList.add('copied');
+        setTimeout(()=>{ cpyNh.textContent = 'Copy'; cpyNh.classList.remove('copied'); }, 1800);
+      };
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(done).catch(()=>{
+          const ta = document.createElement('textarea');
+          ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          try{ document.execCommand('copy'); done(); }catch(_e){}
+          ta.remove();
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try{ document.execCommand('copy'); done(); }catch(_e){}
+        ta.remove();
+      }
+    });
+  }
 
   // Tap bullet line to toggle red <-> green; ✕ removes
   main.querySelectorAll('[data-restog]').forEach(btn => btn.addEventListener('click', ()=>{
@@ -7990,11 +8068,14 @@ let entryNhRecheck = false;  // V51b: R lit → new swabs get COMMS "Recheck"
 let entryNhKeypadMode = false; // V90: circular keypad button beside R → continuous 2-digit entry (e.g. H__ -> 46 03 30...)
 let entryNhKeypadBuf = '';
 let entryNhKeypadFlash = { cls:'', text:'Type 2 digits (e.g. 03, 46)' };
+let entryNhKeypadPendingExtra = null; // V91: { barcode, code, desc } awaiting override when not in this week's schedule
 document.getElementById('entryNhRecheck').addEventListener('click', ()=>{
   entryNhRecheck = !entryNhRecheck;
   document.getElementById('entryNhRecheck').classList.toggle('on', entryNhRecheck);
   if(navigator.vibrate) navigator.vibrate(20);
   if(entryNhKeypadMode && entryNhCurrentLetter && entryNhCurrentLetter !== NH_WATER){
+    if(entryNhRecheck) entryNhKeypadPendingExtra = null;
+    entryNhKeypadRender();
     const inp = document.getElementById('entryNhKeypadInput');
     if(inp) try{ inp.focus(); }catch(_e){}
   }
@@ -8006,6 +8087,10 @@ document.getElementById('entryNhKeypadBtn').addEventListener('click', ()=>{
   if(navigator.vibrate) navigator.vibrate(20);
   if(entryNhCurrentLetter && entryNhCurrentLetter !== NH_WATER){
     entryNightHygieneShowLetter(entryNhCurrentLetter);
+  } else if(entryNhKeypadMode){
+    const schedLetters = [...new Set(schedNhThisWeek().map(c => c[0] && c[0].toUpperCase()).filter(Boolean))].sort();
+    const firstL = schedLetters[0] || entryNightHygieneLetters()[0];
+    if(firstL) entryNightHygieneShowLetter(firstL);
   }
 });
 
@@ -8184,6 +8269,24 @@ function entryNhKeypadRenderSlots(){
 function entryNhKeypadRender(){
   if(!entryNhCurrentLetter || entryNhCurrentLetter === NH_WATER) return;
   const L = entryNhCurrentLetter.toUpperCase();
+  const schedList = schedNhThisWeek().map(c => c.toUpperCase());
+  const schedSet = new Set(schedList);
+  const sentSet = schedSentSet();
+
+  // V91: Quick letter switcher bar — shows letters present in this week's schedule (or all MIMS letters when R Recheck is ON)
+  const letWrap = document.getElementById('entryNhKeypadLetters');
+  if(letWrap){
+    const allLetters = entryNightHygieneLetters();
+    const schedLetters = [...new Set(schedList.map(c => c[0]).filter(Boolean))].sort();
+    let letters = entryNhRecheck ? allLetters : (schedLetters.length ? schedLetters : allLetters);
+    if(!letters.includes(L)) letters = [...letters, L].sort();
+    letWrap.innerHTML = letters.map(ch => {
+      const dueForL = schedList.filter(c => c[0] === ch);
+      const isDoneL = !entryNhRecheck && dueForL.length > 0 && dueForL.every(c => sentSet.has('S:' + c));
+      return `<button type="button" class="nh-kp-lbtn${ch===L?' on':''}${isDoneL?' done':''}" data-nh-kpletter="${esc(ch)}" title="Switch to ${esc(ch)}${isDoneL?' (all sent this week)':''}">${esc(ch)}</button>`;
+    }).join('');
+  }
+
   const nextEl = document.getElementById('entryNhKeypadNext');
   if(nextEl) nextEl.textContent = '#' + entryNextNumber();
   const flEl = document.getElementById('entryNhKeypadFlash');
@@ -8191,11 +8294,42 @@ function entryNhKeypadRender(){
     flEl.className = 'nh-kp-flash' + (entryNhKeypadFlash.cls ? (' ' + entryNhKeypadFlash.cls) : '');
     flEl.textContent = entryNhKeypadFlash.text || 'Type 2 digits (e.g. 03, 46)';
   }
+
+  // V91: Red out-of-schedule warning box (with Add anyway / Cancel override)
+  const warnEl = document.getElementById('entryNhKeypadWarn');
+  if(warnEl){
+    if(entryNhKeypadPendingExtra){
+      const px = entryNhKeypadPendingExtra;
+      warnEl.innerHTML = `<div>⚠️ <b>${esc(px.code)}</b> is NOT on Week ${schedWeekNo()} schedule${px.desc ? ` <span style="opacity:.85;">(${esc(px.desc)})</span>` : ''}</div>
+        <div class="nh-kp-warn-acts">
+          <button type="button" class="nh-kp-warn-add" id="entryNhWarnAddBtn">Add anyway</button>
+          <button type="button" class="nh-kp-warn-cancel" id="entryNhWarnCancelBtn">Cancel</button>
+        </div>`;
+      warnEl.classList.remove('hidden');
+    } else {
+      warnEl.innerHTML = '';
+      warnEl.classList.add('hidden');
+    }
+  }
+
   entryNhKeypadRenderSlots();
-  // Alpha-suffix swabs for this letter (e.g. HA/HB, AA/AB, BA/BB, CA/CB, etc.)
+
+  // V91: Alpha-suffix swabs — normal mode shows ONLY this week's scheduled alpha swabs (e.g. AA/AB or GA/GB/HA/HB);
+  // when R (Recheck) is ON, shows the current letter's alpha swabs so any alpha swab can be rechecked.
   const alphaWrap = document.getElementById('entryNhKeypadAlpha');
   if(alphaWrap){
-    const alphaRows = entryNightHygieneRowsForLetter(L).filter(m => !/^\d+$/.test(String(m.line||'').trim().slice(1)));
+    let alphaRows = [];
+    if(entryNhRecheck){
+      alphaRows = entryNightHygieneRowsForLetter(L).filter(m => !/^\d+$/.test(String(m.line||'').trim().slice(1)));
+    } else {
+      const schedAlphas = schedList.filter(c => /^[A-Z][A-Z]+$/.test(c));
+      const allNh = entryNightHygieneRows();
+      const seenA = new Set();
+      schedAlphas.forEach(ac => {
+        const hit = allNh.find(m => String(m.line||'').trim().toUpperCase() === ac);
+        if(hit && !seenA.has(ac)){ seenA.add(ac); alphaRows.push(hit); }
+      });
+    }
     alphaWrap.innerHTML = alphaRows.map(m => {
       const code = String(m.line || '').trim().toUpperCase();
       const cnt = entryNhAddedThisSession.get(m.barcode) || 0;
@@ -8208,6 +8342,26 @@ function entryNhKeypadRender(){
     const tail = entryNhUndoStack.slice(-8);
     recWrap.innerHTML = tail.map(x => `<span class="nh-kp-chip"><b>#${x.num}</b> ${esc(x.code || '')}</span>`).join('');
   }
+}
+function entryNhKeypadAddOrWarn(hit, forceOverride){
+  const code = String(hit.line || '').trim().toUpperCase();
+  const desc = (hit.descrptn || hit.material || '').trim();
+  const schedSet = new Set(schedNhThisWeek().map(c => c.toUpperCase()));
+  // Normal entry (R OFF): warn in bright red if swab is NOT on this week's schedule
+  if(!forceOverride && !entryNhRecheck && schedSet.size > 0 && !schedSet.has(code)){
+    entryNhKeypadPendingExtra = { barcode: hit.barcode, code, desc };
+    entryNhKeypadFlash = { cls:'bad', text:`⚠️ ${code} not on Week ${schedWeekNo()} schedule` };
+    if(navigator.vibrate) navigator.vibrate([80, 40, 80]);
+    entryNhKeypadRender();
+    return false;
+  }
+  entryNhKeypadPendingExtra = null;
+  const numAdded = entryNightHygieneAddRow(hit.barcode);
+  const cnt = entryNhAddedThisSession.get(hit.barcode) || 1;
+  entryNhKeypadFlash = { cls:'ok', text:`✓ #${numAdded} · ${code}${cnt>1?` (×${cnt})`:''}${desc ? (' · ' + desc) : ''}` };
+  if(navigator.vibrate) navigator.vibrate(15);
+  entryNhKeypadRender();
+  return true;
 }
 function entryNhKeypadCommitPair(pair){
   if(!entryNhCurrentLetter || entryNhCurrentLetter === NH_WATER) return;
@@ -8222,17 +8376,13 @@ function entryNhKeypadCommitPair(pair){
     return (want && code === want) || code === wantRaw;
   });
   if(!hit){
+    entryNhKeypadPendingExtra = null;
     entryNhKeypadFlash = { cls:'bad', text:`${want || wantRaw} not found` };
     if(navigator.vibrate) navigator.vibrate([40, 30, 40]);
     entryNhKeypadRender();
     return;
   }
-  const numAdded = entryNightHygieneAddRow(hit.barcode);
-  const code = String(hit.line || '').trim().toUpperCase();
-  const desc = (hit.descrptn || hit.material || '').trim();
-  entryNhKeypadFlash = { cls:'ok', text:`✓ #${numAdded} · ${code}${desc ? (' · ' + desc) : ''}` };
-  if(navigator.vibrate) navigator.vibrate(15);
-  entryNhKeypadRender();
+  entryNhKeypadAddOrWarn(hit, false);
 }
 function entryNightHygieneShowLetter(letter){
   entryNhCurrentLetter = letter;
@@ -8253,6 +8403,7 @@ function entryNightHygieneShowLetter(letter){
     toggleBtn.classList.add('hidden');
     kpPane.classList.remove('hidden');
     entryNhKeypadBuf = '';
+    entryNhKeypadPendingExtra = null;
     entryNhKeypadFlash = { cls:'', text:`Type 2 digits for ${letter.toUpperCase()} (e.g. 03, 46)` };
     entryNhKeypadRender();
     const inp = document.getElementById('entryNhKeypadInput');
@@ -8311,6 +8462,7 @@ function entryNightHygieneShowLetter(letter){
 function entryNightHygieneClose(){
   const inp = document.getElementById('entryNhKeypadInput');
   if(inp) try{ inp.blur(); }catch(_e){}
+  entryNhKeypadPendingExtra = null;
   document.getElementById('entryNightHygieneCard').classList.add('hidden');
 }
 function entryNightHygieneAddRow(barcode){
@@ -8360,6 +8512,11 @@ function entryNightHygieneAddRow(barcode){
 document.getElementById('entryNhKeypadInput').addEventListener('input', e=>{
   if(!entryNhKeypadMode || !entryNhCurrentLetter || entryNhCurrentLetter === NH_WATER) return;
   let digits = e.target.value.replace(/\D/g, '');
+  if(digits.length && entryNhKeypadPendingExtra){
+    // Typing a new digit dismisses an ignored out-of-schedule warning smoothly
+    entryNhKeypadPendingExtra = null;
+    entryNhKeypadRender();
+  }
   while(digits.length >= 2){
     const pair = digits.slice(0, 2);
     digits = digits.slice(2);
@@ -8369,19 +8526,42 @@ document.getElementById('entryNhKeypadInput').addEventListener('input', e=>{
   entryNhKeypadBuf = digits;
   entryNhKeypadRenderSlots();
 });
+document.getElementById('entryNhKeypadLetters').addEventListener('mousedown', e=>{ e.preventDefault(); });
+document.getElementById('entryNhKeypadLetters').addEventListener('click', e=>{
+  const btn = e.target.closest('[data-nh-kpletter]'); if(!btn) return;
+  const L = btn.dataset.nhKpletter;
+  if(!L) return;
+  entryNhCurrentLetter = L;
+  entryNhKeypadBuf = '';
+  entryNhKeypadPendingExtra = null;
+  entryNhKeypadFlash = { cls:'', text:`Type 2 digits for ${L} (e.g. 03, 46)` };
+  document.getElementById('entryNightHygieneTitle').textContent = 'Night Hygiene · ' + L;
+  const inp = document.getElementById('entryNhKeypadInput');
+  if(inp){ inp.value = ''; try{ inp.focus(); }catch(_e){} }
+  entryNhKeypadRender();
+});
+document.getElementById('entryNhKeypadWarn').addEventListener('mousedown', e=>{ e.preventDefault(); });
+document.getElementById('entryNhKeypadWarn').addEventListener('click', e=>{
+  if(e.target.closest('#entryNhWarnAddBtn') && entryNhKeypadPendingExtra){
+    const m = entryMimsRowFor(entryNhKeypadPendingExtra.barcode);
+    entryNhKeypadPendingExtra = null;
+    if(m) entryNhKeypadAddOrWarn(m, true);
+    else entryNhKeypadRender();
+  } else if(e.target.closest('#entryNhWarnCancelBtn')){
+    const code = entryNhKeypadPendingExtra ? entryNhKeypadPendingExtra.code : '';
+    entryNhKeypadPendingExtra = null;
+    entryNhKeypadFlash = { cls:'', text: code ? `Skipped ${code}` : 'Skipped' };
+    entryNhKeypadRender();
+  }
+  const inp = document.getElementById('entryNhKeypadInput');
+  if(inp) try{ inp.focus(); }catch(_e){}
+});
 document.getElementById('entryNhKeypadAlpha').addEventListener('mousedown', e=>{ e.preventDefault(); });
 document.getElementById('entryNhKeypadAlpha').addEventListener('click', e=>{
   const btn = e.target.closest('[data-nh-alpha-bc]'); if(!btn) return;
   const bc = btn.dataset.nhAlphaBc;
   const m = entryMimsRowFor(bc);
-  const numAdded = entryNightHygieneAddRow(bc);
-  if(numAdded != null && m){
-    const code = String(m.line || '').trim().toUpperCase();
-    const desc = (m.descrptn || m.material || '').trim();
-    entryNhKeypadFlash = { cls:'ok', text:`✓ #${numAdded} · ${code}${desc ? (' · ' + desc) : ''}` };
-    if(navigator.vibrate) navigator.vibrate(15);
-    entryNhKeypadRender();
-  }
+  if(m) entryNhKeypadAddOrWarn(m, false);
   const inp = document.getElementById('entryNhKeypadInput');
   if(inp) try{ inp.focus(); }catch(_e){}
 });
@@ -8405,6 +8585,7 @@ document.getElementById('entryNightHygieneBack').addEventListener('click', ()=>{
   if(kpBtn) kpBtn.classList.remove('hidden');
   entryNhCurrentLetter = null;
   entryNhKeypadBuf = '';
+  entryNhKeypadPendingExtra = null;
   document.getElementById('entryNightHygieneTitle').textContent = 'Night Hygiene';
   document.getElementById('entryNightHygieneHint').classList.add('hidden');
 });
