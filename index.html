@@ -6100,14 +6100,15 @@ function taskRenderRemindStack(){
   const dueManual = allManual.filter(r => r.dateIso <= todayIso);
 
   if(btn){
-    btn.classList.toggle('has-rem', allManual.length > 0);
+    const dueCount = dueManual.length;
+    btn.classList.toggle('has-rem', dueCount > 0);
     const oldBadge = btn.querySelector('.task-rem-badge');
-    if(allManual.length > 0){
-      if(oldBadge) oldBadge.textContent = String(allManual.length);
+    if(dueCount > 0){
+      if(oldBadge) oldBadge.textContent = String(dueCount);
       else {
         const sp = document.createElement('span');
         sp.className = 'task-rem-badge';
-        sp.textContent = String(allManual.length);
+        sp.textContent = String(dueCount);
         btn.appendChild(sp);
       }
     } else if(oldBadge){
