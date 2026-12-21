@@ -1366,7 +1366,7 @@
   </div>
   <div class="toolbar hidden" id="resultsSubbar">
     <button data-ressub="all">All</button>
-    <button class="on" data-ressub="daily">Daily</button>
+    <button class="on" data-ressub="daily">Swabs</button>
     <button data-ressub="nutri">Nutritional</button>
     <button data-ressub="shelf">Shelf-Life</button>
     <button data-ressub="special">Special</button>
@@ -5771,7 +5771,7 @@ function renderResultsTab(){
     const badge = (lbl, n, col) => `<span style="color:${n?col:'var(--ink-dim)'};font-weight:${n?800:600};">${lbl} ${n}</span>`;
     html += `<div class="res-bar">
       <span class="res-bar-meta" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-        ${badge('Daily', redN, 'var(--weekly)')} ·
+        ${badge('Swabs', redN, 'var(--weekly)')} ·
         ${badge('Nutri', nutriData.pendingCount, '#60a5fa')} ·
         ${badge('Shelf', shelfData.pendingCount, 'var(--done)')} ·
         ${badge('Special', specData.pendingCount, '#f87171')}
@@ -5779,13 +5779,13 @@ function renderResultsTab(){
       <div class="res-bar-acts">
         <button type="button" class="res-tog-btn" id="resTrendsBtn" title="Swab failure trends — Night Hygiene & Swab Matrix (1-year rolling)">Trends</button>
         <button type="button" class="res-tog-btn${resShowAll ? ' on' : ''}" id="resShowAllBtn">${resShowAll ? 'Pending only' : `Show all (${totalAll})`}</button>
-        <button type="button" class="res-tog-btn" id="resManualBtn" title="Add Daily fail manually" aria-label="Manual" style="display:inline-flex;align-items:center;padding:4px 8px;">
+        <button type="button" class="res-tog-btn" id="resManualBtn" title="Add Swab / Water fail manually" aria-label="Manual" style="display:inline-flex;align-items:center;padding:4px 8px;">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
         </button>
       </div>
     </div>`;
     if(totalPending === 0 && !resShowAll && totalAll === 0){
-      html += `<div class="empty" style="padding:24px 12px;">No pending results across Daily, Nutritional, Shelf-Life, or Special.</div>`;
+      html += `<div class="empty" style="padding:24px 12px;">No pending results across Swabs, Nutritional, Shelf-Life, or Special.</div>`;
     }
   }
 
