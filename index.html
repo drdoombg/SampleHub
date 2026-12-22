@@ -1339,6 +1339,9 @@
   .task-rem-list { display:flex; flex-direction:column; gap:6px; }
   .task-rem-list-hd { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.05em;
     color:var(--ink-dim); margin:4px 0 6px; }
+  .task-remind-acts { display:inline-flex; align-items:center; gap:5px; flex-shrink:0; }
+  .task-rem-dt-edit { background:rgba(0,0,0,.28); border:1px solid rgba(242,160,61,.45); color:#fde68a;
+    border-radius:6px; padding:2px 6px; font-size:11px; font-family:inherit; font-weight:700; cursor:pointer; }
 
   /* V100: Jump-to Replace / Insert & Shift mode banner (visible across Entry, Rapid & Records) */
   .entry-jump-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
@@ -6154,6 +6157,17 @@ function taskRemoveReminder(id){
     taskRenderRemindStack();
   }
 }
+function taskUpdateReminderDate(id, newDateIso){
+  if(!Array.isArray(state.taskReminders)) return false;
+  const dt = String(newDateIso || '').trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dt)) return false;
+  const item = state.taskReminders.find(r => r && r.id === id);
+  if(!item || item.dateIso === dt) return false;
+  item.dateIso = dt;
+  save();
+  taskRenderRemindStack();
+  return true;
+}
 function taskRenderRemindStack(){
   const stack = document.getElementById('taskRemindStack');
   const btn = document.getElementById('taskRemindAddBtn');
@@ -6190,7 +6204,10 @@ function taskRenderRemindStack(){
     const sub = r.dateIso < todayIso ? ` — ${esc(resIsoToShortUk(r.dateIso))}` : '';
     parts.push(`<div class="task-remind" data-trem-id="${esc(r.id)}">
       <span>🔔 <b>${esc(r.text)}</b>${sub}</span>
-      <button type="button" class="task-remind-btn" data-trem-done="${esc(r.id)}">Done</button>
+      <span class="task-remind-acts">
+        <button type="button" class="task-remind-btn" data-trem-date="${esc(r.id)}" title="Change reminder date">📅</button>
+        <button type="button" class="task-remind-btn" data-trem-done="${esc(r.id)}">Done</button>
+      </span>
     </div>`);
   });
   stack.innerHTML = parts.join('');
@@ -6206,12 +6223,15 @@ function taskRenderRemindStack(){
   stack.querySelectorAll('[data-trem-done]').forEach(b => {
     b.addEventListener('click', ()=> taskRemoveReminder(b.dataset.tremDone));
   });
+  stack.querySelectorAll('[data-trem-date]').forEach(b => {
+    b.addEventListener('click', ()=> taskOpenRemindModal(null, b.dataset.tremDate));
+  });
 }
 function taskCloseRemindModal(){
   const bd = document.getElementById('taskRemindBackdrop');
   if(bd) bd.remove();
 }
-function taskOpenRemindModal(presetDate){
+function taskOpenRemindModal(presetDate, focusEditId){
   let bd = document.getElementById('taskRemindBackdrop');
   if(!bd){
     bd = document.createElement('div');
@@ -6226,10 +6246,12 @@ function taskOpenRemindModal(presetDate){
     ? `<div class="task-rem-list-hd">Scheduled (${all.length})</div>
        <div class="task-rem-list">${all.map(r => {
          const isDue = r.dateIso <= todayIso;
-         const dLbl = r.dateIso === todayIso ? 'Today' : resIsoToUk(r.dateIso);
-         return `<div class="task-remind" style="margin:0;${isDue ? '' : 'opacity:.78;'}">
-           <span>🔔 <b>${esc(r.text)}</b> — ${esc(dLbl)}</span>
-           <button type="button" class="task-remind-btn" data-trm-del="${esc(r.id)}">${isDue ? 'Done' : '✕'}</button>
+         return `<div class="task-remind" style="margin:0;flex-wrap:wrap;${isDue ? '' : 'opacity:.82;'}">
+           <span style="flex:1;min-width:120px;">🔔 <b>${esc(r.text)}</b></span>
+           <span class="task-remind-acts">
+             <input type="date" class="task-rem-dt-edit" data-trm-date="${esc(r.id)}" value="${esc(r.dateIso)}" title="Change reminder date">
+             <button type="button" class="task-remind-btn" data-trm-del="${esc(r.id)}">${isDue ? 'Done' : '✕'}</button>
+           </span>
          </div>`;
        }).join('')}</div>`
     : `<div class="empty" style="padding:14px 6px;font-size:12px;">No reminders scheduled.</div>`;
@@ -6272,13 +6294,29 @@ function taskOpenRemindModal(presetDate){
   bd.querySelectorAll('[data-tr-off]').forEach(c => {
     c.onclick = () => { dtInp.value = taskOffsetDateIso(Number(c.dataset.trOff)); };
   });
+  bd.querySelectorAll('[data-trm-date]').forEach(inp => {
+    inp.addEventListener('change', () => {
+      if(taskUpdateReminderDate(inp.dataset.trmDate, inp.value)){
+        taskOpenRemindModal(dtInp.value || todayIso);
+      }
+    });
+  });
   bd.querySelectorAll('[data-trm-del]').forEach(b => {
     b.onclick = () => {
       taskRemoveReminder(b.dataset.trmDel);
       taskOpenRemindModal(dtInp.value || todayIso);
     };
   });
-  setTimeout(()=>{ if(txtInp) txtInp.focus(); }, 20);
+  setTimeout(()=>{
+    if(focusEditId){
+      const target = bd.querySelector(`[data-trm-date="${CSS.escape(focusEditId)}"]`);
+      if(target){
+        try{ target.focus(); if(typeof target.showPicker === 'function') target.showPicker(); }catch(_e){}
+        return;
+      }
+    }
+    if(txtInp) txtInp.focus();
+  }, 25);
 }
 function taskExecFmt(cmd){
   const ed = taskGetActiveEditor();
@@ -8185,7 +8223,7 @@ function entryCommsIsBoilerplate(c){
 function entryResultSubtitle(p){
   if(p.action === 'swabMatrix') return 'Weekly swab collection · opens picker';
   if(p.action === 'lairageDolav') return '5 swabs · prev day · time for each';
-  if(p.action === 'coopFp2PackSwab') return '5 swabs · CO-OP Fresh Pack 2 · prev day · asks product';
+  if(p.action === 'coopFp2PackSwab') return '5 swabs · CO-OP Fresh Pack 2 · prev day · 1800 · asks product';
   if(p.action === 'milkSwabBundle') return 'Monthly · Milk swab bundle · opens wizard';
   if(p.action === 'nightHygiene') return 'Environmental swabs by LINE · opens picker';
   if(p.action === 'retakeSwabs') return '10 weekly retake swabs · Recheck · opens wizard';
@@ -13241,7 +13279,7 @@ function entryCoopFp2PackSwabOpen(){
     </div>
     <div class="res-m-body">
       <div style="font-size:12px;color:var(--ink-dim);margin-bottom:9px;">
-        5 entries · <span class="line-cust-badge line-cust-color-coop">CO-OP</span> · Fresh Pack 2 · Prev day <b>${esc(resIsoToUk(prev))}</b>
+        5 entries · <span class="line-cust-badge line-cust-color-coop">CO-OP</span> · Fresh Pack 2 · Prev day <b>${esc(resIsoToUk(prev))}</b> · <b>1800</b>
       </div>
       <label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-dim);margin-bottom:4px;">Product (COMMS)</label>
       <input type="text" id="cp2ProdInp" class="res-m-inp" placeholder="e.g. Medium, Large, Whole Bird" autocomplete="off" autocorrect="off" spellcheck="false">
@@ -13258,7 +13296,7 @@ function entryCoopFp2PackSwabOpen(){
     const overrides = { OTHER_ID: 'Fresh Pack 2' };
     if(prod) overrides.COMMS = prod;
     const specs = Array.from({ length: 5 }, () => ({
-      mims: m, cat: 'Category 2', kdate: prev, pdate: prev, overrides
+      mims: m, cat: 'Category 2', kdate: prev, pdate: prev, timeOverride: '1800', overrides
     }));
     entryCoopFp2PackSwabClose();
     rapidAddRecs(specs, 'CO-OP FP2 Packaging Swabs');
