@@ -1339,6 +1339,23 @@
   .task-rem-list { display:flex; flex-direction:column; gap:6px; }
   .task-rem-list-hd { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.05em;
     color:var(--ink-dim); margin:4px 0 6px; }
+
+  /* V100: Jump-to Replace / Insert & Shift mode banner (visible across Entry, Rapid & Records) */
+  .entry-jump-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+    padding:7px 10px; margin:0 0 10px; border-radius:10px; font-size:12px; font-weight:700;
+    background:rgba(242,160,61,.14); border:1px solid rgba(242,160,61,.5); color:#fde68a; }
+  .entry-jump-bar.shift-mode { background:rgba(62,201,138,.14); border-color:rgba(62,201,138,.55); color:#86efac; }
+  .entry-jump-bar-txt { flex:1; min-width:140px; line-height:1.3; }
+  .entry-jump-bar-acts { display:flex; align-items:center; gap:5px; flex-shrink:0; }
+  .entry-jump-seg { display:inline-flex; border:1px solid rgba(255,255,255,.18); border-radius:8px; overflow:hidden; background:rgba(0,0,0,.22); }
+  .entry-jump-seg button { border:none; background:transparent; color:var(--ink-dim); font-family:inherit;
+    font-size:11px; font-weight:700; padding:4px 9px; cursor:pointer; white-space:nowrap; }
+  .entry-jump-seg button.on-rep { background:rgba(242,160,61,.3); color:#fde68a; }
+  .entry-jump-seg button.on-shf { background:rgba(62,201,138,.28); color:#86efac; }
+  .entry-jump-cancel { border:1px solid rgba(255,255,255,.18); background:rgba(0,0,0,.2); color:var(--ink-dim);
+    border-radius:7px; padding:3px 7px; font-size:11.5px; cursor:pointer; line-height:1.2; }
+  .entry-jump-cancel:hover { color:#fff; border-color:rgba(255,255,255,.4); }
+  .rapid-scan-next { cursor:pointer; }
 </style>
 </head>
 <body>
@@ -1346,7 +1363,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v99</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v100</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -1592,6 +1609,7 @@
      collide with the app's existing product/tick/schedule data.
      ============================================================ -->
 <div id="entryRoot" class="hidden">
+  <div id="entryJumpModeBar" class="entry-jump-bar hidden"></div>
   <!-- ===== SCAN sub-tab — Start camera + search now occupy the space the
        Scan/Records tabs used to; both controls are equal-size and fat (thumb-friendly),
        switching between modes moved to the small icon bar fixed at the bottom. ===== -->
@@ -1793,6 +1811,7 @@
           <button class="btn ghost" id="entryBtnBulkDate" style="padding:6px 12px; font-size:12px;">Edit DATES</button>
           <button class="btn ghost" id="entryBtnBulkTimeAll" style="padding:6px 12px; font-size:12px;">Edit TIME (All)</button>
           <button class="btn ghost" id="entryBtnBulkTime" style="padding:6px 12px; font-size:12px;">Edit TIME (Each)</button>
+          <button class="btn ghost hidden" id="entryBtnBulkInsert" style="padding:6px 12px; font-size:12px; color:var(--done);">Insert before</button>
           <button class="btn ghost" id="entryBtnBulkDelete" style="padding:6px 12px; font-size:12px; color:#ff9b9b;">Delete</button>
         </div>
       </div>
@@ -7406,16 +7425,208 @@ let entryLookup = JSON.parse(localStorage.getItem(LS_ENTRY_LOOKUP) || 'null') ||
 
 let entryOverrideNum = null;
 let entryOverrideOld = null;   // V53: the record that held the jump-to number when it was set
+let entryOverrideMode = 'replace'; // V100: 'replace' | 'shift'
+let entryOverrideExisting = null;  // V100: Set of pre-existing record objects when jump was armed
 let entryPending = null;
 let entrySubTab = 'scan';        // 'scan' | 'records' | 'reference'
 let entryPrevSubTab = 'scan';    // last non-reference tab, so the Reference sheet's Done button returns to it
 let entryRecordsView = 'simplified'; // 'simplified' | 'export'
 
-// V53: once a new record has taken the jump-to number, finish the jump:
-// if that number belonged to an old record, the new one replaces it IN
-// PLACE (old list position, rev stamp so sync prefers it, ticks given back).
+// V100: Pure helper — shifts pre-existing numbered records >= atNum up by +K (where K is
+// the number of newly inserted numbered records) and assigns the new records atNum..atNum+K-1.
+// Returns { insertedNums, shiftedFrom, shiftedTo, shiftBy } or null if nothing new was added.
+function entryShiftRecordsAfterInsert(records, atNum, existingSet, opts){
+  opts = opts || {};
+  const isNum = r => r && !r.noSampCount && Number(r.num) > 0;
+  const added = records.filter(r => isNum(r) && !existingSet.has(r));
+  if(!added.length) return null;
+  const k = added.length;
+  const rev = opts.rev || new Date().toISOString();
+
+  // Pre-existing records at or above atNum, sorted HIGHEST num first so key re-mapping never collides.
+  const toShift = records
+    .filter(r => isNum(r) && existingSet.has(r) && Number(r.num) >= atNum)
+    .sort((a, b) => Number(b.num) - Number(a.num));
+
+  const oldFirst = toShift.length ? toShift[toShift.length - 1] : null;
+  const oldMax = toShift.length ? Number(toShift[0].num) : (atNum - 1);
+  const oldMin = oldFirst ? Number(oldFirst.num) : atNum;
+
+  const shiftMapObj = (obj, oldN, newN) => {
+    if(!obj || typeof obj !== 'object') return;
+    const ok = String(oldN), nk = String(newN);
+    if(Object.prototype.hasOwnProperty.call(obj, ok)){
+      obj[nk] = obj[ok];
+      delete obj[ok];
+    }
+  };
+
+  let traceMoved = false;
+  toShift.forEach(r => {
+    const oldN = Number(r.num);
+    const newN = oldN + k;
+    r.num = newN;
+    r.rev = rev;
+    if(opts.ticks) shiftMapObj(opts.ticks, oldN, newN);
+    if(opts.traceAdjust && Object.prototype.hasOwnProperty.call(opts.traceAdjust, String(oldN))){
+      shiftMapObj(opts.traceAdjust, oldN, newN);
+      traceMoved = true;
+    }
+    if(opts.exportedNums && opts.exportedNums.has(oldN)){
+      opts.exportedNums.delete(oldN);
+      opts.exportedNums.add(newN);
+    }
+  });
+  if(traceMoved && typeof opts.onTraceSave === 'function') opts.onTraceSave();
+
+  if(Array.isArray(opts.rapidBatches) && toShift.length){
+    opts.rapidBatches.forEach(batch => {
+      if(!Array.isArray(batch)) return;
+      for(let i = 0; i < batch.length; i++){
+        if(Number(batch[i]) >= atNum) batch[i] = Number(batch[i]) + k;
+      }
+    });
+  }
+
+  // Assign atNum .. atNum+k-1 to the newly inserted records in order
+  const anchorMs = oldFirst ? new Date(oldFirst.posTime || oldFirst.time || 0).getTime() : 0;
+  const insertedNums = [];
+  added.forEach((r, idx) => {
+    const assigned = atNum + idx;
+    r.num = assigned;
+    r.rev = rev;
+    if(anchorMs && !Number.isNaN(anchorMs)){
+      r.posTime = new Date(anchorMs - (k - idx)).toISOString();
+    }
+    insertedNums.push(assigned);
+  });
+
+  // Clear any stale tombstones on the newly occupied range so shifted records never vanish on sync
+  if(opts.deleted && typeof opts.deleted === 'object'){
+    const maxN = Math.max(atNum + k - 1, oldMax + k);
+    for(let n = atNum; n <= maxN; n++) delete opts.deleted[String(n)];
+  }
+
+  return {
+    insertedNums,
+    shiftedCount: toShift.length,
+    shiftedFrom: oldMin,
+    shiftedTo: oldMax,
+    shiftBy: k
+  };
+}
+
+function entryJumpUpdateUi(){
+  const bar = document.getElementById('entryJumpModeBar');
+  const badge = document.getElementById('entryJumpReplaceBadge');
+  const nextEl = document.getElementById('entryNextNum');
+  const v = entryOverrideNum;
+  if(nextEl) nextEl.textContent = v || entryNextNumber();
+  try{ if(rapidScan) rapidScanUpdateHead(); }catch(_e){}
+
+  if(!v){
+    if(bar){ bar.classList.add('hidden'); bar.innerHTML = ''; }
+    if(badge){ badge.classList.add('hidden'); badge.textContent = ''; }
+    return;
+  }
+
+  const existing = entryRecords.find(r => !r.noSampCount && Number(r.num) === v) || null;
+  entryOverrideOld = existing;
+  const numberedAbove = entryRecords.filter(r => !r.noSampCount && Number(r.num) >= v).map(r => Number(r.num));
+  const maxAbove = numberedAbove.length ? Math.max(...numberedAbove) : 0;
+  const isShift = entryOverrideMode === 'shift';
+
+  if(bar){
+    bar.classList.toggle('shift-mode', isShift);
+    let txt = '';
+    if(existing || numberedAbove.length){
+      if(isShift){
+        const range = maxAbove > v ? `#${v}–#${maxAbove} → #${v+1}–#${maxAbove+1}` : `#${v} → #${v+1}`;
+        txt = `Insert at <b>#${v}</b> · shifts ${range}`;
+      } else {
+        const desc = existing ? (existing.desc || existing.barcode || 'record') : '';
+        txt = `Replace <b>#${v}</b>${desc ? ' · ' + esc(desc) : ''}`;
+      }
+    } else {
+      txt = `Next entry = <b>#${v}</b>`;
+    }
+    const segHtml = (existing || numberedAbove.length)
+      ? `<div class="entry-jump-seg">
+           <button type="button" class="${!isShift ? 'on-rep' : ''}" data-jmode="replace">Replace</button>
+           <button type="button" class="${isShift ? 'on-shf' : ''}" data-jmode="shift">Insert &amp; Shift</button>
+         </div>`
+      : '';
+    bar.innerHTML = `<div class="entry-jump-bar-txt">${txt}</div>
+      <div class="entry-jump-bar-acts">${segHtml}<button type="button" class="entry-jump-cancel" data-jcancel="1" title="Cancel jump">✕</button></div>`;
+    bar.classList.remove('hidden');
+  }
+
+  if(badge){
+    if(existing || (isShift && numberedAbove.length)){
+      if(isShift){
+        badge.style.background = 'rgba(62,201,138,.22)';
+        badge.style.color = '#86efac';
+        badge.textContent = `Inserts at #${v} · shifts #${v}${maxAbove>v?'–#'+maxAbove:''} down`;
+      } else {
+        badge.style.background = '#7a4b1a';
+        badge.style.color = '#ffd8b3';
+        badge.textContent = `Replaces #${v}: ${existing.desc || existing.barcode || 'record'}`;
+      }
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+}
+
+function entryJumpArm(v, mode){
+  const n = parseInt(v, 10);
+  if(!n || n < 1){ entryJumpCancel(); return; }
+  entryOverrideNum = n;
+  entryOverrideOld = entryRecords.find(r => !r.noSampCount && Number(r.num) === n) || null;
+  entryOverrideMode = (mode === 'shift') ? 'shift' : 'replace';
+  entryOverrideExisting = new Set(entryRecords);
+  entryJumpUpdateUi();
+}
+
+function entryJumpCancel(){
+  entryOverrideNum = null;
+  entryOverrideOld = null;
+  entryOverrideMode = 'replace';
+  entryOverrideExisting = null;
+  try{ document.getElementById('entryNextNumEdit').value = ''; }catch(_e){}
+  entryJumpUpdateUi();
+}
+
+// V53/V100: once new record(s) have been added while Jump-to is armed, finish the jump:
+// • Replace mode: new record replaces old occupant IN PLACE (old posTime, fresh rev, old ticks restored).
+// • Insert & Shift mode: pre-existing records >= v shift up by +K (fresh rev), new records take v..v+K-1.
 function entryJumpConsume(){
   const v = entryOverrideNum; if(!v) return;
+  if(entryOverrideMode === 'shift'){
+    const preSet = entryOverrideExisting || new Set();
+    const res = entryShiftRecordsAfterInsert(entryRecords, v, preSet, {
+      ticks: typeof entryTicks !== 'undefined' ? entryTicks : null,
+      traceAdjust: typeof traceAdjust !== 'undefined' ? traceAdjust : null,
+      onTraceSave: typeof traceSaveState === 'function' ? traceSaveState : null,
+      exportedNums: typeof entryExportedNums !== 'undefined' ? entryExportedNums : null,
+      rapidBatches: (typeof rapidScan !== 'undefined' && rapidScan) ? rapidScan.batches : null,
+      deleted: typeof entryDeleted !== 'undefined' ? entryDeleted : null
+    });
+    if(!res) return;
+    entryRecords = entrySortRecords(entryRecords);
+    entryOverrideNum = null; entryOverrideOld = null; entryOverrideMode = 'replace'; entryOverrideExisting = null;
+    try{ document.getElementById('entryNextNumEdit').value = ''; }catch(_e){}
+    entryJumpUpdateUi();
+    if(res.shiftedCount > 0){
+      const insLbl = res.insertedNums.length > 1 ? `#${res.insertedNums[0]}–#${res.insertedNums[res.insertedNums.length-1]}` : `#${res.insertedNums[0]}`;
+      const fromRange = res.shiftedTo > res.shiftedFrom ? `#${res.shiftedFrom}–#${res.shiftedTo}` : `#${res.shiftedFrom}`;
+      const toRange = res.shiftedTo > res.shiftedFrom ? `#${res.shiftedFrom+res.shiftBy}–#${res.shiftedTo+res.shiftBy}` : `#${res.shiftedFrom+res.shiftBy}`;
+      try{ entryFlashToast(`Inserted ${insLbl} · shifted ${fromRange} → ${toRange}`); }catch(_e){}
+    }
+    return;
+  }
+
   const taken = entryRecords.filter(r => r.num === v && r !== entryOverrideOld);
   if(!taken.length) return;
   const old = entryOverrideOld;
@@ -7427,13 +7638,20 @@ function entryJumpConsume(){
     nr.posTime = old.posTime || old.time || nr.posTime;
     nr.rev = new Date().toISOString();
   }
-  entryOverrideNum = null; entryOverrideOld = null;
-  try{
-    document.getElementById('entryNextNumEdit').value = '';
-    document.getElementById('entryJumpReplaceBadge').classList.add('hidden');
-    document.getElementById('entryNextNum').textContent = entryNextNumber();
-  }catch(_e){}
+  entryOverrideNum = null; entryOverrideOld = null; entryOverrideMode = 'replace'; entryOverrideExisting = null;
+  try{ document.getElementById('entryNextNumEdit').value = ''; }catch(_e){}
+  entryJumpUpdateUi();
 }
+document.getElementById('entryJumpModeBar').addEventListener('click', e=>{
+  const cancel = e.target.closest('[data-jcancel]');
+  if(cancel){ entryJumpCancel(); return; }
+  const modeBtn = e.target.closest('[data-jmode]');
+  if(modeBtn && entryOverrideNum){
+    entryOverrideMode = modeBtn.dataset.jmode === 'shift' ? 'shift' : 'replace';
+    entryOverrideExisting = new Set(entryRecords);
+    entryJumpUpdateUi();
+  }
+});
 let specialMode = false;
 let specialSessionRecs = [];
 let specialSessionSpecIds = [];
@@ -7789,7 +8007,8 @@ const ENTRY_SWAB_SHORTCUTS = [
       const investigation = cands.find(x => x.m && x.m.material==='Investigation Swab');
       return (trialPreferred || trialAny || investigation || cands[0] || {}).p;
     }
-  }
+  },
+  { key:'coop_fp2_pack_swab', label:'Packaging Swabs · CO-OP FP2', action:'coopFp2PackSwab' }   // V100
 ];
 
 function entryLookupByCurrentSquare(){
@@ -7966,6 +8185,7 @@ function entryCommsIsBoilerplate(c){
 function entryResultSubtitle(p){
   if(p.action === 'swabMatrix') return 'Weekly swab collection · opens picker';
   if(p.action === 'lairageDolav') return '5 swabs · prev day · time for each';
+  if(p.action === 'coopFp2PackSwab') return '5 swabs · CO-OP Fresh Pack 2 · prev day · asks product';
   if(p.action === 'milkSwabBundle') return 'Monthly · Milk swab bundle · opens wizard';
   if(p.action === 'nightHygiene') return 'Environmental swabs by LINE · opens picker';
   if(p.action === 'retakeSwabs') return '10 weekly retake swabs · Recheck · opens wizard';
@@ -8064,6 +8284,7 @@ document.getElementById('entryResultsAll').addEventListener('click', e=>{
   // single-entry confirm card.
   if(picked.action === 'swabMatrix'){ entrySwabMatrixOpen(); return; }
   if(picked.action === 'lairageDolav'){ entryLairageDolavOpen(); return; }
+  if(picked.action === 'coopFp2PackSwab'){ entryCoopFp2PackSwabOpen(); return; }
   if(picked.action === 'milkSwabBundle'){ entryMilkSwabBundleOpen(); return; }
   if(picked.action === 'nightHygiene'){ entryNightHygieneOpen(); return; }
   if(picked.action === 'retakeSwabs'){ entryRetakeSwabsOpen(); return; }
@@ -9092,12 +9313,15 @@ function entryNhKeypadRender(){
     flEl.textContent = entryNhKeypadFlash.text || 'Type 2 digits (e.g. 03, 46)';
   }
 
-  // V91: Red out-of-schedule warning box (with Add anyway / Cancel override)
+  // V91/V100: Red out-of-schedule or already-entered warning box (with Add anyway / Cancel override)
   const warnEl = document.getElementById('entryNhKeypadWarn');
   if(warnEl){
     if(entryNhKeypadPendingExtra){
       const px = entryNhKeypadPendingExtra;
-      warnEl.innerHTML = `<div>⚠️ <b>${esc(px.code)}</b> is NOT on Week ${schedWeekNo()} schedule${px.desc ? ` <span style="opacity:.85;">(${esc(px.desc)})</span>` : ''}</div>
+      const warnMsg = (px.reason === 'duplicate')
+        ? `⚠️ <b>${esc(px.code)}</b> was ALREADY entered in Week ${schedWeekNo()}`
+        : `⚠️ <b>${esc(px.code)}</b> is NOT on Week ${schedWeekNo()} schedule`;
+      warnEl.innerHTML = `<div>${warnMsg}${px.desc ? ` <span style="opacity:.85;">(${esc(px.desc)})</span>` : ''}</div>
         <div class="nh-kp-warn-acts">
           <button type="button" class="nh-kp-warn-add" id="entryNhWarnAddBtn">Add anyway</button>
           <button type="button" class="nh-kp-warn-cancel" id="entryNhWarnCancelBtn">Cancel</button>
@@ -9144,10 +9368,20 @@ function entryNhKeypadAddOrWarn(hit, forceOverride){
   const code = String(hit.line || '').trim().toUpperCase();
   const desc = (hit.descrptn || hit.material || '').trim();
   const schedSet = new Set(schedNhThisWeek().map(c => c.toUpperCase()));
-  // Normal entry (R OFF): warn in bright red if swab is NOT on this week's schedule
+  const sentSet = schedSentSet();
+  // Normal entry (R OFF):
+  // 1) Warn in bright red if swab is NOT on this week's schedule
   if(!forceOverride && !entryNhRecheck && schedSet.size > 0 && !schedSet.has(code)){
-    entryNhKeypadPendingExtra = { barcode: hit.barcode, code, desc };
+    entryNhKeypadPendingExtra = { barcode: hit.barcode, code, desc, reason: 'unscheduled' };
     entryNhKeypadFlash = { cls:'bad', text:`⚠️ ${code} not on Week ${schedWeekNo()} schedule` };
+    if(navigator.vibrate) navigator.vibrate([80, 40, 80]);
+    entryNhKeypadRender();
+    return false;
+  }
+  // 2) V100: Warn in bright red if scheduled swab was ALREADY entered/sent this week
+  if(!forceOverride && !entryNhRecheck && sentSet.has('S:' + code)){
+    entryNhKeypadPendingExtra = { barcode: hit.barcode, code, desc, reason: 'duplicate' };
+    entryNhKeypadFlash = { cls:'bad', text:`⚠️ ${code} already entered in Week ${schedWeekNo()}` };
     if(navigator.vibrate) navigator.vibrate([80, 40, 80]);
     entryNhKeypadRender();
     return false;
@@ -10658,6 +10892,16 @@ function rapidScanUpdateHead(){
   }
   document.getElementById('rapidScanNext').textContent = '#' + (entryOverrideNum || entryNextNumber());
 }
+document.getElementById('rapidScanNext')?.parentElement?.addEventListener('click', ()=>{
+  const cur = entryOverrideNum ? String(entryOverrideNum) : '';
+  const raw = prompt('Jump to # (leave blank to cancel):', cur);
+  if(raw === null) return;
+  const trimmed = String(raw).trim();
+  if(!trimmed){ entryJumpCancel(); return; }
+  const v = parseInt(trimmed, 10);
+  if(!v || v < 1){ entryJumpCancel(); return; }
+  entryJumpArm(v, entryOverrideMode);
+});
 function rapidScanFlash(msg, kind){
   // V51: no feedback bar any more — the newest entries turn green in the list.
   // Only problems (not found / camera error) pop up as a short floating toast.
@@ -12373,20 +12617,18 @@ function entryCommit(){
   if(!entryPending.desc && !liveDesc){ alert('Enter a name for this product first.'); return; }
   if(liveDesc) entryPending.desc = liveDesc;
   let n = entryOverrideNum || entryNextNumber();
-  const jumpOld = entryOverrideOld;
-  entryOverrideNum=null; entryOverrideOld=null;
-  document.getElementById('entryNextNumEdit').value='';
-  document.getElementById('entryJumpReplaceBadge').classList.add('hidden');
+  const isShiftJump = !!(entryOverrideNum && entryOverrideMode === 'shift');
+  if(!isShiftJump){
+    entryOverrideNum=null; entryOverrideOld=null; entryOverrideMode='replace'; entryOverrideExisting=null;
+    document.getElementById('entryNextNumEdit').value='';
+    entryJumpUpdateUi();
+  }
   // Jump-to replace: if the person specifically jumped to an existing num
-  // (single-entry commit only), drop the current occupant first — the
-  // whole point of jump-to a used num is "this entry was wrong, put THIS
-  // in its place". Leave a tombstone so paired devices reflect the removal.
-  // V49 fix: replace IN PLACE. No tombstone (a tombstone for the same num
-  // could wipe the replacement during sync), the new record takes the old
-  // one's list position (posTime) and carries a replace stamp (rev) so the
-  // sync merge always prefers it over any older copy of the same num.
+  // (single-entry commit only, in Replace mode), drop the current occupant first.
+  // V100: In Insert & Shift mode, keep all existing records intact so entryJumpConsume()
+  // shifts #n..#max up by +K once the new record(s) are pushed.
   let entryReplaceInfo = null;
-  if(entryPending.entries === 1){
+  if(!isShiftJump && entryPending.entries === 1){
     const existingIdx = entryRecords.findIndex(r => r.num === n);
     if(existingIdx !== -1){
       const old = entryRecords[existingIdx];
@@ -12975,6 +13217,58 @@ function entryLairageDolavOpen(){
   }
   if(entryWizard) return;                // commit already opened its own follow-up
   if(nums.length) entryStartTimeLoop(nums, { withLine:false });
+}
+// V100: Packaging Swabs · CO-OP Fresh Pack 2 — asks Product (written to COMMS),
+// adds 5 entries of MIMS_0030 (CO-OP / Fresh Pack 2 / 2SS003) with previous day's Kill & Pack dates.
+function entryCoopFp2PackSwabClose(){
+  const bd = document.getElementById('entryCoopPackBackdrop');
+  if(bd) bd.remove();
+}
+function entryCoopFp2PackSwabOpen(){
+  const m = entryMimsRowFor('MIMS_0030')
+         || entryMims.find(r => (r.material||'') === 'Packaging Swab' && /co-?op/i.test(r.retailer||'') && /fresh pack 2/i.test(r.other_id||''));
+  if(!m){ alert('CO-OP Fresh Pack 2 Packaging Swab (MIMS_0030) not found in MIMS.'); return; }
+  const prev = rapidPrevDay();
+  let bd = document.getElementById('entryCoopPackBackdrop');
+  if(bd) bd.remove();
+  bd = document.createElement('div');
+  bd.id = 'entryCoopPackBackdrop';
+  bd.className = 'res-m-backdrop';
+  bd.innerHTML = `<div class="res-m-card" style="max-width:410px;">
+    <div class="res-m-hd">
+      <h3>Packaging Swabs · CO-OP FP2</h3>
+      <button type="button" class="icon-btn" id="cp2CloseBtn" style="padding:4px 9px;">✕</button>
+    </div>
+    <div class="res-m-body">
+      <div style="font-size:12px;color:var(--ink-dim);margin-bottom:9px;">
+        5 entries · <span class="line-cust-badge line-cust-color-coop">CO-OP</span> · Fresh Pack 2 · Prev day <b>${esc(resIsoToUk(prev))}</b>
+      </div>
+      <label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-dim);margin-bottom:4px;">Product (COMMS)</label>
+      <input type="text" id="cp2ProdInp" class="res-m-inp" placeholder="e.g. Medium, Large, Whole Bird" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
+        <button type="button" class="btn ghost" id="cp2CancelBtn">Cancel</button>
+        <button type="button" class="btn primary" id="cp2AddBtn">Add 5 Entries</button>
+      </div>
+    </div>
+  </div>`;
+  document.body.appendChild(bd);
+  const inp = bd.querySelector('#cp2ProdInp');
+  const commit = () => {
+    const prod = (inp.value || '').trim();
+    const overrides = { OTHER_ID: 'Fresh Pack 2' };
+    if(prod) overrides.COMMS = prod;
+    const specs = Array.from({ length: 5 }, () => ({
+      mims: m, cat: 'Category 2', kdate: prev, pdate: prev, overrides
+    }));
+    entryCoopFp2PackSwabClose();
+    rapidAddRecs(specs, 'CO-OP FP2 Packaging Swabs');
+  };
+  bd.onclick = e => { if(e.target === bd) entryCoopFp2PackSwabClose(); };
+  bd.querySelector('#cp2CloseBtn').onclick = entryCoopFp2PackSwabClose;
+  bd.querySelector('#cp2CancelBtn').onclick = entryCoopFp2PackSwabClose;
+  bd.querySelector('#cp2AddBtn').onclick = commit;
+  inp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); commit(); } });
+  setTimeout(()=>{ try{ inp.focus(); }catch(_e){} }, 30);
 }
 function entryStartTimeLoop(nums, {withLine}){
   if(!nums.length) return;
@@ -13936,40 +14230,19 @@ function entryJumpApply(){
   const el = document.getElementById('entryNextNumEdit');
   const raw = String(el.value||'').trim();
   const v = parseInt(raw,10);
-  const badge = document.getElementById('entryJumpReplaceBadge');
   if(!raw || !v || v < 1){             // empty → cancel the jump
-    entryOverrideNum = null; entryOverrideOld = null;
-    badge.classList.add('hidden');
-    document.getElementById('entryNextNum').textContent = entryNextNumber();
-    try{ rapidScanUpdateHead(); }catch(_e){}
+    entryJumpCancel();
     return;
   }
-  entryOverrideNum = v;
-  entryOverrideOld = entryRecords.find(r => r.num === v) || null;
-  document.getElementById('entryNextNum').textContent = v;
-  try{ if(rapidScan) rapidScanUpdateHead(); }catch(_e){}
-  try{ entryFlashToast(entryOverrideOld ? `Next entry replaces #${v}` : `Next entry = #${v}`); }catch(_e){}
+  entryJumpArm(v, 'replace');
+  try{ entryFlashToast(entryOverrideOld ? `Jump #${v} (Replace or Insert & Shift)` : `Next entry = #${v}`); }catch(_e){}
 }
 // V53: Enter / Go on the phone keyboard applies the number and closes the box.
 document.getElementById('entryNextNumEdit').addEventListener('keydown', e=>{
   if(e.key === 'Enter' || e.keyCode === 13){ e.preventDefault(); e.target.blur(); }
 });
-document.getElementById('entryNextNumEdit').addEventListener('change', e=>{
+document.getElementById('entryNextNumEdit').addEventListener('change', ()=>{
   entryJumpApply();
-  const v = entryOverrideNum;
-  if(!v) return;
-  // If a record with this num already exists, tell the user they're in
-  // replace mode. The next commit will overwrite it (single-entry commits
-  // only — a bulk commit that would spill into occupied nums still just
-  // adds, since silent multi-overwrite is a footgun).
-  const existing = entryRecords.find(r => r.num === v);
-  const badge = document.getElementById('entryJumpReplaceBadge');
-  if(existing){
-    badge.textContent = `Replaces #${v}: ${existing.desc || existing.barcode || 'record'}`;
-    badge.classList.remove('hidden');
-  } else {
-    badge.classList.add('hidden');
-  }
 });
 // Jump-to input hides itself once used or when it loses focus, so the compact
 // header goes back to just showing "Entry N" again.
@@ -14180,7 +14453,27 @@ function entryUpdateBulkBar(){
   const n=entrySelectedNums.size;
   document.getElementById('entrySelectCount').textContent = n+' selected';
   bar.classList.toggle('hidden', n===0);
+  const insBtn = document.getElementById('entryBtnBulkInsert');
+  if(insBtn){
+    const singleNum = (n === 1) ? [...entrySelectedNums][0] : null;
+    const rec = singleNum != null ? entryRecords.find(r => r.num === singleNum) : null;
+    const ok = !!(rec && !rec.noSampCount && Number(rec.num) > 0);
+    insBtn.classList.toggle('hidden', !ok);
+    if(ok) insBtn.textContent = `Insert before #${rec.num}`;
+  }
 }
+document.getElementById('entryBtnBulkInsert')?.addEventListener('click', ()=>{
+  if(entrySelectedNums.size !== 1) return;
+  const num = [...entrySelectedNums][0];
+  const rec = entryRecords.find(r => r.num === num);
+  if(!rec || rec.noSampCount || !(Number(rec.num) > 0)) return;
+  entrySelectMode = false;
+  document.getElementById('entryBtnSelectMode')?.classList.remove('on');
+  entrySelectedNums.clear(); entrySelectAnchorNum = null;
+  entryJumpArm(Number(rec.num), 'shift');
+  entrySwitchSubTab('scan');
+  try{ entryFlashToast(`Insert & Shift armed at #${rec.num}`); }catch(_e){}
+});
 
 document.getElementById('entryBtnSelectMode').addEventListener('click', ()=>{
   entrySelectMode = !entrySelectMode;
