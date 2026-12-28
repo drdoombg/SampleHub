@@ -1234,6 +1234,13 @@
 
   /* V78: Mark Desktop menu button active state */
   #markDesktopToggle.on { border-color:rgba(62,201,138,.6); background:rgba(62,201,138,.14); color:var(--done); }
+  /* V101: Force Daily menu activation button + subtle header/Rapid indicators */
+  #forceDailyToggle.on { border-color:rgba(242,160,61,.8); background:rgba(242,160,61,.2); color:#fde68a;
+    box-shadow:0 0 10px rgba(242,160,61,.28); }
+  #menuBtn.force-daily-on { border-color:rgba(242,160,61,.8); color:#fde68a; background:rgba(242,160,61,.16); }
+  .rapid-fd-tag { display:inline-block; margin-left:5px; padding:1px 5px; border-radius:5px; font-size:10px;
+    font-weight:800; letter-spacing:.04em; background:rgba(242,160,61,.22); color:#fde68a;
+    border:1px solid rgba(242,160,61,.65); vertical-align:middle; }
 
   /* V89: Universal S (Special Sample) header button — glows red when active */
   #hdrSpecialBtn { width:34px; height:34px; border-radius:50%; padding:0; display:inline-flex; align-items:center;
@@ -1542,6 +1549,7 @@
     <button class="btn ghost" id="sortToggle" style="width:100%; margin-top:10px;">Toggle sort mode (reorder within room)</button>
     <button class="btn ghost" id="barcodesBtn" style="width:100%; margin-top:10px;">🔢 Manage barcodes</button>
     <button class="btn ghost" id="markDesktopToggle" style="width:100%; margin-top:10px;">🖥 Mark desktop</button>
+    <button class="btn ghost" id="forceDailyToggle" style="width:100%; margin-top:10px;">⚡ Force Daily only</button>
 
     <div class="divider"></div>
     <h2 style="font-size:15px">Customers &amp; frequencies</h2>
@@ -10989,6 +10997,26 @@ function rapidPackSet(mode, iso){
     else localStorage.setItem(LS_RAPID_PP_OVERRIDE, JSON.stringify(o));
   }catch(_e){}
 }
+// V101: Force Daily only toggle (Menu) — keeps scans & shortcuts on Category 1 (Daily)
+// without promoting to Weekly/Monthly or ticking Routines; auto-reverts past midnight.
+const LS_FORCE_DAILY = 'unified.forceDaily.v1';
+function isForceDaily(){
+  try{
+    const raw = localStorage.getItem(LS_FORCE_DAILY);
+    if(raw){
+      const o = JSON.parse(raw);
+      if(o && o.day === rapidToday() && o.on === true) return true;
+      localStorage.removeItem(LS_FORCE_DAILY);
+    }
+  }catch(_e){}
+  return false;
+}
+function setForceDaily(on){
+  try{
+    if(on) localStorage.setItem(LS_FORCE_DAILY, JSON.stringify({ day: rapidToday(), on: true }));
+    else localStorage.removeItem(LS_FORCE_DAILY);
+  }catch(_e){}
+}
 const RAPID_SCAN_MODES = {
   pkpp:  { title:'PK/PP',       k:()=>rapidPkDate(), p:()=>rapidPackDateFor('pkpp'), timeEach:true },
   pktp:  { title:'PK/TP',       k:()=>rapidPkDate(), p:()=>rapidPackDateFor('pktp'), timeEach:false },
@@ -11043,7 +11071,8 @@ function rapidScanUpdateHead(){
   const pdHtml = `PD<sub>${eff.p().slice(8,10)}</sub>`;
   datesEl.innerHTML = (kdCustomActive ? `<span class="kd-custom">${kdHtml}</span>` : kdHtml) +
     ' ' + (pdCustomActive ? `<span class="kd-custom">${pdHtml}</span>` : pdHtml) +
-    (isC ? ' <span style="font-size:11.5px;">13:50</span>' : '');
+    (isC ? ' <span style="font-size:11.5px;">13:50</span>' : '') +
+    (isForceDaily() ? '<span class="rapid-fd-tag">DAILY</span>' : '');
   datesEl.classList.toggle('alt-on', !!rapidScan.altMode);
   const editKdBtn = document.getElementById('rapidScanEditKd');
   if(editKdBtn){
@@ -11653,6 +11682,7 @@ function rapidNextShift(byShift){
   const any = byShift.Daily || byShift.Weekly || byShift.EOL || byShift.Monthly;
   const p = rapidLookupFor(any);
   const routine = entryFindRoutinesMatch({ barcode: p.barcode || '', desc: any.descrptn }, any);
+  if(isForceDaily() && byShift.Daily) return { routine, due: [], next: 'Daily' };
   const due = [];
   if(routine){
     ['Weekly','EOL','Monthly'].forEach(s => {
@@ -12103,6 +12133,9 @@ function entryMimsRowForLookup(p){
   return candidates[0];
 }
 function entrySuggestCategory(p){
+  if(typeof isForceDaily === 'function' && isForceDaily()){
+    return { cat:'Category 1', tag:'', note:'Force Daily is ON' };
+  }
   const mimsRow = entryMimsRowForLookup(p);
   const shiftRaw = (mimsRow && mimsRow.shift || '').trim();
   const shift = shiftRaw.toLowerCase();
@@ -18248,7 +18281,24 @@ document.getElementById('markDesktopToggle').addEventListener('click', ()=>{
   }catch(_e){}
   syncMarkDesktopBtn();
 });
-document.getElementById('menuBtn').addEventListener('click',()=>{ renderCustList(); syncMarkDesktopBtn(); syncRenderMenu(); syncStatusStartLive(); menuSheet.classList.add('show'); });
+function syncForceDailyBtn(){
+  const on = isForceDaily();
+  const b = document.getElementById('forceDailyToggle');
+  if(b){
+    b.classList.toggle('on', on);
+    b.textContent = on ? '⚡ Force Daily only — ON' : '⚡ Force Daily only';
+  }
+  const mb = document.getElementById('menuBtn');
+  if(mb) mb.classList.toggle('force-daily-on', on);
+}
+document.getElementById('forceDailyToggle').addEventListener('click', ()=>{
+  setForceDaily(!isForceDaily());
+  if(navigator.vibrate) navigator.vibrate(15);
+  syncForceDailyBtn();
+  if(rapidScan) rapidScanUpdateHead();
+});
+syncForceDailyBtn();
+document.getElementById('menuBtn').addEventListener('click',()=>{ renderCustList(); syncMarkDesktopBtn(); syncForceDailyBtn(); syncRenderMenu(); syncStatusStartLive(); menuSheet.classList.add('show'); });
 document.getElementById('closeMenu').addEventListener('click',()=>menuSheet.classList.remove('show'));
 document.getElementById('editToggle').addEventListener('click',()=>{ editing=!editing; if(editing) sorting=false; menuSheet.classList.remove('show'); render(); });
 document.getElementById('sortToggle').addEventListener('click',()=>{ sorting=!sorting; if(sorting) editing=false; menuSheet.classList.remove('show'); render(); });
