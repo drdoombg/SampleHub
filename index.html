@@ -1387,7 +1387,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v101</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v102</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -8781,6 +8781,7 @@ function entrySwabMatrixCommit(){
         if(!rec.manualCellOverrides) rec.manualCellOverrides = {};
         rec.manualCellOverrides.OTHER_ID = spec.other_id;
       }
+      if(spec.material === 'Packaging Swab') rec.timeOverride = '1800';
       if(spec.promptGroup && promptGroupNums[spec.promptGroup]) promptGroupNums[spec.promptGroup].push(rec.num);
       entryRecords.push(rec);
       pushed++;
@@ -13335,6 +13336,11 @@ function entryCommit(){
     return;
   }
   if(followUpPackagingCustomer || followUpPackagingProduct){
+    newNums.forEach(num => {
+      const rec = entryRecords.find(x => x.num === num);
+      if(rec && !rec.timeOverride) rec.timeOverride = '1800';
+    });
+    entrySaveLocal();
     const askProduct = ()=>{
       if(!followUpPackagingProduct){ entrySaveLocal(); renderEntryAll(); return; }
       entryPromptSharedValue(newNums, 'Packaging · Product (goes into comments)', 'COMMS', 'e.g. Large', ()=>{
@@ -13515,6 +13521,8 @@ function entryCoopFp2PackSwabOpen(){
       </div>
       <label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-dim);margin-bottom:4px;">Product (COMMS)</label>
       <input type="text" id="cp2ProdInp" class="res-m-inp" placeholder="e.g. Medium, Large, Whole Bird" autocomplete="off" autocorrect="off" spellcheck="false">
+      <label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-dim);margin-top:8px;margin-bottom:4px;">Time (default 1800)</label>
+      <input type="text" id="cp2TimeInp" class="res-m-inp" inputmode="numeric" value="1800" placeholder="1800" autocomplete="off" autocorrect="off" spellcheck="false">
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
         <button type="button" class="btn ghost" id="cp2CancelBtn">Cancel</button>
         <button type="button" class="btn primary" id="cp2AddBtn">Add 5 Entries</button>
@@ -13523,12 +13531,15 @@ function entryCoopFp2PackSwabOpen(){
   </div>`;
   document.body.appendChild(bd);
   const inp = bd.querySelector('#cp2ProdInp');
+  const timeInp = bd.querySelector('#cp2TimeInp');
   const commit = () => {
     const prod = (inp.value || '').trim();
+    const rawTime = (timeInp.value || '').replace(/[^0-9]/g, '');
+    const timeVal = rawTime.length >= 3 ? rawTime.padStart(4, '0').slice(0, 4) : '1800';
     const overrides = { OTHER_ID: 'Fresh Pack 2' };
     if(prod) overrides.COMMS = prod;
     const specs = Array.from({ length: 5 }, () => ({
-      mims: m, cat: 'Category 2', kdate: prev, pdate: prev, timeOverride: '1800', overrides
+      mims: m, cat: 'Category 2', kdate: prev, pdate: prev, timeOverride: timeVal, overrides
     }));
     entryCoopFp2PackSwabClose();
     rapidAddRecs(specs, 'CO-OP FP2 Packaging Swabs');
@@ -13538,6 +13549,7 @@ function entryCoopFp2PackSwabOpen(){
   bd.querySelector('#cp2CancelBtn').onclick = entryCoopFp2PackSwabClose;
   bd.querySelector('#cp2AddBtn').onclick = commit;
   inp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); commit(); } });
+  timeInp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); commit(); } });
   setTimeout(()=>{ try{ inp.focus(); }catch(_e){} }, 30);
 }
 function entryStartTimeLoop(nums, {withLine}){
