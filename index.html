@@ -1367,6 +1367,12 @@
     letter-spacing:.01em; user-select:none; -webkit-user-select:none; }
   .task-sec-ed { min-height:28px; padding:1px 2px 4px; }
   .task-sec:last-child .task-sec-ed { min-height:90px; padding-bottom:60px; }
+
+  /* Rapid Edit Kill/Pack date 50/50 action row */
+  .rapid-pk-acts { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .rapid-pk-acts .btn { width:100%; padding:10px 8px; font-size:12.5px; line-height:1.25; }
+  .rapid-pk-toggle.on { background:rgba(242,160,61,.22); border-color:rgba(242,160,61,.8); color:#fde68a;
+    box-shadow:0 0 10px rgba(242,160,61,.3); }
 </style>
 </head>
 <body>
@@ -10943,10 +10949,50 @@ function rapidPkSet(iso){
     else localStorage.setItem(LS_RAPID_PK_OVERRIDE, JSON.stringify({ day: rapidToday(), date: iso }));
   }catch(_e){}
 }
+// V101: optional per-mode Pack Date override for PK/PP & PK/TP — reverts at midnight.
+const LS_RAPID_PP_OVERRIDE = 'unified.rapidPpOverride.v1';
+function rapidPackDefaultFor(mode){ return mode === 'pktp' ? rapidToday() : rapidPrevDay(); }
+function rapidPackDateFor(mode){
+  const def = rapidPackDefaultFor(mode);
+  if(mode !== 'pkpp' && mode !== 'pktp') return def;
+  try{
+    const raw = localStorage.getItem(LS_RAPID_PP_OVERRIDE);
+    if(raw){
+      const o = JSON.parse(raw);
+      if(o && o.day === rapidToday()){
+        if(/^\d{4}-\d{2}-\d{2}$/.test(o[mode])) return o[mode];
+      } else {
+        localStorage.removeItem(LS_RAPID_PP_OVERRIDE);  // past midnight → auto-revert
+      }
+    }
+  }catch(_e){}
+  return def;
+}
+function rapidPackIsCustom(mode){
+  if(mode !== 'pkpp' && mode !== 'pktp') return false;
+  return rapidPackDateFor(mode) !== rapidPackDefaultFor(mode);
+}
+function rapidPackSet(mode, iso){
+  if(mode !== 'pkpp' && mode !== 'pktp') return;
+  try{
+    const today = rapidToday();
+    const def = rapidPackDefaultFor(mode);
+    let o = { day: today };
+    const raw = localStorage.getItem(LS_RAPID_PP_OVERRIDE);
+    if(raw){
+      const prev = JSON.parse(raw);
+      if(prev && prev.day === today) o = prev;
+    }
+    if(!iso || iso === def) delete o[mode];
+    else o[mode] = iso;
+    if(!o.pkpp && !o.pktp) localStorage.removeItem(LS_RAPID_PP_OVERRIDE);
+    else localStorage.setItem(LS_RAPID_PP_OVERRIDE, JSON.stringify(o));
+  }catch(_e){}
+}
 const RAPID_SCAN_MODES = {
-  pkpp:  { title:'PK/PP',       k:()=>rapidPkDate(), p:()=>rapidPrevDay(), timeEach:true },
-  pktp:  { title:'PK/TP',       k:()=>rapidPkDate(), p:()=>rapidToday(),   timeEach:false },
-  fresh: { title:'Fresh Kills', k:()=>rapidToday(),  p:()=>rapidToday(),   timeEach:false, meatPrepAsk:true }
+  pkpp:  { title:'PK/PP',       k:()=>rapidPkDate(), p:()=>rapidPackDateFor('pkpp'), timeEach:true },
+  pktp:  { title:'PK/TP',       k:()=>rapidPkDate(), p:()=>rapidPackDateFor('pktp'), timeEach:false },
+  fresh: { title:'Fresh Kills', k:()=>rapidToday(),  p:()=>rapidToday(),             timeEach:false, meatPrepAsk:true }
 };
 let rapidScan = null;     // { mode, altMode, batches:[[nums]], pendCode, pendCount, handling }
 let rapidScanner = null, rapidScanning = false;
@@ -10985,20 +11031,25 @@ function rapidScanUpdateHead(){
   if(!rapidScan) return;
   const base = RAPID_SCAN_MODES[rapidScan.mode];
   const eff = rapidEffectiveMode();
+  const effKey = eff === RAPID_SCAN_MODES.pkpp ? 'pkpp' : eff === RAPID_SCAN_MODES.pktp ? 'pktp' : null;
   const isC = rapidScan.mode === 'pkpp' && !!rapidScan.altMode;
   const isCustomPk = rapidPkIsCustom();
+  const isCustomPd = rapidPackIsCustom(rapidScan.mode);
   const kdCustomActive = isCustomPk && eff !== RAPID_SCAN_MODES.fresh;
+  const pdCustomActive = !!effKey && rapidPackIsCustom(effKey);
   document.getElementById('rapidScanMode').textContent = base.title;
   const datesEl = document.getElementById('rapidScanDates');
   const kdHtml = `KD<sub>${eff.k().slice(8,10)}</sub>`;
+  const pdHtml = `PD<sub>${eff.p().slice(8,10)}</sub>`;
   datesEl.innerHTML = (kdCustomActive ? `<span class="kd-custom">${kdHtml}</span>` : kdHtml) +
-    ` PD<sub>${eff.p().slice(8,10)}</sub>` + (isC ? ' <span style="font-size:11.5px;">13:50</span>' : '');
+    ' ' + (pdCustomActive ? `<span class="kd-custom">${pdHtml}</span>` : pdHtml) +
+    (isC ? ' <span style="font-size:11.5px;">13:50</span>' : '');
   datesEl.classList.toggle('alt-on', !!rapidScan.altMode);
   const editKdBtn = document.getElementById('rapidScanEditKd');
   if(editKdBtn){
     const canEdit = rapidScan.mode === 'pkpp' || rapidScan.mode === 'pktp';
     editKdBtn.classList.toggle('hidden', !canEdit);
-    editKdBtn.classList.toggle('custom', canEdit && isCustomPk);
+    editKdBtn.classList.toggle('custom', canEdit && (isCustomPk || isCustomPd));
   }
   const altBtn = document.getElementById('rapidScanAlt');
   if(altBtn){
@@ -11329,31 +11380,85 @@ function rapidScanCancelPending(){
 }
 document.getElementById('rapidScanEditKd').addEventListener('click', async ()=>{
   if(!rapidScan || rapidScan.handling) return;
-  if(rapidScan.mode !== 'pkpp' && rapidScan.mode !== 'pktp') return;
+  const mode = rapidScan.mode;
+  if(mode !== 'pkpp' && mode !== 'pktp') return;
   await rapidScanPause();
-  const cur = rapidPkDate();
-  const def = rapidPrevDay();
-  const isCustom = cur !== def;
-  rapidOvShow('Edit Kill date (PK)',
-    `Applies to PK/PP & PK/TP today · resets at midnight (default ${rapidFmt(def)})`,
-    '<div id="rapidPkCal"></div>' +
-    (isCustom ? `<button type="button" class="btn ghost" id="rapidPkReset" style="width:100%; margin-top:10px;">Reset to default (${esc(rapidFmt(def))})</button>` : ''));
+  const curKd = rapidPkDate();
+  const defKd = rapidPrevDay();
+  const curPd = rapidPackDateFor(mode);
+  const defPd = rapidPackDefaultFor(mode);
+  const modeTitle = RAPID_SCAN_MODES[mode].title;
+  let alsoPack = false;
   let picked = false;
+
+  const openPackStep = pickedKd => {
+    let pickedPd = false;
+    rapidOvShow('Edit Pack date (PD)',
+      `Applies to ${modeTitle} today · Kill ${rapidFmt(pickedKd)} · resets at midnight`,
+      '<div id="rapidPpCal"></div>' +
+      '<div class="rapid-pk-acts">' +
+        `<button type="button" class="btn ghost" id="rapidPpReset">Reset PD (${esc(rapidFmt(defPd))})</button>` +
+        `<button type="button" class="btn ghost" id="rapidPpSame">Same as Kill (${esc(rapidFmt(pickedKd))})</button>` +
+      '</div>');
+    rapidCalendar(document.getElementById('rapidPpCal'), {
+      value: curPd,
+      onPick: packIso => {
+        if(pickedPd) return; pickedPd = true;
+        rapidPackSet(mode, packIso);
+        rapidOvClose();
+        rapidScanResume();
+      }
+    });
+    const ppRst = document.getElementById('rapidPpReset');
+    if(ppRst) ppRst.addEventListener('click', ()=>{
+      if(pickedPd) return; pickedPd = true;
+      rapidPackSet(mode, null);
+      rapidOvClose();
+      rapidScanResume();
+    });
+    const ppSame = document.getElementById('rapidPpSame');
+    if(ppSame) ppSame.addEventListener('click', ()=>{
+      if(pickedPd) return; pickedPd = true;
+      rapidPackSet(mode, pickedKd);
+      rapidOvClose();
+      rapidScanResume();
+    });
+  };
+
+  rapidOvShow('Edit Kill date (PK)',
+    `Applies to PK/PP & PK/TP today · resets at midnight (default ${rapidFmt(defKd)})`,
+    '<div id="rapidPkCal"></div>' +
+    '<div class="rapid-pk-acts">' +
+      '<button type="button" class="btn ghost" id="rapidPkReset">Reset to default</button>' +
+      '<button type="button" class="btn ghost rapid-pk-toggle" id="rapidAlsoPackToggle" aria-pressed="false">Also change pack date</button>' +
+    '</div>');
   rapidCalendar(document.getElementById('rapidPkCal'), {
-    value: cur,
+    value: curKd,
     onPick: iso => {
       if(picked) return; picked = true;
       rapidPkSet(iso);
-      rapidOvClose();
-      rapidScanResume();
+      if(alsoPack){
+        openPackStep(iso);
+      } else {
+        rapidOvClose();
+        rapidScanResume();
+      }
     }
   });
   const rst = document.getElementById('rapidPkReset');
   if(rst) rst.addEventListener('click', ()=>{
     if(picked) return; picked = true;
     rapidPkSet(null);
+    rapidPackSet(mode, null);
     rapidOvClose();
     rapidScanResume();
+  });
+  const tog = document.getElementById('rapidAlsoPackToggle');
+  if(tog) tog.addEventListener('click', ()=>{
+    alsoPack = !alsoPack;
+    tog.classList.toggle('on', alsoPack);
+    tog.setAttribute('aria-pressed', String(alsoPack));
+    if(navigator.vibrate) navigator.vibrate(15);
   });
 });
 document.getElementById('rapidScanAlt').addEventListener('click', ()=>{
