@@ -1387,7 +1387,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v103</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v104</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -11645,11 +11645,10 @@ const RAPID_SC = {
   dark:    { label:'Dark Meat',        dept:'kfc',       color:'#4cd38f', match: m => rapidNorm(m.retailer)==='kfc' && rapidNorm(m.descrptn)==='dark meat' },
   wings:   { label:'Hot Wings',        dept:'kfc',       color:'#f2c94c', match: m => rapidNorm(m.retailer)==='kfc' && rapidNorm(m.descrptn)==='hot wings' },
   aldi600: { label:'Aldi 600',         dept:'cutting',   color:'#4a74e0', match: m => rapidNorm(m.retailer)==='aldi'  && rapidNorm(m.descrptn).includes('drum fillet') && rapidNorm(m.size).replace(/\s/g,'')==='600g' },
+  aldi900: { label:'Aldi 900',         dept:'cutting',   color:'#4a74e0', match: m => rapidNorm(m.retailer)==='aldi'  && rapidNorm(m.descrptn).includes('drum fillet') && rapidNorm(m.size).replace(/\s/g,'')==='900g' },
   coop400: { label:'Co-op 400',        dept:'cutting',   color:'coop',    match: m => rapidNorm(m.retailer)==='co-op' && rapidNorm(m.descrptn).includes('drum fillet') && rapidNorm(m.size).replace(/\s/g,'')==='400g' },
   bb11:    { label:'M&S BB 1.1',       dept:'wholebird', color:'#5aa9f2', match: m => m.barcode === 'MSBUTTER11' },
   bb18:    { label:'M&S BB 1.8',       dept:'wholebird', color:'#5aa9f2', match: m => m.barcode === 'MSBUTTER18' },
-  piri11:  { label:'Piri Piri 1.1',    dept:'wholebird', color:'#c08a5b', match: m => m.barcode === 'MSPIRI11' },
-  piri18:  { label:'Piri Piri 1.8',    dept:'wholebird', color:'#c08a5b', match: m => m.barcode === 'MSPIRI18' },
   bbq11:   { label:'BBQ 1.1',          dept:'wholebird', color:'#e56b55', match: m => m.barcode === 'MSBBQ11' },
   bbq18:   { label:'BBQ 1.8',          dept:'wholebird', color:'#e56b55', match: m => m.barcode === 'MSBBQ18' }
 };
@@ -11805,8 +11804,8 @@ function rapidShortcuts(){
       rapidScSplitBtn('nine', 'rgba(90,180,255,.55)', 'rgba(90,180,255,.15)') +
       rapidScSplitBtn('dark', 'rgba(76,211,143,.55)', 'rgba(76,211,143,.15)') +
       '<button type="button" class="entry-picker-btn rapid-sc-btn' + ((rapidScCounts.wings||0) > 0 ? ' rapid-sc-added' : '') + '" data-scg="wings">' + rapidScPlus(['wings']) + '<span style="color:#f2c94c">Hot Wings</span><span class="sub">count → dates</span></button>') +
-    grid(2, rapidScBtn('bb11') + rapidScBtn('bb18') + rapidScBtn('piri11') + rapidScBtn('piri18') + rapidScBtn('bbq11') + rapidScBtn('bbq18')) +
-    grid(2, rapidScBtn('aldi600') + rapidScBtn('coop400')) +
+    grid(2, rapidScBtn('bb11') + rapidScBtn('bb18') + rapidScBtn('bbq11') + rapidScBtn('bbq18')) +
+    grid(2, rapidScBtn('aldi600') + rapidScBtn('aldi900') + '<div aria-hidden="true"></div>' + rapidScBtn('coop400')) +
     grid(2, '<button type="button" class="entry-picker-btn rapid-sc-btn" data-scx="pmd"><span style="color:#b48cff">PMD Wholebirds</span><span class="sub">wizard</span></button>' +
             '<button type="button" class="entry-picker-btn rapid-sc-btn" data-scx="raw"><span style="color:#b48cff">Raw Portions</span><span class="sub">wizard</span></button>') +
     // V53: orange R = Remaining Co-op / Tesco weekly products
