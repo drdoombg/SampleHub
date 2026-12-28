@@ -1387,7 +1387,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v102</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v103</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -5977,19 +5977,19 @@ function renderResultsTab(){
 }
 
 // V76/V86: Task free-writing rich-text pad (compact lines, spellcheck off, 2-column left/right split)
-// V101: Permanent color-coded Tasks headings (cool palette left, warm palette right)
+// V101/V103: Permanent color-coded Tasks headings (stable keys preserve existing notes)
 const TASK_SECTIONS_LEFT = [
-  { key:'physical', label:'Physical', color:'#38bdf8' },
-  { key:'software', label:'Software', color:'#2dd4bf' },
-  { key:'mail',     label:'Mail',     color:'#818cf8' },
-  { key:'samples',  label:'Samples',  color:'#34d399' },
-  { key:'review',   label:'Review',   color:'#60a5fa' }
+  { key:'physical', label:'Physical',        color:'#c084fc' },
+  { key:'software', label:'Files',           color:'#2dd4bf' },
+  { key:'mail',     label:'Mail',            color:'#60a5fa' },
+  { key:'samples',  label:'Samples Pending', color:'#facc15' },
+  { key:'review',   label:'Review',          color:'#fb923c' }
 ];
 const TASK_SECTIONS_RIGHT = [
-  { key:'ongoing',    label:'Ongoing Investigations', color:'#fb923c' },
-  { key:'projects',   label:'Projects',               color:'#fbbf24' },
-  { key:'issues',     label:'Issues',                 color:'#f87171' },
-  { key:'sw_improve', label:'Software Improve',       color:'#f472b6' }
+  { key:'ongoing',    label:'Ongoing Investigations', color:'#ff5c5c' },
+  { key:'projects',   label:'Projects',               color:'#1fa855' },
+  { key:'issues',     label:'Issues',                 color:'#fb923c' },
+  { key:'sw_improve', label:'Software',               color:'#f472b6' }
 ];
 const TASK_SECTIONS_ALL = [...TASK_SECTIONS_LEFT, ...TASK_SECTIONS_RIGHT];
 
