@@ -1395,7 +1395,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v108</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v109</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -3698,12 +3698,29 @@ function syncApplyRemoteState(remoteState){
   if(!syncLastLocalWriteAt || (Date.now() - syncLastLocalWriteAt) > 3000){
     syncMarkPaired();
   }
+  let seedPatched = false;
   try{
     const prevSchedLog = (state && state.schedLog && typeof state.schedLog === 'object') ? state.schedLog : null;
     state = remoteState;
     if(!state.nutri) state.nutri=[];
     if(!state.shelf) state.shelf=[];
     if(!state.tickDates) state.tickDates={};
+    // V109: Ensure newly baked SEED_ROUTINE_PRODUCTS survive incoming Firestore snapshots
+    // (previously load() appended them locally, then onSnapshot overwrote state.products).
+    if(!Array.isArray(state.products)) state.products=[];
+    const seedById = new Map(SEED_ROUTINE_PRODUCTS.map(p=>[p.id, p]));
+    const haveIds = new Set(state.products.map(p=>p.id));
+    for(const seed of SEED_ROUTINE_PRODUCTS){
+      if(!haveIds.has(seed.id)){
+        state.products.push({...seed});
+        seedPatched = true;
+      }
+    }
+    for(const p of state.products){
+      if(p.barcode) continue;
+      const seed = seedById.get(p.id);
+      if(seed && seed.barcode){ p.barcode = seed.barcode; seedPatched = true; }
+    }
     // V99: Keep weekly Night Hygiene & Water sent log synced across devices without losing locked entries
     if(prevSchedLog && typeof weekKey === 'function' && prevSchedLog.wk === weekKey()){
       if(!state.schedLog || state.schedLog.wk !== weekKey()){
@@ -3737,6 +3754,9 @@ function syncApplyRemoteState(remoteState){
     }catch(_e){}
   } finally {
     syncApplyingRemote = false;
+  }
+  if(seedPatched && typeof syncScheduleWrite === 'function'){
+    try{ syncScheduleWrite(); }catch(_e){}
   }
 }
 
