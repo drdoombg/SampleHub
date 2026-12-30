@@ -1395,7 +1395,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v107</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v108</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -6378,9 +6378,8 @@ function taskHandleAutoText(ed){
     }
   }
 
-  // 2) "xx" (standalone or after space/start of line) → ⭐
-  const m = /(?:^|[\s\u00a0])(xx)$/i.exec(before);
-  if(m){
+  // 2) Any "xx" (even immediately after a word, no space required) → ⭐
+  if(/xx$/i.test(before)){
     const star = '⭐';
     const startIdx = off - 2;
     node.textContent = txt.slice(0, startIdx) + star + txt.slice(off);
