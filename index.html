@@ -1319,15 +1319,23 @@
   .res-tr-meta { display:flex; flex-wrap:wrap; gap:6px; font-size:10.5px; color:var(--ink-dim); }
   .res-tr-open { color:#f87171; font-weight:700; }
 
-  /* V96: Tasks Manual Reminders (same amber banner look & font as Spring Onions) */
+  /* V96/V107: Tasks Manual Reminders + Starred Lines icon beside Bell */
   .task-rem-toggle { position:fixed; right:50px; top:60px; z-index:20; width:30px; height:30px;
     border-radius:8px; border:1px solid #2e2e2e; background:#222; color:#9a9a9a; cursor:pointer;
     display:grid; place-items:center; opacity:.78; }
   .task-rem-toggle:hover, .task-rem-toggle.has-rem { opacity:1; color:#fbbf24; border-color:rgba(242,160,61,.5); background:#28241d; }
   .task-rem-toggle svg { width:15px; height:15px; display:block; }
+  .task-star-toggle { position:fixed; right:88px; top:60px; z-index:20; width:30px; height:30px;
+    border-radius:8px; border:1px solid #2e2e2e; background:#222; color:#9a9a9a; cursor:pointer;
+    display:grid; place-items:center; opacity:.78; }
+  .task-star-toggle:hover, .task-star-toggle.has-star { opacity:1; color:#facc15; border-color:rgba(250,204,21,.55); background:#282519; }
+  .task-star-toggle svg { width:15px; height:15px; display:block; }
+  .task-star-item { display:flex; align-items:flex-start; gap:8px; padding:7px 9px; border-radius:8px;
+    background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); cursor:pointer; font-size:12.5px; line-height:1.35; }
+  .task-star-item:hover { border-color:rgba(250,204,21,.45); background:rgba(250,204,21,.08); }
   .task-rem-badge { position:absolute; top:-4px; right:-4px; min-width:14px; height:14px; padding:0 3px;
     border-radius:999px; background:#f59e0b; color:#191919; font-size:9px; font-weight:800; line-height:14px; text-align:center; }
-  .task-rem-stack { padding-right:78px; }
+  .task-rem-stack { padding-right:116px; }
   .task-rem-stack:empty { display:none; }
   .task-remind button { border:1px solid rgba(242,160,61,.55); background:rgba(242,160,61,.16); color:#fde68a;
     font-family:inherit; font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; cursor:pointer; flex-shrink:0; }
@@ -1387,7 +1395,7 @@
 <header>
   <div class="title-row">
     <div>
-      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v106</span></h1>
+      <h1>SampleHub<span style="font-size:10px;font-weight:400;opacity:.45;margin-left:6px;vertical-align:middle;letter-spacing:.04em;">v107</span></h1>
     </div>
     <div class="hdr-right">
       <button class="icon-btn hidden" id="hdrRemainingBtn" title="Remaining only" aria-label="Remaining only">
@@ -2786,8 +2794,8 @@ const MIMS_SEED = [
  {"barcode": "4088600283364", "product": "Product", "material": "FP Primary Poultry", "rise": "Fresh", "unit": "Mini Fillet", "descrptn": "Mini  Fillets", "size": "400g", "retailer": "Aldi", "shift": "Monthly", "other_id": "Cutting", "suite": "2SP158", "price": 12.05, "use_by": "10 D", "eol": "Y", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FP Cuts", "client": "SIS"},
  {"barcode": "4088600147482", "product": "Product", "material": "FP Primary Poultry", "rise": "Fresh", "unit": "Mini Fillet", "descrptn": "Mini  Fillets", "size": "600g", "retailer": "Aldi", "shift": "Daily", "other_id": "Cutting", "suite": "2SP156", "price": 2.0, "use_by": "10 D", "eol": "N", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FP Cuts", "client": "SIS"},
  {"barcode": "4088600147482", "product": "Product", "material": "FP Primary Poultry", "rise": "Fresh", "unit": "Mini Fillet", "descrptn": "Mini  Fillets", "size": "600g", "retailer": "Aldi", "shift": "Monthly", "other_id": "Cutting", "suite": "2SP158", "price": 12.05, "use_by": "10 D", "eol": "Y", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FP Cuts", "client": "SIS"},
- {"barcode": "MIMS_0622", "product": "Product", "material": "FP Primary Poultry", "rise": "Fresh", "unit": "Mini Fillet", "descrptn": "Mini  Fillets", "size": "900g", "retailer": "Aldi", "shift": "Daily", "other_id": "Cutting", "suite": "2SP156", "price": 2.0, "use_by": "10 D", "eol": "N", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FP Cuts", "client": "SIS", "_syn": true},
- {"barcode": "MIMS_0623", "product": "Product", "material": "FP Primary Poultry", "rise": "Fresh", "unit": "Mini Fillet", "descrptn": "Mini  Fillets", "size": "900g", "retailer": "Aldi", "shift": "Monthly", "other_id": "Cutting", "suite": "2SP158", "price": 12.05, "use_by": "10 D", "eol": "Y", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FP Cuts", "client": "SIS", "_syn": true},
+ {"barcode": "4088600348551", "product": "Product", "material": "FP Primary Poultry", "rise": "Fresh", "unit": "Mini Fillet", "descrptn": "Mini  Fillets", "size": "900g", "retailer": "Aldi", "shift": "Daily", "other_id": "Cutting", "suite": "2SP156", "price": 2.0, "use_by": "10 D", "eol": "N", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FP Cuts", "client": "SIS"},
+ {"barcode": "4088600348551", "product": "Product", "material": "FP Primary Poultry", "rise": "Fresh", "unit": "Mini Fillet", "descrptn": "Mini  Fillets", "size": "900g", "retailer": "Aldi", "shift": "Monthly", "other_id": "Cutting", "suite": "2SP158", "price": 12.05, "use_by": "10 D", "eol": "Y", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FP Cuts", "client": "SIS"},
  {"barcode": "5000129365368", "product": "Product", "material": "FP Primary Poultry", "rise": "Fresh", "unit": "Mini Fillet", "descrptn": "Mini Chicken Fillets", "size": "400g", "retailer": "CO-OP", "shift": "Daily", "other_id": "Cutting", "suite": "2SP163", "price": 1.08, "use_by": "10 D", "eol": "N", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FP Cuts", "client": "SIS"},
  {"barcode": "5000129365368", "product": "Product", "material": "FP Primary Poultry", "rise": "Fresh", "unit": "Mini Fillet", "descrptn": "Mini Chicken Fillets", "size": "400g", "retailer": "CO-OP", "shift": "Weekly", "other_id": "Cutting", "suite": "2SP079", "price": 4.98, "use_by": "10 D", "eol": "N", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FP Cuts", "client": "SIS"},
  {"barcode": "5000129365368", "product": "Product", "material": "FP Primary Poultry", "rise": "Fresh", "unit": "Mini Fillet", "descrptn": "Mini Chicken Fillets", "size": "400g", "retailer": "CO-OP", "shift": "Monthly", "other_id": "Cutting", "suite": "2SP080", "price": 11.93, "use_by": "10 D", "eol": "Y", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FP Cuts", "client": "SIS"},
@@ -2836,6 +2844,8 @@ const MIMS_SEED = [
  {"barcode": "5057008546325", "product": "Product", "material": "FP Primary Poultry", "rise": "Fresh", "unit": "Skinless Breast Fillet", "descrptn": "Breast Fillet", "size": "650g", "retailer": "Tesco", "shift": "Weekly", "other_id": "Cutting", "suite": "2SP022", "price": 1.22, "use_by": "10 D", "eol": "Y", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FP Cuts", "client": "SIS"},
  {"barcode": "5063446491592", "product": "Product", "material": "FP Primary Poultry", "rise": "Fresh", "unit": "Skinless Breast Fillet", "descrptn": "Breast Fillet", "size": "1kg", "retailer": "Tesco", "shift": "Daily", "other_id": "Cutting", "suite": "2SP020", "price": 1.98, "use_by": "10 D", "eol": "N", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FP Cuts", "client": "SIS"},
  {"barcode": "5063446491592", "product": "Product", "material": "FP Primary Poultry", "rise": "Fresh", "unit": "Skinless Breast Fillet", "descrptn": "Breast Fillet", "size": "1kg", "retailer": "Tesco", "shift": "Weekly", "other_id": "Cutting", "suite": "2SP022", "price": 1.22, "use_by": "10 D", "eol": "Y", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FP Cuts", "client": "SIS"},
+ {"barcode": "5059697385971", "product": "Product", "material": "FP Primary Poultry", "rise": "Fresh", "unit": "Skinless Breast Fillet", "descrptn": "Breast Portions Exp", "size": "650g", "retailer": "Tesco", "shift": "Daily", "other_id": "Cutting", "suite": "2SP020", "price": 1.98, "use_by": "10 D", "eol": "N", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FP Cuts", "client": "SIS"},
+ {"barcode": "5059697385971", "product": "Product", "material": "FP Primary Poultry", "rise": "Fresh", "unit": "Skinless Breast Fillet", "descrptn": "Breast Portions Exp", "size": "650g", "retailer": "Tesco", "shift": "Weekly", "other_id": "Cutting", "suite": "2SP022", "price": 1.22, "use_by": "10 D", "eol": "Y", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FP Cuts", "client": "SIS"},
  {"barcode": "MIMS_0672", "product": "Product", "material": "Investigation Product", "rise": "Fresh", "unit": "Spatchcock", "descrptn": "Raw Portions", "size": "1 Sample", "retailer": "2Sisters", "shift": "Daily", "other_id": "Cutting / FP2", "suite": "2SP072", "price": 2.64, "eol": "N", "supplier": "UK", "comms": "Spatchcock", "client": "SIS", "_syn": true, "batch": "Intentionally Open Packed"},
  {"barcode": "4088600039077", "product": "Product", "material": "FP RTC/CIB Poultry", "rise": "Fresh", "unit": "Spatchcock", "descrptn": "Garlic & Herb Spatchcock", "size": "1.100kg", "retailer": "Aldi", "shift": "Daily", "other_id": "Fresh Pack 2", "suite": "2SP156", "price": 2.0, "use_by": "10 D", "eol": "N", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FAV Cuts", "client": "SIS"},
  {"barcode": "4088600039077", "product": "Product", "material": "FP RTC/CIB Poultry", "rise": "Fresh", "unit": "Spatchcock", "descrptn": "Garlic & Herb Spatchcock", "size": "1.100kg", "retailer": "Aldi", "shift": "Monthly", "other_id": "Fresh Pack 2", "suite": "2SP158", "price": 12.05, "use_by": "10 D", "eol": "Y", "supplier": "UK", "comms": "2037, Scunthorpe", "flock_no": "FAV Cuts", "client": "SIS"},
@@ -3444,7 +3454,9 @@ const SEED_ROUTINE_PRODUCTS = [
   {"delisted": true, "room": "none", "id": "mxrdfpaovqcp", "name": "ISTUF 143 MS Pso", "freq": "monthly", "customer": "Other"},
   {"room": "none", "name": "ISTUF 145 MS Pso", "id": "mxrdfpao8bfe", "freq": "monthly", "customer": "Other"},
   {"freq": "monthly", "id": "mxrdfpaog8zc", "customer": "Other", "room": "none", "name": "ISTUF 146 Aldi Maple"},
-  {"name": "ISTUF 100 Tesco Finest", "room": "none", "customer": "Other", "id": "mxrdfpaonah4", "freq": "monthly"}
+  {"name": "ISTUF 100 Tesco Finest", "room": "none", "customer": "Other", "id": "mxrdfpaonah4", "freq": "monthly"},
+  {"room": "cut", "customer": "Aldi", "id": "mv107aldimini900", "name": "Mini Fillet 900g", "barcode": "4088600348551"},
+  {"room": "cut", "customer": "Tesco", "id": "mv107tescobrstexp", "name": "Breast Portions Exp 650g", "barcode": "5059697385971"}
 ];
 
 let state = load();
@@ -3509,6 +3521,7 @@ function defaultState(){
     controlSwabNames:[],
     subHistory:{},
     springOnionDoneDay:'',
+    swabSchedDoneDay:'',
     taskReminders:[],
     schedLog:null
   };
@@ -3532,6 +3545,7 @@ function load(){
       if(!Array.isArray(s.controlSwabNames)) s.controlSwabNames=[];
       if(!s.subHistory || typeof s.subHistory !== 'object') s.subHistory={};
       if(typeof s.springOnionDoneDay !== 'string') s.springOnionDoneDay='';
+      if(typeof s.swabSchedDoneDay !== 'string') s.swabSchedDoneDay='';
       if(!Array.isArray(s.taskReminders)) s.taskReminders=[];
       if(!s.schedLog || typeof s.schedLog !== 'object') s.schedLog=null;
       // Prune 7-day rolling submission archive (>8 days old) to keep Firestore doc compact
@@ -3597,6 +3611,7 @@ function mergeImport(data){
     controlSwabNames: Array.isArray(data.controlSwabNames) ? data.controlSwabNames : [],
     subHistory: (data.subHistory && typeof data.subHistory==='object') ? data.subHistory : {},
     springOnionDoneDay: typeof data.springOnionDoneDay === 'string' ? data.springOnionDoneDay : '',
+    swabSchedDoneDay: typeof data.swabSchedDoneDay === 'string' ? data.swabSchedDoneDay : '',
     taskReminders: Array.isArray(data.taskReminders) ? data.taskReminders : [],
     schedLog: (data.schedLog && typeof data.schedLog==='object') ? data.schedLog : null
   };
@@ -6231,6 +6246,149 @@ function taskNeedsSpringOnionRemind(){
   if(dow !== 1 && dow !== 3 && dow !== 5) return false;
   return state.springOnionDoneDay !== resTodayIso();
 }
+function taskNeedsSwabSchedRemind(){
+  const dow = new Date().getDay(); // 3=Wed
+  if(dow !== 3) return false;
+  return state.swabSchedDoneDay !== resTodayIso();
+}
+function taskExtractStarLinesFromHtml(html){
+  const raw = String(html || '');
+  if(!raw || (!raw.includes('⭐') && !raw.includes('★'))) return [];
+  const tmp = document.createElement('div');
+  tmp.innerHTML = raw;
+  // Convert block boundaries and <br> into newlines so every visual line is isolated cleanly
+  const out = [];
+  const walk = (node, buf) => {
+    if(node.nodeType === 3){ buf.push(node.textContent || ''); return; }
+    if(node.nodeType !== 1) return;
+    const tag = node.tagName;
+    if(tag === 'BR'){ buf.push('\n'); return; }
+    const isBlock = /^(DIV|P|LI|H[1-6]|BLOCKQUOTE|TR)$/.test(tag);
+    if(isBlock && buf.length && !buf[buf.length - 1].endsWith('\n')) buf.push('\n');
+    Array.from(node.childNodes).forEach(ch => walk(ch, buf));
+    if(isBlock) buf.push('\n');
+  };
+  const buf = [];
+  walk(tmp, buf);
+  buf.join('').split('\n').forEach(line => {
+    const clean = line.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+    if(clean && (clean.includes('⭐') || clean.includes('★'))) out.push(clean);
+  });
+  return out;
+}
+function taskCollectStarLines(){
+  const secs = taskEnsureSections();
+  const items = [];
+  TASK_SECTIONS_ALL.forEach(d => {
+    const ed = document.getElementById('taskSec_' + d.key);
+    const html = ed ? ed.innerHTML : (secs[d.key] || '');
+    const lines = taskExtractStarLinesFromHtml(html);
+    lines.forEach(text => items.push({ key: d.key, label: d.label, color: d.color, text }));
+  });
+  return items;
+}
+function taskUpdateStarBtn(){
+  const btn = document.getElementById('taskStarBtn');
+  if(!btn) return;
+  const count = taskCollectStarLines().length;
+  btn.classList.toggle('has-star', count > 0);
+  const oldBadge = btn.querySelector('.task-rem-badge');
+  if(count > 0){
+    if(oldBadge) oldBadge.textContent = String(count);
+    else {
+      const sp = document.createElement('span');
+      sp.className = 'task-rem-badge';
+      sp.textContent = String(count);
+      btn.appendChild(sp);
+    }
+  } else if(oldBadge){
+    oldBadge.remove();
+  }
+}
+function taskCloseStarModal(){
+  const bd = document.getElementById('taskStarBackdrop');
+  if(bd) bd.remove();
+}
+function taskOpenStarModal(){
+  let bd = document.getElementById('taskStarBackdrop');
+  if(!bd){
+    bd = document.createElement('div');
+    bd.id = 'taskStarBackdrop';
+    bd.className = 'res-m-backdrop';
+    document.body.appendChild(bd);
+  }
+  const items = taskCollectStarLines();
+  const groups = [];
+  TASK_SECTIONS_ALL.forEach(d => {
+    const list = items.filter(x => x.key === d.key);
+    if(list.length) groups.push({ def: d, list });
+  });
+  const bodyHtml = groups.length
+    ? groups.map(g => `
+        <div style="margin-bottom:10px;">
+          <div style="font-size:12px;font-weight:800;color:${g.def.color};margin-bottom:5px;">${esc(g.def.label)}</div>
+          <div class="task-rem-list">${g.list.map(it =>
+            `<div class="task-star-item" data-star-sec="${esc(g.def.key)}">${esc(it.text)}</div>`
+          ).join('')}</div>
+        </div>`).join('')
+    : '<div style="font-size:12.5px;color:var(--ink-dim);padding:6px 0;">No starred lines yet. Type <b>xx</b> in any task line to turn it into a ⭐.</div>';
+  bd.innerHTML = `<div class="res-m-card" style="max-width:460px;">
+    <div class="res-m-hd">
+      <h3>⭐ Starred Tasks${items.length ? ` (${items.length})` : ''}</h3>
+      <button type="button" class="icon-btn" id="tstarClose" style="padding:4px 9px;">✕</button>
+    </div>
+    <div class="res-m-body">${bodyHtml}</div>
+  </div>`;
+  bd.onclick = e => { if(e.target === bd) taskCloseStarModal(); };
+  bd.querySelector('#tstarClose').onclick = taskCloseStarModal;
+  bd.querySelectorAll('[data-star-sec]').forEach(el => {
+    el.addEventListener('click', ()=>{
+      const key = el.dataset.starSec;
+      taskCloseStarModal();
+      const ed = document.getElementById('taskSec_' + key);
+      if(ed){ try{ ed.scrollIntoView({ behavior:'smooth', block:'center' }); ed.focus(); }catch(_e){} }
+    });
+  });
+}
+function taskHandleAutoText(ed){
+  const sel = window.getSelection();
+  if(!sel || !sel.isCollapsed || !sel.rangeCount) return;
+  const node = sel.anchorNode;
+  if(!node || node.nodeType !== 3 || !ed.contains(node)) return;
+  const off = sel.anchorOffset;
+  const txt = node.textContent || '';
+  const before = txt.slice(0, off);
+
+  // 1) "- " at start of a non-list line → bullet list
+  if(/^-[ \u00a0]$/.test(before)){
+    let inList = false, cur = node.parentNode;
+    while(cur && cur !== ed){
+      if(cur.tagName === 'LI' || cur.tagName === 'UL' || cur.tagName === 'OL'){ inList = true; break; }
+      cur = cur.parentNode;
+    }
+    const prev = node.previousSibling;
+    const atLineStart = !prev || (prev.nodeType === 1 && prev.tagName === 'BR');
+    if(!inList && atLineStart){
+      node.textContent = txt.slice(off);
+      const r = document.createRange();
+      r.setStart(node, 0); r.collapse(true);
+      sel.removeAllRanges(); sel.addRange(r);
+      try{ document.execCommand('insertUnorderedList', false, null); }catch(_e){}
+      return;
+    }
+  }
+
+  // 2) "xx" (standalone or after space/start of line) → ⭐
+  const m = /(?:^|[\s\u00a0])(xx)$/i.exec(before);
+  if(m){
+    const star = '⭐';
+    const startIdx = off - 2;
+    node.textContent = txt.slice(0, startIdx) + star + txt.slice(off);
+    const r = document.createRange();
+    r.setStart(node, startIdx + star.length); r.collapse(true);
+    sel.removeAllRanges(); sel.addRange(r);
+  }
+}
 function taskOffsetDateIso(daysAhead){
   const d = new Date();
   d.setDate(d.getDate() + (Number(daysAhead) || 0));
@@ -6301,6 +6459,7 @@ function taskRenderRemindStack(){
       oldBadge.remove();
     }
   }
+  taskUpdateStarBtn();
 
   if(!stack) return;
   const parts = [];
@@ -6308,6 +6467,12 @@ function taskRenderRemindStack(){
     parts.push(`<div id="taskSpringRemind" class="task-remind">
       <span>🧅 <b>Spring Onions 3mm</b> — send today</span>
       <button type="button" class="task-remind-btn" id="taskSpringDoneBtn">Done</button>
+    </div>`);
+  }
+  if(taskNeedsSwabSchedRemind()){
+    parts.push(`<div id="taskSwabSchedRemind" class="task-remind">
+      <span>🧪 <b>Swab Schedule</b> — Wednesday check</span>
+      <button type="button" class="task-remind-btn" id="taskSwabSchedDoneBtn">Done</button>
     </div>`);
   }
   dueManual.forEach(r => {
@@ -6326,6 +6491,14 @@ function taskRenderRemindStack(){
   if(soBtn){
     soBtn.addEventListener('click', ()=>{
       state.springOnionDoneDay = resTodayIso();
+      save();
+      taskRenderRemindStack();
+    });
+  }
+  const swBtn = stack.querySelector('#taskSwabSchedDoneBtn');
+  if(swBtn){
+    swBtn.addEventListener('click', ()=>{
+      state.swabSchedDoneDay = resTodayIso();
       save();
       taskRenderRemindStack();
     });
@@ -6467,6 +6640,9 @@ function renderTaskTab(){
   </div>`).join('');
 
   main.innerHTML = `<div class="task-shell">
+    <button type="button" class="task-star-toggle" id="taskStarBtn" title="Starred tasks — type xx in any line to star it" aria-label="Starred tasks">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    </button>
     <button type="button" class="task-rem-toggle" id="taskRemindAddBtn" title="Reminders — add or manage dated reminders" aria-label="Reminders">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
     </button>
@@ -6494,6 +6670,11 @@ function renderTaskTab(){
     ed.innerHTML = (k && typeof secs[k] === 'string') ? secs[k] : '';
   });
   taskRenderRemindStack();
+  const starBtn = document.getElementById('taskStarBtn');
+  if(starBtn){
+    starBtn.addEventListener('mousedown', e=>{ e.preventDefault(); });
+    starBtn.addEventListener('click', ()=> taskOpenStarModal());
+  }
   const remBtn = document.getElementById('taskRemindAddBtn');
   if(remBtn){
     remBtn.addEventListener('mousedown', e=>{ e.preventDefault(); });
@@ -6501,9 +6682,14 @@ function renderTaskTab(){
   }
   eds.forEach(ed=>{
     ed.addEventListener('focus', ()=>{ taskActiveEditorId = ed.id; });
-    ed.addEventListener('input', taskScheduleSave);
+    ed.addEventListener('input', ()=>{
+      taskHandleAutoText(ed);
+      taskUpdateStarBtn();
+      taskScheduleSave();
+    });
     ed.addEventListener('blur', ()=>{
       taskSaveNow();
+      taskUpdateStarBtn();
       setTimeout(()=>{
         if(!taskBarPinned){
           const b = document.getElementById('taskFmtBar');
@@ -6984,7 +7170,7 @@ let entryMims = JSON.parse(localStorage.getItem(LS_ENTRY_MIMS) || 'null')
 // entryMims — the merge/heal steps above only ADD rows / fill blanks. One-time refresh from the
 // baked seed (runs BEFORE the bracket patch below so its placeholders are re-applied on top).
 (function entryRefreshMimsFromSeedV44(){
-  const FLAG='unified.mimsSeedRefresh.v105'; // v105: Aldi 900g Drum Fillets barcode -> 4061462270895
+  const FLAG='unified.mimsSeedRefresh.v107'; // v107: Aldi Mini Fillets 900g (4088600348551) + Tesco Breast Portions Exp 650g (5059697385971)
   try{ if(localStorage.getItem(FLAG)) return; }catch(_e){ return; }
   if(typeof MIMS_SEED==='undefined' || !Array.isArray(MIMS_SEED)) return;
   entryMims = MIMS_SEED.map(m=>({...m}));
@@ -7406,7 +7592,7 @@ let entryLookup = JSON.parse(localStorage.getItem(LS_ENTRY_LOOKUP) || 'null') ||
   // rebuild replaces entryMims with exactly the current MIMS_SEED.
   // Scan-added lookup entries are preserved by rebuilding entryLookup fresh.
   // Runs once (guarded by v13 flag).
-  const MIGRATION_KEY = 'unified.entryMigration.v105'; // V105: Aldi 900g Drum Fillets barcode -> 4061462270895
+  const MIGRATION_KEY = 'unified.entryMigration.v107'; // V107: Aldi Mini Fillets 900g (4088600348551) + Tesco Breast Portions Exp 650g (5059697385971)
   if(localStorage.getItem(MIGRATION_KEY)) return;
   try{
     // Don't wipe LS_ENTRY_MIMS — entryPatchMimsBracketFields (which runs
@@ -11324,9 +11510,19 @@ async function rapidOnScan(code){
   await rapidCamClose();
   const match = rapidResolveCode(code);
   if(!match){
-    if(navigator.vibrate) navigator.vibrate([30,60,30]);
-    rapidScanFlash('Not found: ' + code + ' — nothing added', 'bad');
-    rapidScanReopen(500);
+    if(navigator.vibrate) navigator.vibrate([80,60,80]);
+    rapidScanFlash('Unknown barcode: ' + code, 'bad');
+    let dismissed = false;
+    const resume = ()=>{ if(dismissed) return; dismissed = true; rapidOvClose(); rapidScanReopen(200); };
+    rapidOvShow('Unknown barcode',
+      'Not registered in MIMS — nothing was added. Tap OK to continue scanning.',
+      `<div style="text-align:center;padding:12px 10px;border-radius:10px;background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.45);margin-bottom:12px;">
+         <div style="font-size:18px;font-weight:800;font-family:monospace;color:#fca5a5;letter-spacing:.04em;">${esc(code)}</div>
+       </div>
+       <button type="button" class="btn primary" id="rapidUnkOk" style="width:100%;padding:13px;font-size:15px;font-weight:800;">OK</button>`,
+      resume);
+    const okBtn = document.getElementById('rapidUnkOk');
+    if(okBtn) okBtn.addEventListener('click', resume);
     return;
   }
   rapidScanHandleMatch(match);
